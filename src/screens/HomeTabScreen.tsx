@@ -78,6 +78,7 @@ import { suggestionStore } from '../suggestion/suggestionStore';
 import { SuggestionBanner } from '../suggestion/SuggestionBanner';
 import type { SuggestionKey, OfferableSuggestion } from '../suggestion/types';
 import { resolveCalendarDashboardSections } from './calendarDashboardSections';
+import { showPregnancyContent } from '../pregnancy/pregnancyContentGate';
 import { resolveSuggestionAction } from './calendarTabSuggestionRouting';
 import { loadProfileIntoSnapshot } from './homeTabSnapshotLoader';
 import { T } from '../theme/tokens';
@@ -1016,8 +1017,18 @@ export function HomeTabScreen({
 
   const { profile, ga } = state;
 
-  // §4.1 Loss state: lifecycle='ended' → week hero hidden; kick-count hidden.
-  const isLoss = profile.lifecycle === 'ended';
+  // §4.1 Loss state + C-1.1 consent fail-safe: pregnancy content (week hero,
+  // kick-count row, progress bar, baby-size, feeding-log entry) hides when
+  // EITHER lifecycle!=='pregnant' (incl. 'ended') OR general_health consent
+  // is missing/withdrawn — two independent suppression triggers
+  // (stop-pregnancy-tracking-change-spec.md §0.1 / C-1.1). `isLoss` here is
+  // the "suppress pregnancy content" predicate — its name is kept for the
+  // existing !isLoss guards below (same value, extended trigger set), not a
+  // literal lifecycle check.
+  const isLoss = !showPregnancyContent({
+    lifecycle: profile.lifecycle,
+    generalHealthConsented: generalHealthGranted,
+  });
 
   const pregnantOfferables: OfferableSuggestion[] = getOfferable(
     {

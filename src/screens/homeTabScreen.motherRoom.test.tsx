@@ -54,7 +54,12 @@ jest.mock('../pregnancy/pregnancyApiClient', () => ({
 jest.mock('../consent/consentStore', () => ({
   consentStore: {
     loadFromStorage: jest.fn(),
-    isGranted: jest.fn(() => false),
+    // Consent GRANTED here — this test's subject is StageBadge a11y
+    // containment (birth CTA reachability), not the C-1.1 consent fail-safe
+    // (covered separately by homeTabScreen.consentFailSafe.c1_1.test.tsx).
+    // A withdrawn-consent mock would now correctly suppress pregnancy content
+    // (incl. the birth CTA) per C-1.1 and mask what this test is checking.
+    isGranted: jest.fn(() => true),
     hydrate: jest.fn(),
   },
 }));

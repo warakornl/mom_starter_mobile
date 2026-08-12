@@ -49,7 +49,13 @@ jest.mock('../pregnancy/pregnancyApiClient', () => ({
 jest.mock('../consent/consentStore', () => ({
   consentStore: {
     loadFromStorage: jest.fn(),
-    isGranted: jest.fn(() => false),
+    // Consent GRANTED — this suite tests the feeding-log entry row's
+    // presence/absence by lifecycle (Bug #4), not the C-1.1 consent
+    // fail-safe (covered separately by
+    // homeTabScreen.consentFailSafe.c1_1.test.tsx). A withdrawn-consent
+    // mock now correctly suppresses this row too (C-1.1) and would mask
+    // what this suite is actually checking.
+    isGranted: jest.fn(() => true),
     hydrate: jest.fn(),
   },
 }));

@@ -8,9 +8,10 @@
  *   - ProfileSetupScreen: AUTO-CONVERTS a detected BE year (year > 2100) to CE
  *     (−543) and shows a calm inline notice — used for both the due-date field
  *     and the LMP helper field.
- *   - BirthEventScreen / LossConfirmScreen: REJECTS a detected BE year inline
- *     (no silent correction — a mistaken birth/loss date is higher-stakes than
- *     a mistaken EDD estimate) with no Continue-anyway path.
+ *   - BirthEventScreen (formerly also LossConfirmScreen, now removed —
+ *     the stop-tracking flow dropped its date field entirely, §8): REJECTS a
+ *     detected BE year inline (no silent correction — a mistaken date here is
+ *     higher-stakes than a mistaken EDD estimate) with no Continue-anyway path.
  *
  * Both behaviours share the EXACT same detection rule (year > 2100) and the
  * exact same underlying arithmetic (BE = CE + 543). This module extracts that

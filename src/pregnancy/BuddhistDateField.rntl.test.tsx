@@ -8,8 +8,8 @@
  * test, no mocked internals) for both guard modes used by the real screens:
  *   - 'auto-convert' (ProfileSetupScreen behaviour): 2569 → silently
  *     corrected to 2026, calm notice shown, value committed.
- *   - 'reject' (BirthEventScreen / LossConfirmScreen behaviour): 2569 →
- *     rejected inline, no commit, no Continue-anyway path.
+ *   - 'reject' (BirthEventScreen behaviour): 2569 → rejected inline, no
+ *     commit, no Continue-anyway path.
  *
  * FAIL-ON-REVERT: manually reverting the `year > BE_YEAR_THRESHOLD` guard in
  * buddhistDateGuard.ts (e.g. commenting out the `if` branch) makes the
@@ -173,7 +173,7 @@ describe('BuddhistDateField — modal variant, guardMode="none" (hospital admiss
   });
 });
 
-describe('BuddhistDateField — inline variant (LossConfirmScreen layout)', () => {
+describe('BuddhistDateField — inline variant (former LossConfirmScreen layout, now unused pending #40 follow-up cleanup)', () => {
   it('renders a plain controlled TextInput with no modal, forwarding onChangeText verbatim', () => {
     const onChangeText = jest.fn();
     render(

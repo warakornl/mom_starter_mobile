@@ -1,8 +1,9 @@
 /**
- * lossOfflineApplyWiring — the real wiring RootNavigator's LossConfirm screen
- * calls from its `onOfflineApply` render-prop (direct-rest-offline-resilience
- * §7). Extracted so this wiring is independently testable against the REAL
- * module-level profileVerbQueue singleton — not a rig.
+ * lossOfflineApplyWiring — the real wiring RootNavigator's StopTrackingConfirm
+ * screen (renamed from LossConfirm — TL-3/C-1.5) calls from its
+ * `onOfflineApply` render-prop (direct-rest-offline-resilience §7). Extracted
+ * so this wiring is independently testable against the REAL module-level
+ * profileVerbQueue singleton — not a rig.
  *
  * Runs buildLossOptimisticApply (pure decision) then, iff it decides to
  * apply, performs the ATOMIC apply+enqueue (OR-INV-8):
@@ -12,8 +13,8 @@
  *      success (reset to MainTabs; HomeTabScreen's drainer is now live).
  *
  * On 'consent_required' or 'suppress', NONE of the three side-effects run —
- * the mother stays on the confirm screen (LossConfirmScreen's own consent/
- * error surface already covers this).
+ * the mother stays on the confirm screen (StopTrackingConfirmScreen's own
+ * consent/error surface already covers this).
  */
 
 import { buildLossOptimisticApply } from './lossOptimisticApply';

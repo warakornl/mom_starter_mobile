@@ -4,7 +4,7 @@
  *
  * Key rule (mobile-reviewer safe-pattern fix, cluster 6 review): Cancel is the
  * PROMOTED primary (T.button.primary.bg amber-700 fill, ≥52dp) — the safe,
- * easy action, matching LossConfirmScreen's "Go back" treatment. The
+ * easy action, matching StopTrackingConfirmScreen's "Go back" treatment. The
  * destructive "ยืนยันลบบัญชี" control is NON-promoted (outlined/quiet, NOT
  * T.button.primary.bg, and NOT the old rose/700 #9B1C35 red either) — it must
  * never wear the app's promoted amber CTA fill, which would invert the

@@ -21,8 +21,8 @@
  *   Previously the destructive "ยืนยันลบบัญชี" control wore the app's PROMOTED
  *   primary style (amber-filled 52dp pill — identical to every Save/Grant CTA)
  *   while Cancel was a quiet 44dp link. That inverts the safe-default pattern
- *   used everywhere else in the app (LossConfirmScreen: the safe exit is the
- *   prominent action; the deliberate/destructive path is quiet). Hierarchy is
+ *   used everywhere else in the app (StopTrackingConfirmScreen: the safe exit
+ *   is the prominent action; the deliberate/destructive path is quiet). Hierarchy is
  *   now: Cancel = filled amber-700 52dp primary pill (the easy, prominent
  *   choice); "ยืนยันลบบัญชี" = an outlined/quiet destructive control, still
  *   clearly labeled (not merely small/gray) and still gated by the
@@ -334,7 +334,7 @@ export function DeleteAccountSheet({
 
           {/* ── Cancel button — PROMOTED primary (§3.4, safe-pattern fix) ── */}
           {/* The easy, prominent action: filled amber-700 52dp pill — matches
-           * LossConfirmScreen's "Go back" treatment (TONE-5 safe-exit pattern). */}
+           * StopTrackingConfirmScreen's "Go back" treatment (TONE-5 safe-exit pattern). */}
           <TouchableOpacity
             testID="delete-sheet-cancel-btn"
             style={[
@@ -609,7 +609,7 @@ const styles = StyleSheet.create({
 
   // Cancel button (§3.4) — PROMOTED primary: filled amber-700 52dp pill.
   // Safe-pattern fix: the easy exit is the prominent action (mirrors
-  // LossConfirmScreen's "Go back" — TONE-5).
+  // StopTrackingConfirmScreen's "Go back" — TONE-5).
   cancelBtn: {
     minHeight: T.button.primary.height,
     backgroundColor: T.button.primary.bg,

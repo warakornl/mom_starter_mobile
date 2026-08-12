@@ -1,25 +1,26 @@
 /**
  * BuddhistDateField — task #40: ONE shared component for the พ.ศ.-aware
  * date-entry field used across the pregnancy date screens
- * (ProfileSetupScreen, BirthEventScreen, LossConfirmScreen).
+ * (ProfileSetupScreen, BirthEventScreen).
  *
  * SAFE REFACTOR (not a redesign): this renders the SAME visible UX each
  * screen already had — a tappable field that opens a modal with a
  * `YYYY-MM-DD` text input (`variant="modal"`), OR a plain inline text input
- * with no modal (`variant="inline"`, matching LossConfirmScreen's existing
- * layout — no Confirm/Cancel buttons, validated by the host screen on
- * confirm). No new calendar/wheel widget. All strings are passed in as props
- * from each screen's own catalog keys — this component owns NO new catalog
- * keys of its own.
+ * with no modal (`variant="inline"` — no Confirm/Cancel buttons, validated by
+ * the host screen on confirm; the original inline consumer,
+ * LossConfirmScreen, was removed when the stop-tracking flow dropped the
+ * date field entirely, §8). No new calendar/wheel widget. All strings are
+ * passed in as props from each screen's own catalog keys — this component
+ * owns NO new catalog keys of its own.
  *
  * The Buddhist-Era (พ.ศ.) year-trap guard itself lives in ONE place —
  * `buddhistDateGuard.ts` (`convertBuddhistEraYearIfNeeded` / `isBuddhistEraYear`
  * / `BE_YEAR_THRESHOLD`). This component's `variant="modal"` wires that guard
  * into its own Confirm flow (`guardMode`); `variant="inline"` does NOT run
- * the guard itself (LossConfirmScreen's confirm-time validation needs
- * `edd`/`today` context this field doesn't have — the screen calls the SAME
- * shared guard function directly before committing). Either way there is
- * only ONE guard implementation in the codebase.
+ * the guard itself (the host screen's confirm-time validation needs
+ * `edd`/`today` context this field doesn't have — it calls the SAME shared
+ * guard function directly before committing). Either way there is only ONE
+ * guard implementation in the codebase.
  *
  * Security: pure UI + the shared pure guard function — no logging, no
  * network. NEVER logs the date value (K-8).
@@ -105,7 +106,7 @@ export interface BuddhistDateFieldModalProps {
 
 export interface BuddhistDateFieldInlineProps {
   variant: 'inline';
-  /** Raw (uncommitted-per-keystroke) text value — LossConfirmScreen commits
+  /** Raw (uncommitted-per-keystroke) text value — the host screen commits
    *  on its own Confirm action, not per keystroke, so this field has no
    *  separate "committed" vs "draft" state; value IS the draft text. */
   value: string;
@@ -126,8 +127,8 @@ const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export function BuddhistDateField(props: BuddhistDateFieldProps): React.JSX.Element {
-  // ── Inline variant (LossConfirmScreen) — pure controlled field, no modal,
-  // no internal validation. The host screen owns validation timing/copy. ──
+  // ── Inline variant — pure controlled field, no modal, no internal
+  // validation. The host screen owns validation timing/copy. ──
   if (props.variant === 'inline') {
     const { value, onChangeText, a11yLabel, placeholder, editable, errorText, testID } = props;
     return (

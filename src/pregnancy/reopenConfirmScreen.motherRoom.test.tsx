@@ -2,7 +2,7 @@
  * reopenConfirmScreen.motherRoom.test.tsx — TDD for Screen C confirmation (reopen).
  *
  * pregnancy-loss-recording-ui.md §4.2 / functional-spec §15.
- * Symmetric with LossConfirmScreen: "Go back" prominent, quiet Confirm link.
+ * Symmetric with StopTrackingConfirmScreen: "Go back" prominent, quiet Confirm link.
  * No date field — reopen takes no input (functional-spec §7.4).
  * Always available, no expiry/countdown (AC-4.3).
  *

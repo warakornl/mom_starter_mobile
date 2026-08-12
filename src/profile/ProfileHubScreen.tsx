@@ -309,10 +309,10 @@ export function ProfileHubScreen({
             style={styles.menuRow}
             onPress={onReopenPregnancy}
             accessibilityRole="button"
-            accessibilityLabel={t('loss.reopen.entry')}
+            accessibilityLabel={t('stopTracking.reopen.entry')}
           >
             <View style={styles.menuRowTextGroup}>
-              <Text style={styles.menuRowText}>{t('loss.reopen.entry')}</Text>
+              <Text style={styles.menuRowText}>{t('stopTracking.reopen.entry')}</Text>
             </View>
             <Text style={styles.menuRowChevron}>{'›'}</Text>
           </TouchableOpacity>

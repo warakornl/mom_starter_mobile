@@ -926,7 +926,7 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
        */}
       <Stack.Screen
         name="ReopenConfirm"
-        options={{ title: t('loss.navTitle'), headerBackTitle: t('general.back') }}
+        options={{ title: t('stopTracking.navTitle'), headerBackTitle: t('general.back') }}
       >
         {({ navigation }) => (
           <ReopenConfirmScreen

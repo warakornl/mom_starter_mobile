@@ -2,10 +2,17 @@
  * ReopenConfirmScreen — Screen C confirmation: reopen (correction).
  *
  * Implements pregnancy-loss-recording-ui.md §4.2 + functional-spec §15.
- * Symmetric with LossConfirmScreen (§3): "Go back" is the PROMINENT primary
- * action; quiet Confirm is a plain-text link. No date field — reopen takes
- * no input (functional-spec §7.4, "Body: none"). Always available, no
+ * Symmetric with StopTrackingConfirmScreen (§3): "Go back" is the PROMINENT
+ * primary action; quiet Confirm is a plain-text link. No date field — reopen
+ * takes no input (functional-spec §7.4, "Body: none"). Always available, no
  * expiry/countdown (AC-4.3 — a timed undo would add time pressure).
+ *
+ * mobile-reviewer BLOCKER fix (reopen-side neutralize gap): copy now comes
+ * ONLY from the neutral `stopTracking.reopen.*` / `stopTracking.navTitle`
+ * i18n keys (see src/i18n/messages.ts) — the sensitive pre-neutralize
+ * "loss" namespace keys this screen used previously are gone. See
+ * stopTrackingCopyNeutrality.ac_stop_13.test.ts for the fail-on-revert
+ * source-scan that keeps this honest.
  *
  * Neutral, dignified framing — a correction, not a second "are you sure"
  * about grief (no blame, no "are you sure you gave up?" phrasing).
@@ -223,9 +230,9 @@ export function ReopenConfirmScreen({
     <SafeAreaView style={styles.container}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         <Text style={styles.title} accessibilityRole="header">
-          {t('loss.reopen.confirm.title')}
+          {t('stopTracking.reopen.confirm.title')}
         </Text>
-        <Text style={styles.body}>{t('loss.reopen.confirm.body')}</Text>
+        <Text style={styles.body}>{t('stopTracking.reopen.confirm.body')}</Text>
 
         <View style={styles.divider} />
 
@@ -251,10 +258,10 @@ export function ReopenConfirmScreen({
           onPress={onGoBack}
           disabled={submitting}
           accessibilityRole="button"
-          accessibilityLabel={t('loss.confirm.primaryBack')}
+          accessibilityLabel={t('stopTracking.confirm.primaryBack')}
           accessibilityState={{ disabled: submitting }}
         >
-          <Text style={styles.goBackBtnText}>{t('loss.confirm.primaryBack')}</Text>
+          <Text style={styles.goBackBtnText}>{t('stopTracking.confirm.primaryBack')}</Text>
         </TouchableOpacity>
 
         {/* Quiet Confirm link — deliberate, less prominent, single-flight guarded. */}
@@ -266,15 +273,15 @@ export function ReopenConfirmScreen({
           accessibilityRole="link"
           accessibilityLabel={
             submitting
-              ? `${t('loss.reopen.confirm.quietConfirm')} ${t('loss.confirm.submitting')}`
-              : t('loss.reopen.confirm.quietConfirm')
+              ? `${t('stopTracking.reopen.confirm.quietConfirm')} ${t('stopTracking.confirm.submitting')}`
+              : t('stopTracking.reopen.confirm.quietConfirm')
           }
           accessibilityState={{ disabled: submitting }}
         >
           {submitting ? (
             <ActivityIndicator size="small" color={T.color.text.primary} />
           ) : (
-            <Text style={styles.quietLinkText}>{t('loss.reopen.confirm.quietConfirm')}</Text>
+            <Text style={styles.quietLinkText}>{t('stopTracking.reopen.confirm.quietConfirm')}</Text>
           )}
         </TouchableOpacity>
       </ScrollView>

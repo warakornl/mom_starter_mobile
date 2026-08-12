@@ -1746,7 +1746,17 @@ const th = {
   'stopTracking.error.generic': 'ดำเนินการไม่สำเร็จในขณะนี้ กรุณาลองอีกครั้ง',
   'stopTracking.error.goToConsent': 'ไปที่การตั้งค่าความยินยอม',
   'stopTracking.error.offlineQueued': 'ออฟไลน์ · ยังไม่ได้บันทึก · จะลองใหม่เมื่อออนไลน์',
+  // Reopen (resume) side — mobile-reviewer BLOCKER fix: the "หยุด" (stop)
+  // side was neutralized already; this completes the "เปิดกลับ" (resume)
+  // side with the same neutral tone/denylist (AC-STOP-13a), no clinical/loss
+  // framing, no "are you sure you gave up?" undertone — a plain, dignified
+  // correction/resume action.
+  'stopTracking.navTitle': 'เปิดการติดตามอีกครั้ง',
   'stopTracking.reopen.entry': 'เปิดการติดตามอีกครั้ง',
+  'stopTracking.reopen.confirm.title': 'เปิดการติดตามอีกครั้งใช่ไหม?',
+  'stopTracking.reopen.confirm.body':
+    'แอปจะกลับมาแสดงเนื้อหาและการแจ้งเตือนเกี่ยวกับการตั้งครรภ์นี้อีกครั้ง',
+  'stopTracking.reopen.confirm.quietConfirm': 'เปิดการติดตาม',
 };
 
 // ─── English catalog (must match th shape exactly) ────────────────────────────
@@ -3139,7 +3149,12 @@ const en: MsgShape = {
   'stopTracking.error.generic': "[EN pending legal-counsel sign-off] Couldn't complete this right now — please try again.",
   'stopTracking.error.goToConsent': '[EN pending legal-counsel sign-off] Go to consent settings',
   'stopTracking.error.offlineQueued': "[EN pending legal-counsel sign-off] Offline · not saved yet — it will retry automatically once you're back online",
+  'stopTracking.navTitle': '[EN pending legal-counsel sign-off] Resume tracking',
   'stopTracking.reopen.entry': '[EN pending legal-counsel sign-off] Resume tracking',
+  'stopTracking.reopen.confirm.title': '[EN pending legal-counsel sign-off] Resume tracking this pregnancy?',
+  'stopTracking.reopen.confirm.body':
+    '[EN pending legal-counsel sign-off] The app will show pregnancy content and reminders for this pregnancy again.',
+  'stopTracking.reopen.confirm.quietConfirm': '[EN pending legal-counsel sign-off] Resume tracking',
 };
 
 // ─── Exports ──────────────────────────────────────────────────────────────────

@@ -411,6 +411,76 @@ export function createPregnancyClient(baseUrl: string, fetchFn: FetchFn = fetch)
 
       return makeError(res.status, await parseError(res));
     },
+
+    /**
+     * POST /v1/pregnancy-profile/stop-tracking → lifecycle: pregnant → ended.
+     *
+     * stop-pregnancy-tracking-change-spec.md §5.1 (C-5 → api-contract.md
+     * "Pregnancy-loss write path"): the NEW canonical neutral verb —
+     * `POST /pregnancy-profile/loss-event` (recordLossEvent above) is kept
+     * as a DEPRECATED ALIAS routing to the identical backend handler; this
+     * is the verb NEW client code should call.
+     *
+     * NO BODY, NO DATE, NO REASON (§4.2 data minimization) — sends `{}`,
+     * same convention as reopenPregnancy. No `X-Client-Date` (there is no
+     * date to sanity-check).
+     *
+     * Headers REQUIRED:
+     *   Authorization: Bearer <accessToken>
+     *   If-Match: "<version>" — required (absent → 428; stale → 409).
+     *   Idempotency-Key: <key> — OPTIONAL param; when provided, sent so a
+     *     retried call (e.g. after a network blip) is deduped server-side
+     *     (AC-STOP-7/AC-STOP-11).
+     *
+     * Idempotent (§5.3): already-`ended` → 200 no-op (no version bump, no
+     * re-sweep). Same error surface as recordLossEvent minus loss_date
+     * validation (there is no body to validate).
+     *
+     * NEVER log accessToken.
+     */
+    async stopTracking(
+      accessToken: string,
+      ifMatch: string,
+      idempotencyKey?: string,
+    ): Promise<RecordLossEventResult> {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+        'If-Match': `"${ifMatch}"`,
+      };
+      if (idempotencyKey) {
+        headers['Idempotency-Key'] = idempotencyKey;
+      }
+
+      const res = await fetchFn(`${baseUrl}/v1/pregnancy-profile/stop-tracking`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({}),
+      });
+
+      if (res.ok) {
+        const profile = (await res.json()) as PregnancyProfile;
+        return { ok: true, profile };
+      }
+
+      if (res.status === 409) {
+        let body: { code?: string; message?: string; currentProfile?: PregnancyProfile } = {};
+        try {
+          body = (await res.json()) as typeof body;
+        } catch {
+          // non-fatal — surface as bare 409 with null profile
+        }
+        return {
+          ok: false,
+          status: 409,
+          code: body.code ?? 'version_conflict',
+          message: body.message ?? res.statusText,
+          currentProfile: body.currentProfile ?? null,
+        };
+      }
+
+      return makeError(res.status, await parseError(res));
+    },
   };
 }
 

@@ -102,7 +102,14 @@ export function StopTrackingConfirmScreen({
       }
 
       const client = createPregnancyClient(apiBaseUrl);
-      const result = await client.stopTracking(accessToken, String(profileVersion));
+      // AC-STOP-11: a STABLE key derived from (verb, profileVersion) — same
+      // intent (this screen instance, this base version) always derives the
+      // same key, so a retried tap after a network blip is deduped
+      // server-side instead of minting a fresh key per attempt. A different
+      // profileVersion (a genuinely different intent/base state) derives a
+      // different key. Deliberately NOT a random uuid per call.
+      const idempotencyKey = `stop-tracking:${profileVersion}`;
+      const result = await client.stopTracking(accessToken, String(profileVersion), idempotencyKey);
 
       if (result.ok) {
         onStopped(result.profile);

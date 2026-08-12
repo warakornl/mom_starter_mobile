@@ -88,7 +88,7 @@ describe('StopTrackingConfirmScreen — AC-STOP-8/9/11/12/13', () => {
     expect(baseProps.onGoBack).toHaveBeenCalledTimes(1);
   });
 
-  it('AC-STOP-11: tapping the REAL quiet confirm calls the canonical stopTracking() verb with If-Match, no body/date param', async () => {
+  it('AC-STOP-11: tapping the REAL quiet confirm calls the canonical stopTracking() verb with If-Match, no body/date param, and a stable Idempotency-Key', async () => {
     const stopTracking = jest.fn().mockResolvedValue({
       ok: true,
       profile: { lifecycle: 'ended', version: 4 },
@@ -104,8 +104,58 @@ describe('StopTrackingConfirmScreen — AC-STOP-8/9/11/12/13', () => {
 
     await (confirm!.props as { onPress: () => Promise<void> }).onPress();
 
-    expect(stopTracking).toHaveBeenCalledWith('tok-abc', '3');
+    expect(stopTracking).toHaveBeenCalledTimes(1);
+    const [token, ifMatch, idempotencyKey] = stopTracking.mock.calls[0] as [string, string, string];
+    expect(token).toBe('tok-abc');
+    expect(ifMatch).toBe('3');
+    expect(typeof idempotencyKey).toBe('string');
+    expect(idempotencyKey.length).toBeGreaterThan(0);
     expect(onStopped).toHaveBeenCalledWith({ lifecycle: 'ended', version: 4 });
+  });
+
+  it('AC-STOP-11: the Idempotency-Key is STABLE per intent — a retry (same profileVersion) reuses the same key, never mints a new one', async () => {
+    const stopTracking = jest.fn().mockResolvedValue({
+      ok: true,
+      profile: { lifecycle: 'ended', version: 4 },
+    });
+    (
+      jest.requireMock('./pregnancyApiClient') as { createPregnancyClient: jest.Mock }
+    ).createPregnancyClient.mockReturnValue({ stopTracking });
+    mockTokenStorage.load.mockResolvedValue({ accessToken: 'tok-abc' });
+
+    const tree = StopTrackingConfirmScreen(baseProps);
+    const confirm = byTestId(tree, 'stop-tracking-confirm-quiet');
+
+    await (confirm!.props as { onPress: () => Promise<void> }).onPress();
+    await (confirm!.props as { onPress: () => Promise<void> }).onPress();
+
+    expect(stopTracking).toHaveBeenCalledTimes(2);
+    const firstKey = (stopTracking.mock.calls[0] as [string, string, string])[2];
+    const secondKey = (stopTracking.mock.calls[1] as [string, string, string])[2];
+    expect(secondKey).toBe(firstKey);
+  });
+
+  it('AC-STOP-11: a DIFFERENT profileVersion (different intent) derives a DIFFERENT Idempotency-Key', async () => {
+    const stopTracking = jest.fn().mockResolvedValue({
+      ok: true,
+      profile: { lifecycle: 'ended', version: 4 },
+    });
+    (
+      jest.requireMock('./pregnancyApiClient') as { createPregnancyClient: jest.Mock }
+    ).createPregnancyClient.mockReturnValue({ stopTracking });
+    mockTokenStorage.load.mockResolvedValue({ accessToken: 'tok-abc' });
+
+    const treeA = StopTrackingConfirmScreen({ ...baseProps, profileVersion: 3 });
+    const confirmA = byTestId(treeA, 'stop-tracking-confirm-quiet');
+    await (confirmA!.props as { onPress: () => Promise<void> }).onPress();
+
+    const treeB = StopTrackingConfirmScreen({ ...baseProps, profileVersion: 9 });
+    const confirmB = byTestId(treeB, 'stop-tracking-confirm-quiet');
+    await (confirmB!.props as { onPress: () => Promise<void> }).onPress();
+
+    const keyA = (stopTracking.mock.calls[0] as [string, string, string])[2];
+    const keyB = (stopTracking.mock.calls[1] as [string, string, string])[2];
+    expect(keyA).not.toBe(keyB);
   });
 
   it('renders title/body from stopTracking.confirm.* keys (no clinical framing keys)', () => {

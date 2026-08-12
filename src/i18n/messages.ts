@@ -1724,6 +1724,29 @@ const th = {
   'loss.reopen.confirm.title': 'กลับสู่การติดตามการตั้งครรภ์',
   'loss.reopen.confirm.body': 'การบันทึกนี้จะถูกแก้ไข และแอปจะกลับมาแสดงเนื้อหาความคืบหน้าของการตั้งครรภ์อีกครั้ง',
   'loss.reopen.confirm.quietConfirm': 'ยืนยัน: แก้ไขและกลับสู่การติดตาม',
+
+  // ─── stopTracking.* — neutral "หยุดติดตามการตั้งครรภ์" namespace ────────────
+  // stop-pregnancy-tracking-change-spec.md §6.1a — TH strings below are FINAL,
+  // legal-counsel APPROVED 2026-08-12, cleared by security-compliance (out of
+  // Z-19 scope). Ship verbatim (AC-STOP-12). NO date/reason keys (dropped —
+  // §6.1: dateLabel/dateSkipHint/disclaimer are gone by design, C-3).
+  // Forbidden terms (AC-STOP-13a, tested separately TH/EN): แท้ง, สูญเสีย,
+  // เสียชีวิต, miscarriage, loss, stillbirth, D&C, termination — plus no
+  // assumed-feeling/blame/celebration/countdown language.
+  'stopTracking.entry.link': 'หยุดติดตามการตั้งครรภ์',
+  'stopTracking.confirm.title': 'หยุดติดตามการตั้งครรภ์ใช่ไหม?',
+  'stopTracking.confirm.body':
+    'เราจะหยุดแสดงเนื้อหาและการแจ้งเตือนเกี่ยวกับการตั้งครรภ์ให้คุณ ข้อมูลที่คุณบันทึกไว้จะยังอยู่ และคุณเปิดการติดตามใหม่ได้ทุกเมื่อในการตั้งค่า ดูแลตัวเองนะคะ',
+  'stopTracking.confirm.quietConfirm': 'หยุดติดตาม',
+  'stopTracking.confirm.primaryBack': 'ยกเลิก',
+  'stopTracking.confirm.submitting': 'กำลังดำเนินการ',
+  'stopTracking.result.quietAck': 'ดำเนินการเรียบร้อย คุณเปิดการติดตามใหม่ได้ทุกเมื่อในการตั้งค่า',
+  'stopTracking.error.consentRequired': 'การดำเนินการนี้ต้องเปิดสิทธิ์ "บันทึกสุขภาพในเครื่อง" ก่อน',
+  'stopTracking.error.conflict': 'มีการเปลี่ยนแปลงจากอุปกรณ์อื่น ระบบได้ปรับข้อมูลให้เป็นปัจจุบันแล้ว',
+  'stopTracking.error.generic': 'ดำเนินการไม่สำเร็จในขณะนี้ กรุณาลองอีกครั้ง',
+  'stopTracking.error.goToConsent': 'ไปที่การตั้งค่าความยินยอม',
+  'stopTracking.error.offlineQueued': 'ออฟไลน์ · ยังไม่ได้บันทึก · จะลองใหม่เมื่อออนไลน์',
+  'stopTracking.reopen.entry': 'เปิดการติดตามอีกครั้ง',
 };
 
 // ─── English catalog (must match th shape exactly) ────────────────────────────
@@ -3097,6 +3120,26 @@ const en: MsgShape = {
   'loss.reopen.confirm.title': 'Return to pregnancy tracking',
   'loss.reopen.confirm.body': 'This record will be corrected, and the app will show pregnancy-progress content again.',
   'loss.reopen.confirm.quietConfirm': 'Confirm: correct and return to tracking',
+
+  // ─── stopTracking.* — EN PLACEHOLDER (§6.1a) ─────────────────────────────────
+  // NOT auto-translated, NOT signed off. legal-counsel owns final EN wording
+  // separately from the TH strings above (which ARE approved/final).
+  // AC-STOP-12: do NOT ship these EN strings to production until
+  // legal-counsel signs them off — swap this whole block when that lands.
+  'stopTracking.entry.link': '[EN pending legal-counsel sign-off] Stop pregnancy tracking',
+  'stopTracking.confirm.title': '[EN pending legal-counsel sign-off] Stop tracking this pregnancy?',
+  'stopTracking.confirm.body':
+    "[EN pending legal-counsel sign-off] We'll stop showing pregnancy content and reminders. Anything you've already recorded stays saved, and you can turn tracking back on anytime in Settings. Take care of yourself.",
+  'stopTracking.confirm.quietConfirm': '[EN pending legal-counsel sign-off] Stop tracking',
+  'stopTracking.confirm.primaryBack': '[EN pending legal-counsel sign-off] Cancel',
+  'stopTracking.confirm.submitting': '[EN pending legal-counsel sign-off] Working on it',
+  'stopTracking.result.quietAck': '[EN pending legal-counsel sign-off] Done. You can turn tracking back on anytime in Settings.',
+  'stopTracking.error.consentRequired': '[EN pending legal-counsel sign-off] This requires the "store health data on device" permission to be on.',
+  'stopTracking.error.conflict': '[EN pending legal-counsel sign-off] Another device made a change — your view has been updated.',
+  'stopTracking.error.generic': "[EN pending legal-counsel sign-off] Couldn't complete this right now — please try again.",
+  'stopTracking.error.goToConsent': '[EN pending legal-counsel sign-off] Go to consent settings',
+  'stopTracking.error.offlineQueued': "[EN pending legal-counsel sign-off] Offline · not saved yet — it will retry automatically once you're back online",
+  'stopTracking.reopen.entry': '[EN pending legal-counsel sign-off] Resume tracking',
 };
 
 // ─── Exports ──────────────────────────────────────────────────────────────────

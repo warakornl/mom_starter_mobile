@@ -39,7 +39,8 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.momstarter.app",
       "infoPlist": {
-        "NSFaceIDUsageDescription": "Used to confirm your identity before permanently deleting your account and all associated data."
+        "NSFaceIDUsageDescription": "Used to confirm your identity before permanently deleting your account and all associated data.",
+        "NSCalendarsWriteOnlyAccessUsageDescription": "แอปต้องการสิทธิ์เพิ่มนัดหมายลงในปฏิทินของคุณ (เขียนได้อย่างเดียว ไม่อ่านปฏิทินเดิมของคุณ)"
       }
     },
     "android": {

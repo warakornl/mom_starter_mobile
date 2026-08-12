@@ -8,11 +8,15 @@
  * expiry/countdown (AC-4.3 — a timed undo would add time pressure).
  *
  * mobile-reviewer BLOCKER fix (reopen-side neutralize gap): copy now comes
- * ONLY from the neutral `stopTracking.reopen.*` / `stopTracking.navTitle`
- * i18n keys (see src/i18n/messages.ts) — the sensitive pre-neutralize
- * "loss" namespace keys this screen used previously are gone. See
- * stopTrackingCopyNeutrality.ac_stop_13.test.ts for the fail-on-revert
- * source-scan that keeps this honest.
+ * ONLY from the neutral `stopTracking.*` i18n namespace (reopen.* and
+ * navTitle for display strings, error.* for the ERROR_KEY lookup below — see
+ * src/i18n/messages.ts) — the sensitive pre-neutralize "loss" namespace
+ * keys this screen used previously (including the `loss.error.*` keys
+ * ERROR_KEY pointed at, a qa-found gap in the original neutralize pass) are
+ * gone. See stopTrackingCopyNeutrality.ac_stop_13.test.ts for the
+ * generalized fail-on-revert source-scan (fails on ANY `loss.<key>`
+ * i18n-key-shaped literal in a live file, not just a hardcoded subset) that
+ * keeps this honest.
  *
  * Neutral, dignified framing — a correction, not a second "are you sure"
  * about grief (no blame, no "are you sure you gave up?" phrasing).
@@ -81,9 +85,9 @@ export interface ReopenConfirmScreenProps {
 }
 
 const ERROR_KEY: Record<'consentRequired' | 'conflict' | 'offline', string> = {
-  consentRequired: 'loss.error.consentRequired',
-  conflict: 'loss.error.conflict',
-  offline: 'loss.error.offlineQueued',
+  consentRequired: 'stopTracking.error.consentRequired',
+  conflict: 'stopTracking.error.conflict',
+  offline: 'stopTracking.error.offlineQueued',
 };
 
 // ─── Component ────────────────────────────────────────────────────────────────

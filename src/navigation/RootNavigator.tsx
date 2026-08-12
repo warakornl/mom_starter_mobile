@@ -1231,6 +1231,7 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
               gestationalWeek={kickProps.gestationalWeek}
               edd={kickProps.edd || null}
               upcomingApptInWindow={upcomingApptInWindow}
+              generalHealthConsented={kickProps.generalHealthConsented}
               onBack={() => navigation.goBack()}
               onKickCount={() => navigation.navigate('KickCountHome')}
               onSupplies={() => navigation.navigate('MainTabs', { screen: 'Supplies' })}

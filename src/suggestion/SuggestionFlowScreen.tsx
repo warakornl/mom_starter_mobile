@@ -53,12 +53,22 @@ import { T } from '../theme/tokens';
 import { buildAncStartPayload } from './ancHandleStart';
 import { ANC_PREFILL_DATE, ANC_CATALOG_COPY } from './ancConfig';
 import { getCategoryIcon } from './categoryIcon';
+import { showPregnancyContent } from '../pregnancy/pregnancyContentGate';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 export interface SuggestionFlowScreenProps {
   /** Current lifecycle — used to filter suggestions. */
   lifecycle: Lifecycle;
+  /**
+   * C-1.1 (stop-pregnancy-tracking-change-spec.md §0.1 / AC-STOP-9c): whether
+   * general_health consent is currently granted. When lifecycle='pregnant'
+   * but this is false, the suggestion list must be suppressed exactly like
+   * lifecycle='ended' — an independent trigger, raw/null-preserving (never
+   * defaulted to true by the caller). Optional for backward-compat with
+   * postpartum-only callers that never show pregnancy suggestions anyway.
+   */
+  generalHealthConsented?: boolean;
   /** Current trimester stage (T1/T2/T3); null when postpartum. */
   stage: Stage | null;
   /** Current gestational week (only meaningful when pregnant). */
@@ -515,6 +525,7 @@ export function SuggestionFlowScreen({
   gestationalWeek,
   edd,
   upcomingApptInWindow,
+  generalHealthConsented,
   onBack,
   onKickCount,
   onSupplies,
@@ -522,6 +533,20 @@ export function SuggestionFlowScreen({
   onAncStart,
 }: SuggestionFlowScreenProps): React.JSX.Element {
   const { t } = useT();
+
+  // C-1.1 / AC-STOP-9c (Gate 3): pregnant + consent-missing suppresses the
+  // suggestion list exactly like lifecycle='ended' — an independent trigger.
+  // showPregnancyContent is raw/null-preserving: an omitted
+  // generalHealthConsented prop (undefined) suppresses, never defaults to
+  // permitting content (no `?? true`). Only 'pregnant' is ever downgraded to
+  // 'ended' here — 'postpartum' already bypasses the pregnancy-content gate
+  // entirely in the engine (suggestionEngine.ts filters by lifecycle, not by
+  // this predicate, for the postpartum catalog).
+  const engineLifecycle: Lifecycle =
+    lifecycle === 'pregnant' &&
+    !showPregnancyContent({ lifecycle, generalHealthConsented: generalHealthConsented === true })
+      ? 'ended'
+      : lifecycle;
 
   // Compute offerable list from engine each render (pure, fast, local)
   const [tick, setTick] = useState(0);
@@ -543,7 +568,7 @@ export function SuggestionFlowScreen({
   );
 
   const suggestions: OfferableSuggestion[] = getOfferable(
-    { lifecycle, stage, gestationalWeek, now: new Date(), edd, upcomingApptInWindow },
+    { lifecycle: engineLifecycle, stage, gestationalWeek, now: new Date(), edd, upcomingApptInWindow },
     suggestionStore.getState(),
   );
 

@@ -60,6 +60,11 @@ const baseProps = {
   lifecycle: 'pregnant' as Lifecycle,
   stage: 'T2' as const,
   gestationalWeek: 20,
+  // C-1.1 (AC-STOP-9c): consent GRANTED — this suite's subject is the visual
+  // reskin (tokens/prominence), not the consent fail-safe gate (covered
+  // separately by suggestionFlowScreen.consentFailSafe.c1_1.test.tsx). An
+  // omitted/false generalHealthConsented now correctly suppresses the list.
+  generalHealthConsented: true,
   onBack: jest.fn(),
 };
 

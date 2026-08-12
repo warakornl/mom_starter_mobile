@@ -130,27 +130,31 @@ export type RootStackParamList = {
   ProfileEdit: undefined;
 
   /**
-   * LossConfirm — Screen B: two-step pregnancy-loss confirmation.
+   * StopTrackingConfirm — Screen B: two-step neutral stop-tracking
+   * confirmation (renamed from LossConfirm — TL-3/C-1.5: the route/screen
+   * NAME must not encode "loss"/lifecycle, stop-pregnancy-tracking-change-
+   * spec.md §3.4/§7/§8).
    *
    * Entry: ProfileEdit (Account ▸ Pregnancy) quiet entry link, shown ONLY
-   * when lifecycle === 'pregnant' (INV-ENTRY-2). No deep-link, no push
-   * (LOSS-INV-9) — this screen is reachable ONLY via that in-app tap.
+   * when lifecycle === 'pregnant' (INV-ENTRY-2). No deep-link, no push —
+   * this screen is reachable ONLY via that in-app tap.
    *
    * `profileVersion` is a plain number (If-Match version only) — NOT health
    * data, consistent with SD-9 (no health VALUES travel via route params).
    *
-   * On confirm success: POST /pregnancy-profile/loss-event → lifecycle:'ended'.
-   * pregnancy-loss-recording-ui.md §3 / functional-spec §14.
+   * On confirm success: POST /pregnancy-profile/stop-tracking (canonical) →
+   * lifecycle:'ended'. NO date/reason body (§4). stop-pregnancy-tracking-
+   * change-spec.md §6/§7.
    */
-  LossConfirm: { profileVersion: number };
+  StopTrackingConfirm: { profileVersion: number };
 
   /**
    * ReopenConfirm — Screen C: reopen (correction) confirmation.
    *
    * Entry: ProfileHubScreen quiet reopen entry, shown ONLY when
    * lifecycle === 'ended' (mobile-reviewer BLOCKER-1 fix — mutually
-   * exclusive in intent with LossConfirm's entry, pregnancy-loss-recording-
-   * ui.md §4.1, but the reopen entry now lives in ProfileHub, not
+   * exclusive in intent with StopTrackingConfirm's entry, pregnancy-loss-
+   * recording-ui.md §4.1, but the reopen entry now lives in ProfileHub, not
    * ProfileEditScreen, because ProfileEditScreen is gated pregnant-only
    * (AC-2) and can never render for an 'ended' profile). Always available,
    * no expiry (AC-4.3).

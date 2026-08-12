@@ -187,8 +187,14 @@ jest.mock('../sync/calendarSyncStore', () => ({
     getChecklistItem:      jest.fn(() => null),
     getReminder:           jest.fn(() => null),
     getActiveChecklistItems: jest.fn(() => []),
+    getActiveReminders:    jest.fn(() => []),
+    getOccurrencesForReminder: jest.fn(() => []),
     reset:                 jest.fn(),
   },
+}));
+// expo-notifications is a native module that cannot run in Node/Jest.
+jest.mock('../notifications', () => ({
+  reanchor: jest.fn().mockResolvedValue(undefined),
 }));
 jest.mock('../sync/supplySyncStore',                () => ({ supplySyncStore:             { reset: jest.fn() } }));
 jest.mock('../kickCount/kickCountSyncStore',        () => ({ kickCountSyncStore:          { reset: jest.fn() } }));
@@ -203,7 +209,7 @@ jest.mock('../auth/performLogout',                 () => ({ performLogout:      
 
 // consentStore — adds setGranted (used by handleCalGrantConsent).
 jest.mock('../consent/consentStore', () => ({
-  consentStore: { reset: jest.fn(), setGranted: jest.fn() },
+  consentStore: { reset: jest.fn(), setGranted: jest.fn(), isGranted: jest.fn(() => true) },
 }));
 
 // deviceCalendarSingleton — spied bridge methods so we can assert call counts.

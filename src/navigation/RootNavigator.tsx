@@ -50,6 +50,7 @@ import { T } from '../theme/tokens';
 import { localCivilToday } from '../pregnancy/gestationalAge';
 import { PregnancyProfileProvider, useProfileSnapshot, useProfileSnapshotSetter } from '../pregnancy/PregnancyProfileContext';
 import { runLossOfflineApply } from '../pregnancy/lossOfflineApplyWiring';
+import { runStopTrackingCancellationPass } from '../pregnancy/stopTrackingPushCancellation';
 import type { AncFormPrefill } from '../suggestion/types';
 import { hasUpcomingAncApptInWindow } from '../suggestion/ancUpcomingApptSelector';
 
@@ -64,7 +65,7 @@ import { ProfileSetupScreen } from '../pregnancy/ProfileSetupScreen';
 import { ProfileEditScreen } from '../pregnancy/ProfileEditScreen';
 import { ProfileInfoEditScreen } from '../pregnancy/ProfileInfoEditScreen';
 import { BirthEventScreen } from '../pregnancy/BirthEventScreen';
-import { LossConfirmScreen } from '../pregnancy/LossConfirmScreen';
+import { StopTrackingConfirmScreen } from '../pregnancy/StopTrackingConfirmScreen';
 import { ReopenConfirmScreen } from '../pregnancy/ReopenConfirmScreen';
 import { AppointmentFormScreen } from '../calendar/AppointmentFormScreen';
 import { ReminderFormScreen } from '../calendar/ReminderFormScreen';
@@ -75,6 +76,7 @@ import { KickCountSummaryScreen } from '../kickCount/KickCountSummaryScreen';
 import { KickCountHistoryScreen } from '../kickCount/KickCountHistoryScreen';
 import { KickCountDetailScreen } from '../kickCount/KickCountDetailScreen';
 import { calendarSyncStore } from '../sync/calendarSyncStore';
+import { reanchor as notificationsReanchor } from '../notifications';
 import { resetTokenStore, clearResetToken } from '../deepLink/resetDeepLink';
 import { ConsentScreen } from '../screens/ConsentScreen';
 import { ManageConsentsScreen } from '../screens/ManageConsentsScreen';
@@ -806,39 +808,49 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
         )}
       </Stack.Screen>
 
-      {/* LossConfirm — Screen B: pregnancy-loss two-step confirmation.
+      {/* StopTrackingConfirm — Screen B: neutral stop-tracking two-step
+       * confirmation (renamed from LossConfirm — TL-3/C-1.5, stop-pregnancy-
+       * tracking-change-spec.md §3.4/§7).
        *
        * Entry: ProfileEdit (Account ▸ Pregnancy) quiet entry link, shown ONLY
        * when lifecycle === 'pregnant' (INV-ENTRY-2). No push/deep-link ever
-       * reaches this screen (LOSS-INV-9).
+       * reaches this screen.
        *
-       * On success (200 ended, or 409-already-ended): reset to MainTabs —
+       * On success (200 ended, or 409-already-ended): run the C-1.1 push
+       * cancellation pass FIRST (AC-STOP-10/AC-STOP-INV-PUSH — confirmed-bug
+       * fix: this used to be a bare navigation.reset() with NO cancellation
+       * call at all, leaving pregnancy-progress OS notifications pending
+       * until the next foreground reanchor), THEN reset to MainTabs —
        * HomeTabScreen's own focus-triggered GET refreshes the snapshot to
        * lifecycle:'ended', which re-evaluates every loss-gated surface in
-       * the same render cycle (§5.7/§12.1). This is TRUE because
-       * calendarTabSnapshotBuilder.ts threads profile.lifecycle through RAW
-       * (never defaults/remaps to 'pregnant') — see
-       * calendarTabSnapshotBuilder.test.ts "ended (loss) path" and
-       * homeTabSnapshotLoader.test.ts's RED-LINE test for the fail-on-revert
-       * coverage that keeps this comment honest. Same convention as
-       * BirthEvent's onBirthRecorded → reset(MainTabs).
-       * "Go back" / benign-postpartum-terminal → goBack() (nothing recorded).
-       * BLOCKER-2: network/5xx failure NEVER resets/records — the screen
-       * itself shows a calm inline error and stays open (no false-success).
+       * the same render cycle. calendarTabSnapshotBuilder.ts threads
+       * profile.lifecycle through RAW (never defaults/remaps to 'pregnant').
+       * "ยกเลิก" / benign-postpartum-terminal → goBack() (nothing recorded).
+       * BLOCKER-2 (carried): network/5xx failure NEVER resets/records — the
+       * screen itself shows a calm inline error and stays open.
        */}
       <Stack.Screen
-        name="LossConfirm"
-        options={{ title: t('loss.navTitle'), headerBackTitle: t('general.back') }}
+        name="StopTrackingConfirm"
+        options={{ title: t('stopTracking.entry.link'), headerBackTitle: t('general.back') }}
       >
         {({ route, navigation }) => (
-          <LossConfirmScreen
+          <StopTrackingConfirmScreen
             tokenStorage={tokenStorage}
             apiBaseUrl={apiBaseUrl}
             profileVersion={route.params.profileVersion}
-            edd={snapshot?.edd ?? ''}
-            onLossRecorded={() =>
-              navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] })
-            }
+            onStopped={(profile) => {
+              // AC-STOP-10 / AC-STOP-INV-PUSH: cancel any pending pregnancy-
+              // progress OS notification immediately — do not wait for the
+              // next foreground reanchor.
+              void runStopTrackingCancellationPass({
+                getActiveReminders: () => calendarSyncStore.getActiveReminders(),
+                getOccurrencesForReminder: (id) => calendarSyncStore.getOccurrencesForReminder(id),
+                lifecycle: profile.lifecycle,
+                generalHealthConsented: consentStore.isGranted('general_health'),
+                reanchor: (reminders, occurrences) => notificationsReanchor(reminders, occurrences),
+              });
+              navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
+            }}
             onGoBack={() => navigation.goBack()}
             onSessionExpired={() => {
               void performLogout({
@@ -862,21 +874,33 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
               });
             }}
             onGoToConsent={() => navigation.navigate('ManageConsents')}
-            onOfflineApply={(lossDate) => {
-              // direct-rest-offline-resilience §7: the NEW optimistic-apply
+            onOfflineApply={() => {
+              // direct-rest-offline-resilience §7: the optimistic-apply
               // producer. Reads the RAW snapshot (never `?? 'pregnant'`) —
               // see lossOptimisticApply.ts RED-LINE guarantees. On
               // consent_required/suppress, nothing happens and the mother
               // stays on the confirm screen (its own error surface covers
-              // the online-parity case).
+              // the online-parity case). AC-STOP-10: the cancellation pass
+              // runs INSIDE runLossOfflineApply's onNavigateSettled below,
+              // using the OPTIMISTIC 'ended' lifecycle (not yet server-
+              // confirmed) — push=0 even while the write is still queued
+              // offline (S-KEEP-6 / offline parity with the online path).
               runLossOfflineApply({
                 prevSnapshot: snapshot,
                 baseVersion: route.params.profileVersion,
-                lossDate,
+                lossDate: '',
                 clientDate: localCivilToday(),
                 setSnapshot,
-                onNavigateSettled: () =>
-                  navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] }),
+                onNavigateSettled: () => {
+                  void runStopTrackingCancellationPass({
+                    getActiveReminders: () => calendarSyncStore.getActiveReminders(),
+                    getOccurrencesForReminder: (id) => calendarSyncStore.getOccurrencesForReminder(id),
+                    lifecycle: 'ended',
+                    generalHealthConsented: consentStore.isGranted('general_health'),
+                    reanchor: (reminders, occurrences) => notificationsReanchor(reminders, occurrences),
+                  });
+                  navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
+                },
               });
             }}
           />

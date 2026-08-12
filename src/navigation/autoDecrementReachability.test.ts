@@ -189,6 +189,10 @@ jest.mock('../sync/calendarSyncStore', () => ({
 jest.mock('../consent/consentStore', () => ({
   consentStore: { isGranted: jest.fn(() => true), reset: jest.fn() },
 }));
+// expo-notifications is a native module that cannot run in Node/Jest.
+jest.mock('../notifications', () => ({
+  reanchor: jest.fn().mockResolvedValue(undefined),
+}));
 jest.mock('../sync/syncClient', () => ({
   createSyncClient: jest.fn(() => ({ push: jest.fn(), pull: jest.fn() })),
   createCalendarSyncClient: jest.fn(() => ({ push: jest.fn(), pull: jest.fn() })),

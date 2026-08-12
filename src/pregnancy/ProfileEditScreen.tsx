@@ -69,13 +69,14 @@ export interface EditNavigationProp {
   ): () => void;
   dispatch(action: Readonly<{ type: string }>): void;
   /**
-   * pregnancy-loss-recording-ui.md §2: navigates to LossConfirm (Screen B).
+   * stop-pregnancy-tracking-change-spec.md §7: navigates to
+   * StopTrackingConfirm (Screen B, renamed from LossConfirm — TL-3/C-1.5).
    * `profileVersion` is a plain number, not health data (SD-9). The reopen
    * entry (Screen C) is no longer reachable from this screen — see
    * ProfileHubScreen (mobile-reviewer BLOCKER-1 fix).
    */
   navigate(
-    screen: 'LossConfirm',
+    screen: 'StopTrackingConfirm',
     params: { profileVersion: number },
   ): void;
   /**
@@ -352,16 +353,16 @@ export function ProfileEditScreen({
        */}
       {profile.lifecycle === 'pregnant' && (
         <TouchableOpacity
-          testID="loss-entry-link"
+          testID="stop-tracking-entry-link"
           style={styles.lossEntryLink}
           onPress={() =>
-            navigation.navigate('LossConfirm', { profileVersion: profile.version })
+            navigation.navigate('StopTrackingConfirm', { profileVersion: profile.version })
           }
           accessibilityRole="link"
-          accessibilityLabel={t('loss.entry.link')}
+          accessibilityLabel={t('stopTracking.entry.link')}
         >
-          <Text testID="loss-entry-link-text" style={styles.lossEntryLinkText}>
-            {t('loss.entry.link')}
+          <Text testID="stop-tracking-entry-link-text" style={styles.lossEntryLinkText}>
+            {t('stopTracking.entry.link')}
           </Text>
           <Text style={styles.lossEntryChevron} accessibilityElementsHidden={true}>
             {' ›'}

@@ -126,7 +126,7 @@ describe('ProfileEditScreen — loss entry link (Screen A only)', () => {
 
   it('lifecycle=pregnant: loss entry link IS shown (INV-ENTRY-2)', () => {
     const tree = renderShowForm(makeProfile('pregnant'));
-    expect(byTestId(tree, 'loss-entry-link')).toBeDefined();
+    expect(byTestId(tree, 'stop-tracking-entry-link')).toBeDefined();
   });
 
   it('reopen-entry-link is NEVER rendered by this screen (removed — was dead/unreachable, BLOCKER-1)', () => {
@@ -134,14 +134,14 @@ describe('ProfileEditScreen — loss entry link (Screen A only)', () => {
     expect(byTestId(tree, 'reopen-entry-link')).toBeUndefined();
   });
 
-  it('loss entry link is accessibilityRole="link" with the entry i18n key label', () => {
+  it('stop-tracking entry link is accessibilityRole="link" with the entry i18n key label', () => {
     const tree = renderShowForm(makeProfile('pregnant'));
-    const link = byTestId(tree, 'loss-entry-link');
+    const link = byTestId(tree, 'stop-tracking-entry-link');
     expect((link!.props as { accessibilityRole?: string }).accessibilityRole).toBe('link');
-    expect((link!.props as { accessibilityLabel?: string }).accessibilityLabel).toBe('loss.entry.link');
+    expect((link!.props as { accessibilityLabel?: string }).accessibilityLabel).toBe('stopTracking.entry.link');
   });
 
-  it('tapping the loss entry link calls navigation.navigate("LossConfirm", { profileVersion })', () => {
+  it('tapping the stop-tracking entry link calls navigation.navigate("StopTrackingConfirm", { profileVersion })', () => {
     jest.resetModules();
     jest.doMock('react', () => {
       const actual = jest.requireActual<typeof import('react')>('react');
@@ -175,14 +175,14 @@ describe('ProfileEditScreen — loss entry link (Screen A only)', () => {
       onSessionExpired: jest.fn(),
     }) as React.ReactElement;
 
-    const link = byTestId(tree, 'loss-entry-link');
+    const link = byTestId(tree, 'stop-tracking-entry-link');
     (link!.props as { onPress: () => void }).onPress();
-    expect(navigateSpy).toHaveBeenCalledWith('LossConfirm', { profileVersion: 3 });
+    expect(navigateSpy).toHaveBeenCalledWith('StopTrackingConfirm', { profileVersion: 3 });
   });
 
-  it('loss entry link uses T.color.text.primary (ห้องแม่ token, no Clean-palette hex)', () => {
+  it('stop-tracking entry link uses T.color.text.primary (ห้องแม่ token, no Clean-palette hex)', () => {
     const tree = renderShowForm(makeProfile('pregnant'));
-    const link = byTestId(tree, 'loss-entry-link-text');
+    const link = byTestId(tree, 'stop-tracking-entry-link-text');
     const style = (link!.props as { style?: { color?: string } }).style;
     expect(style?.color).toBe(T.color.text.primary);
   });

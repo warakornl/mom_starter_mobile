@@ -132,13 +132,17 @@ jest.mock('../sync/calendarSyncStore', () => ({
     getChecklistItem: jest.fn(() => null),
     getReminder: jest.fn(() => null),
     getActiveChecklistItems: jest.fn(() => []),
+    getActiveReminders: jest.fn(() => []),
+    getOccurrencesForReminder: jest.fn(() => []),
     reset: jest.fn(),
   },
 }));
 jest.mock('../sync/supplySyncStore', () => ({ supplySyncStore: { reset: jest.fn() } }));
 jest.mock('../kickCount/kickCountSyncStore', () => ({ kickCountSyncStore: { reset: jest.fn() } }));
 jest.mock('../kickCount/kickCountDraftStore', () => ({ clearDraft: jest.fn() }));
-jest.mock('../consent/consentStore', () => ({ consentStore: { reset: jest.fn() } }));
+jest.mock('../consent/consentStore', () => ({
+  consentStore: { reset: jest.fn(), isGranted: jest.fn(() => true) },
+}));
 jest.mock('../consent/consentSync', () => ({ resetConsentQueue: jest.fn() }));
 jest.mock('../suggestion/suggestionStore', () => ({ suggestionStore: { reset: jest.fn() } }));
 jest.mock('../expenses/expensesSyncStore', () => ({ expensesSyncStore: { reset: jest.fn() } }));
@@ -159,7 +163,14 @@ jest.mock('../pregnancy/ProfileSetupScreen', () => ({ ProfileSetupScreen: jest.f
 jest.mock('../pregnancy/ProfileEditScreen', () => ({ ProfileEditScreen: jest.fn(() => null) }));
 jest.mock('../pregnancy/ProfileInfoEditScreen', () => ({ ProfileInfoEditScreen: jest.fn(() => null) }));
 jest.mock('../pregnancy/BirthEventScreen', () => ({ BirthEventScreen: jest.fn(() => null) }));
-jest.mock('../pregnancy/LossConfirmScreen', () => ({ LossConfirmScreen: jest.fn(() => null) }));
+jest.mock('../pregnancy/StopTrackingConfirmScreen', () => ({ StopTrackingConfirmScreen: jest.fn(() => null) }));
+// expo-notifications is a native module that cannot run in Node/Jest.
+// '../notifications' transitively imports it via notificationsAdapter.ts —
+// mock it so navigation tests don't hit native imports (same treatment as
+// expo-calendar above).
+jest.mock('../notifications', () => ({
+  reanchor: jest.fn().mockResolvedValue(undefined),
+}));
 jest.mock('../pregnancy/ReopenConfirmScreen', () => ({ ReopenConfirmScreen: jest.fn(() => null) }));
 jest.mock('../settings/SettingsScreen', () => ({ SettingsScreen: jest.fn(() => null) }));
 jest.mock('../kickCount/KickCountHomeScreen', () => ({ KickCountHomeScreen: jest.fn(() => null) }));
@@ -227,7 +238,7 @@ import { CalendarScreen } from '../calendar/CalendarScreen';
 import { AppointmentFormScreen } from '../calendar/AppointmentFormScreen';
 import { ReminderFormScreen } from '../calendar/ReminderFormScreen';
 import { KickCountHomeScreen } from '../kickCount/KickCountHomeScreen';
-import { LossConfirmScreen } from '../pregnancy/LossConfirmScreen';
+import { StopTrackingConfirmScreen } from '../pregnancy/StopTrackingConfirmScreen';
 import { ReopenConfirmScreen } from '../pregnancy/ReopenConfirmScreen';
 import { useProfileSnapshot } from '../pregnancy/PregnancyProfileContext';
 
@@ -238,7 +249,7 @@ const MockCalendarScreen     = CalendarScreen as unknown as jest.Mock;
 const MockAppointmentForm    = AppointmentFormScreen as unknown as jest.Mock;
 const MockReminderForm       = ReminderFormScreen as unknown as jest.Mock;
 const MockKickCountHome      = KickCountHomeScreen as unknown as jest.Mock;
-const MockLossConfirm        = LossConfirmScreen as unknown as jest.Mock;
+const MockStopTrackingConfirm = StopTrackingConfirmScreen as unknown as jest.Mock;
 const MockReopenConfirm      = ReopenConfirmScreen as unknown as jest.Mock;
 
 // ─── Shared test fixtures ─────────────────────────────────────────────────────
@@ -903,18 +914,18 @@ describe('[B4 LossGate Wiring] RootNavigator → DoctorReport lifecycle', () => 
   });
 });
 
-// ─── K. [B5] Pregnancy-loss write-path — LossConfirm / ReopenConfirm routes ──
+// ─── K. [B5] Pregnancy-loss write-path — StopTrackingConfirm / ReopenConfirm routes ──
 //
 // LOSS-INV-1: the ONLY two writers of pregnant<->ended. Both routes must be
 // REGISTERED, REACHABLE only from the ProfileEdit entry links (no push, no
-// deep-link — LOSS-INV-9), and must invoke the real recordLossEvent/
-// reopenPregnancy production callers (proven separately in
-// lossConfirmScreen.motherRoom.test.tsx / reopenConfirmScreen.motherRoom.test.tsx
-// by driving the REAL confirm control). This block proves the NAVIGATOR side:
-// the routes exist, receive the right params, and their success/back callbacks
-// route to the right place.
+// deep-link), and must invoke the real stopTracking/reopenPregnancy
+// production callers (proven separately in StopTrackingConfirmScreen.test.tsx
+// / reopenConfirmScreen.motherRoom.test.tsx by driving the REAL confirm
+// control). This block proves the NAVIGATOR side: the routes exist, receive
+// the right params, and their success/back callbacks route to the right
+// place — including the AC-STOP-10 push-cancellation pass on success.
 
-describe('[B5 Behavioral] StackNavigator → LossConfirm / ReopenConfirm route-flow', () => {
+describe('[B5 Behavioral] StackNavigator → StopTrackingConfirm / ReopenConfirm route-flow', () => {
   let StackNavigatorFn: NavigatorFn;
 
   beforeAll(() => {
@@ -926,9 +937,9 @@ describe('[B5 Behavioral] StackNavigator → LossConfirm / ReopenConfirm route-f
     jest.clearAllMocks();
   });
 
-  it('LossConfirm Stack.Screen is registered and renders LossConfirmScreen with route.params.profileVersion', () => {
+  it('StopTrackingConfirm Stack.Screen is registered and renders StopTrackingConfirmScreen with route.params.profileVersion', () => {
     const stackElement = StackNavigatorFn({ tokenStorage: mockTokenStorage, apiBaseUrl: '' });
-    const renderProp = findScreenRenderProp(stackElement, 'LossConfirm');
+    const renderProp = findScreenRenderProp(stackElement, 'StopTrackingConfirm');
     expect(renderProp).not.toBeNull();
 
     const el = renderProp!({
@@ -936,26 +947,34 @@ describe('[B5 Behavioral] StackNavigator → LossConfirm / ReopenConfirm route-f
       navigation: { goBack: jest.fn(), reset: jest.fn() },
     });
 
-    expect(el.type).toBe(MockLossConfirm);
+    expect(el.type).toBe(MockStopTrackingConfirm);
     expect((el.props as Record<string, unknown>).profileVersion).toBe(7);
   });
 
-  it('LossConfirm onLossRecorded resets to MainTabs (Home re-GET refreshes the loss-gated snapshot)', () => {
+  it('StopTrackingConfirm onStopped resets to MainTabs (Home re-GET refreshes the loss-gated snapshot) AND runs the push-cancellation pass (AC-STOP-10)', () => {
     const stackElement = StackNavigatorFn({ tokenStorage: mockTokenStorage, apiBaseUrl: '' });
-    const renderProp = findScreenRenderProp(stackElement, 'LossConfirm');
+    const renderProp = findScreenRenderProp(stackElement, 'StopTrackingConfirm');
     const resetSpy = jest.fn();
     const el = renderProp!({
       route: { params: { profileVersion: 7 } },
       navigation: { goBack: jest.fn(), reset: resetSpy },
     });
 
-    (el.props as { onLossRecorded: () => void }).onLossRecorded();
+    const notifications = jest.requireMock('../notifications') as { reanchor: jest.Mock };
+    (el.props as { onStopped: (profile: { lifecycle: string; version: number }) => void }).onStopped({
+      lifecycle: 'ended',
+      version: 8,
+    });
     expect(resetSpy).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'MainTabs' }] });
+    // FAIL-ON-REVERT (push-after-stop bug fix): reanchor() must actually be
+    // invoked at the moment of a confirmed stop — not deferred to the next
+    // foreground pass only.
+    expect(notifications.reanchor).toHaveBeenCalled();
   });
 
-  it('LossConfirm onGoBack calls navigation.goBack (nothing recorded)', () => {
+  it('StopTrackingConfirm onGoBack calls navigation.goBack (nothing recorded)', () => {
     const stackElement = StackNavigatorFn({ tokenStorage: mockTokenStorage, apiBaseUrl: '' });
-    const renderProp = findScreenRenderProp(stackElement, 'LossConfirm');
+    const renderProp = findScreenRenderProp(stackElement, 'StopTrackingConfirm');
     const goBackSpy = jest.fn();
     const el = renderProp!({
       route: { params: { profileVersion: 7 } },
@@ -968,27 +987,28 @@ describe('[B5 Behavioral] StackNavigator → LossConfirm / ReopenConfirm route-f
 
   // ─── BLOCKER-2 navigator-level guard: no false-success reset path ─────────
   //
-  // The screen (LossConfirmScreen, tested independently in
-  // lossConfirmScreen.motherRoom.test.tsx) NEVER calls onLossRecorded on a
+  // The screen (StopTrackingConfirmScreen, tested independently in
+  // StopTrackingConfirmScreen.test.tsx) NEVER calls onStopped on a
   // network/5xx failure — this is the wiring-level half of that proof: the
   // navigator provides NO OTHER path that resets to MainTabs. If a future
   // change wired e.g. an onError/onOffline prop to also reset(MainTabs), this
   // element would carry an extra prop that also triggers reset — assert the
-  // element exposes exactly the two reset-capable callbacks (onLossRecorded)
+  // element exposes exactly the two reset-capable callbacks (onStopped)
   // and that simply NOT calling it (simulating the screen's real offline
   // behavior) leaves the navigation untouched.
-  it('FAIL-ON-REVERT (BLOCKER-2): navigation.reset is untouched unless onLossRecorded fires — no ambient/timer reset path', () => {
+  it('FAIL-ON-REVERT (BLOCKER-2): navigation.reset is untouched unless onStopped fires — no ambient/timer reset path', () => {
     const stackElement = StackNavigatorFn({ tokenStorage: mockTokenStorage, apiBaseUrl: '' });
-    const renderProp = findScreenRenderProp(stackElement, 'LossConfirm');
+    const renderProp = findScreenRenderProp(stackElement, 'StopTrackingConfirm');
     const resetSpy = jest.fn();
     renderProp!({
       route: { params: { profileVersion: 7 } },
       navigation: { goBack: jest.fn(), reset: resetSpy },
     });
 
-    // Simulates the real screen's offline/5xx behavior: onLossRecorded is
-    // simply never invoked (proven directly in lossConfirmScreen.motherRoom
-    // .test.tsx's BLOCKER-2 tests). The navigator must not reset on its own.
+    // Simulates the real screen's offline/5xx behavior: onStopped is
+    // simply never invoked (proven directly in StopTrackingConfirmScreen
+    // .test.tsx's BLOCKER-2-equivalent tests). The navigator must not reset
+    // on its own.
     expect(resetSpy).not.toHaveBeenCalled();
   });
 
@@ -1018,10 +1038,11 @@ describe('[B5 Behavioral] StackNavigator → LossConfirm / ReopenConfirm route-f
     expect(resetSpy).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'MainTabs' }] });
   });
 
-  // BLOCKER-2 navigator-level guard (symmetric with LossConfirm above): the
-  // real screen (ReopenConfirmScreen / runReopenConfirm, tested independently
-  // in reopenEntryRuntimeWiring.test.ts) NEVER calls onReopened on a
-  // network/5xx failure. The navigator provides no other reset path.
+  // BLOCKER-2 navigator-level guard (symmetric with StopTrackingConfirm
+  // above): the real screen (ReopenConfirmScreen / runReopenConfirm, tested
+  // independently in reopenEntryRuntimeWiring.test.ts) NEVER calls
+  // onReopened on a network/5xx failure. The navigator provides no other
+  // reset path.
   it('FAIL-ON-REVERT (BLOCKER-2): navigation.reset is untouched unless onReopened fires — no ambient/timer reset path', () => {
     const stackElement = StackNavigatorFn({ tokenStorage: mockTokenStorage, apiBaseUrl: '' });
     const renderProp = findScreenRenderProp(stackElement, 'ReopenConfirm');
@@ -1036,9 +1057,9 @@ describe('[B5 Behavioral] StackNavigator → LossConfirm / ReopenConfirm route-f
     expect(resetSpy).not.toHaveBeenCalled();
   });
 
-  it('FAIL-ON-REVERT: LossConfirm route disappears from the stack if removed (guards route registration)', () => {
+  it('FAIL-ON-REVERT: StopTrackingConfirm route disappears from the stack if removed (guards route registration)', () => {
     const stackElement = StackNavigatorFn({ tokenStorage: mockTokenStorage, apiBaseUrl: '' });
-    expect(findScreenRenderProp(stackElement, 'LossConfirm')).not.toBeNull();
+    expect(findScreenRenderProp(stackElement, 'StopTrackingConfirm')).not.toBeNull();
   });
 
   it('FAIL-ON-REVERT: ReopenConfirm route disappears from the stack if removed (guards route registration)', () => {
@@ -1047,37 +1068,38 @@ describe('[B5 Behavioral] StackNavigator → LossConfirm / ReopenConfirm route-f
   });
 });
 
-// ─── L. [B5] Source-grep: no push/deep-link route to LossConfirm/ReopenConfirm ─
+// ─── L. [B5] Source-grep: no push/deep-link route to StopTrackingConfirm/ReopenConfirm ─
 //
-// LOSS-INV-9: no screen in this epic is reachable via push, deep-link, or any
-// route param beyond profileVersion. This is a structural guard: the ONLY
-// place 'LossConfirm'/'ReopenConfirm' may appear as a navigate() target is
+// No screen in this epic is reachable via push, deep-link, or any route
+// param beyond profileVersion. This is a structural guard: the ONLY place
+// 'StopTrackingConfirm'/'ReopenConfirm' may appear as a navigate() target is
 // inside ProfileEditScreen.tsx (the entry links), never in RootNavigator's
 // linking config or any deep-link handler.
-describe('[B5 LossGate Wiring] LossConfirm/ReopenConfirm are reachable ONLY via in-app entry links', () => {
-  it('RootNavigator itself never calls navigate("LossConfirm"|"ReopenConfirm") — only registers the routes', () => {
-    // RootNavigator should REGISTER the routes (Stack.Screen name="LossConfirm")
-    // but never NAVIGATE to them itself — that responsibility belongs solely
-    // to ProfileEditScreen's entry links (Screen A / Screen C).
-    expect(ROOT_NAV_SRC).not.toMatch(/navigate\(\s*['"]LossConfirm['"]/);
+describe('[B5 LossGate Wiring] StopTrackingConfirm/ReopenConfirm are reachable ONLY via in-app entry links', () => {
+  it('RootNavigator itself never calls navigate("StopTrackingConfirm"|"ReopenConfirm") — only registers the routes', () => {
+    // RootNavigator should REGISTER the routes (Stack.Screen
+    // name="StopTrackingConfirm") but never NAVIGATE to them itself — that
+    // responsibility belongs solely to ProfileEditScreen's entry links
+    // (Screen A / Screen C).
+    expect(ROOT_NAV_SRC).not.toMatch(/navigate\(\s*['"]StopTrackingConfirm['"]/);
     expect(ROOT_NAV_SRC).not.toMatch(/navigate\(\s*['"]ReopenConfirm['"]/);
   });
 });
 
 // ─── M. [B5] Source-grep: ProfileEditScreen entry links use raw profile.lifecycle ─
 
-describe('[B5 LossGate Wiring] ProfileEditScreen — loss entry link predicate discipline', () => {
+describe('[B5 LossGate Wiring] ProfileEditScreen — stop-tracking entry link predicate discipline', () => {
   const PROFILE_EDIT_SRC = fs.readFileSync(
     path.join(__dirname, '../pregnancy/ProfileEditScreen.tsx'),
     'utf8',
   );
 
-  it("loss entry link is gated on profile.lifecycle === 'pregnant' (INV-ENTRY-2)", () => {
+  it("stop-tracking entry link is gated on profile.lifecycle === 'pregnant' (INV-ENTRY-2)", () => {
     expect(PROFILE_EDIT_SRC).toMatch(/profile\.lifecycle === 'pregnant'/);
   });
 
-  it('loss entry link navigates with profileVersion only — no health values in route params (SD-9)', () => {
-    expect(PROFILE_EDIT_SRC).toMatch(/navigate\('LossConfirm',\s*\{\s*profileVersion:\s*profile\.version\s*\}\)/);
+  it('stop-tracking entry link navigates with profileVersion only — no health values in route params (SD-9)', () => {
+    expect(PROFILE_EDIT_SRC).toMatch(/navigate\('StopTrackingConfirm',\s*\{\s*profileVersion:\s*profile\.version\s*\}\)/);
   });
 
   it('BLOCKER-1 fix: ProfileEditScreen no longer renders a reopen-entry-link (was unreachable dead code)', () => {

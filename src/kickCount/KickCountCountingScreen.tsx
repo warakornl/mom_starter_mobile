@@ -62,6 +62,7 @@ import { SafetyStrip } from './KickCountHomeScreen';
 import { timerStyleTokens } from './kickCountTimerStyleTokens';
 import { isLossState } from './kickCountLogic';
 import { useProfileSnapshot } from '../pregnancy/PregnancyProfileContext';
+import { showPregnancyContent } from '../pregnancy/pregnancyContentGate';
 import { T } from '../theme/tokens';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -153,7 +154,16 @@ export function KickCountCountingScreen({
   // draft can be created in loss state (K-8). The guard returns JSX here so hooks
   // below are still called unconditionally (Rules of Hooks), but the effect skips via
   // its own lifecycle guard.
-  const isLoss = isLossState(lifecycle);
+  //
+  // C-1.1 (stop-pregnancy-tracking-change-spec.md §0.1 / AC-STOP-9c): the guard
+  // ALSO fires when lifecycle='pregnant' but general_health consent is
+  // missing/withdrawn — a second, independent suppression trigger that must
+  // fire without waiting for lifecycle to become 'ended'. isLossState(lifecycle)
+  // still covers the classic loss/ended case; the consent trigger is added via
+  // showPregnancyContent's inverse (raw snapshot — never `?? true`).
+  const isLoss =
+    isLossState(lifecycle) ||
+    (snapshot !== null && !showPregnancyContent(snapshot));
   const isSnapshotUnknown = snapshot === null;
 
   // ── State ────────────────────────────────────────────────────────────────────

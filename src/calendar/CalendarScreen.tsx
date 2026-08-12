@@ -78,6 +78,7 @@ import type { Lifecycle } from '../pregnancy/types';
 import { PandanEmptyState } from '../illustrations/PandanEmptyState';
 import { consumePendingCalendarFocusDate } from './pendingCalendarFocusDate';
 import { reanchor, cancelForOccurrence, scheduleSnooze, MEDICATION_TITLE_TH } from '../notifications';
+import { buildReanchorArgs } from './calendarReanchorWiring';
 import { medicationPlanSyncStore } from '../medication/medicationPlanSyncStore';
 import { resolveMedicationOccurrenceTitle } from './medicationOccurrenceResolver';
 import type { MedicationPlan } from '../sync/syncTypes';
@@ -575,15 +576,30 @@ export function CalendarScreen({
   //   3. Schedules the new set (idempotent replace via deterministic occurrence id)
   // Permission-declined is non-fatal: calendar projection unaffected.
   // Device-only (expo-notifications native module); not exercised in CI unit tests.
+  //
+  // C-1.1 / AC-STOP-10 / AC-STOP-10c (stop-pregnancy-tracking-change-spec.md):
+  // BEFORE this fix, reanchor() here was called with the RAW active reminder
+  // list — never filtered by lifecycle/consent. A mother whose lifecycle was
+  // 'ended' (or whose general_health consent was withdrawn while still
+  // 'pregnant') would still have her pregnancy-progress (kick_count) OS
+  // notification re-scheduled on every foreground/sync pass, because nothing
+  // here ever told the scheduler her state had changed — the confirmed
+  // push-after-stop bug (AC-STOP-INV-PUSH). filterSchedulableReminders now
+  // removes pregnancy-progress reminders (and lets reanchor's own
+  // cancel-stale pass cancel any already-pending OS alarm for them) whenever
+  // lifecycle !== 'pregnant' (undefined/unknown → null, fail-safe) OR
+  // general_health consent is not === true — raw/null-preserving, no
+  // `?? 'pregnant'` / `?? true`.
   const reanchorNotifications = useCallback(async () => {
-    const reminders = calendarSyncStore.getActiveReminders();
-    // Collect all materialized occurrences across all active reminders
-    const occurrences = reminders.flatMap((r) =>
-      calendarSyncStore.getOccurrencesForReminder(r.id),
-    );
+    const { reminders, occurrences } = buildReanchorArgs({
+      getActiveReminders: () => calendarSyncStore.getActiveReminders(),
+      getOccurrencesForReminder: (id) => calendarSyncStore.getOccurrencesForReminder(id),
+      lifecycle: lifecycle ?? null,
+      generalHealthConsented: consentStore.isGranted('general_health'),
+    });
     // Non-fatal: any native error is swallowed inside reanchor()
     await reanchor(reminders, occurrences);
-  }, []);
+  }, [lifecycle]);
 
   // ── Sync + re-anchor (combined foreground flow) ────────────────────────────
 

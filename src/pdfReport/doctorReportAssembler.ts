@@ -43,6 +43,7 @@
 
 import type { Locale } from '../auth/types';
 import type { ChecklistItemCategory, SelfLogMetricType } from '../sync/syncTypes';
+import { T } from '../theme/tokens';
 import { kickCountChartSvg } from './reportCharts';
 import {
   computeAdherence,
@@ -839,22 +840,22 @@ export function buildDoctorReportHtml(input: DoctorReportInput): string {
     body {
       font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;
       font-size: 14px;
-      color: #3A2A30;
+      color: ${T.color.text.primary};
       margin: 24px;
       line-height: 1.5;
     }
-    h1 { font-size: 20px; color: #A8505A; margin-bottom: 4px; }
-    h2 { font-size: 16px; color: #5F4A52; border-bottom: 1px solid #EBE1D9; padding-bottom: 4px; margin-top: 20px; }
+    h1 { font-size: 20px; color: ${T.color.text.heading}; margin-bottom: 4px; }
+    h2 { font-size: 16px; color: ${T.color.text.botanical}; border-bottom: 1px solid #EBE1D9; padding-bottom: 4px; margin-top: 20px; }
     table { width: 100%; border-collapse: collapse; margin-top: 8px; }
     th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #EBE1D9; font-size: 13px; }
     th { background: #F5F0ED; font-weight: 600; }
     .header { margin-bottom: 16px; }
-    .report-date { color: #94818A; font-size: 12px; }
-    .range { color: #5F4A52; font-size: 13px; margin-top: 4px; }
-    .placeholder { color: #94818A; font-size: 12px; font-style: italic; margin: 4px 0; }
-    .lab-hidden { color: #94818A; font-size: 12px; border-top: 1px solid #EBE1D9; padding-top: 8px; margin-top: 16px; }
-    .disclaimer { color: #94818A; font-size: 11px; border-top: 1px solid #EBE1D9; margin-top: 24px; padding-top: 8px; }
-    .chart-summary { color: #94818A; font-size: 11px; margin-top: 4px; text-align: center; }
+    .report-date { color: ${T.color.text.primary}; font-size: 12px; }
+    .range { color: ${T.color.text.primary}; font-size: 13px; margin-top: 4px; }
+    .placeholder { color: ${T.color.text.primary}; font-size: 12px; font-style: italic; margin: 4px 0; }
+    .lab-hidden { color: ${T.color.text.primary}; font-size: 12px; border-top: 1px solid #EBE1D9; padding-top: 8px; margin-top: 16px; }
+    .disclaimer { color: ${T.color.text.primary}; font-size: 11px; border-top: 1px solid #EBE1D9; margin-top: 24px; padding-top: 8px; }
+    .chart-summary { color: ${T.color.text.primary}; font-size: 11px; margin-top: 4px; text-align: center; }
   </style>
 </head>
 <body>

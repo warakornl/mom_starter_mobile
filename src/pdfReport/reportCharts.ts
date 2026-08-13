@@ -23,6 +23,8 @@
  *   - Output strings contain no executable code; all user data is SVG-escaped.
  */
 
+import { T } from '../theme/tokens';
+
 // ─── SVG escape helper ────────────────────────────────────────────────────────
 
 /**
@@ -72,12 +74,12 @@ const PAD_TOP = 28;      // space for value labels above tallest bar
 const PAD_BOTTOM = 44;   // space for x-axis date labels
 const CAPTION_RESERVE = 22; // reserved height when caption is present
 
-/** Neutral ink bar color — design-system NEUTRAL_600. K-5b: no red/green/amber. */
-const BAR_FILL = '#5F4A52';
-/** Text color for value labels above bars. */
-const VALUE_TEXT_COLOR = '#3A2A30';
-/** Text color for x-axis date labels and caption. */
-const MUTED_TEXT_COLOR = '#94818A';
+/** Neutral ink bar color — T.color.text.primary (roselle-700). K-5b: no red/green/amber. */
+const BAR_FILL = T.color.text.primary;
+/** Text color for value labels above bars — T.color.text.heading (roselle-900, 12.57:1 AAA). */
+const VALUE_TEXT_COLOR = T.color.text.heading;
+/** Text color for x-axis date labels and caption — T.color.text.primary (roselle-700, 7.65:1 AAA). */
+const MUTED_TEXT_COLOR = T.color.text.primary;
 /** Baseline stroke color. */
 const BASELINE_COLOR = '#EBE1D9';
 

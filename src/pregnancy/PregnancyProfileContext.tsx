@@ -21,6 +21,7 @@
 
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import type { Lifecycle } from './types';
+import { lifecycleSnapshotStore } from './lifecycleSnapshotStore';
 
 // ─── Snapshot shape ───────────────────────────────────────────────────────────
 
@@ -106,8 +107,17 @@ export function PregnancyProfileProvider({
 }: {
   children: React.ReactNode;
 }): React.JSX.Element {
-  const [snapshot, setSnapshot] = useState<ProfileSnapshot | null>(null);
-  const setter = useCallback((s: ProfileSnapshot) => setSnapshot(s), []);
+  const [snapshot, setSnapshot] = useState<ProfileSnapshot | null>(
+    () => lifecycleSnapshotStore.getCached(),
+  );
+  const setter = useCallback((s: ProfileSnapshot) => {
+    setSnapshot(s);
+    // Full-offline build (local-sqlite-schema.md §6.1 item 28): every
+    // snapshot update is durably persisted so an offline cold start renders
+    // the C-1.1 gate from the last-known lifecycle/consent, not null.
+    // Fire-and-forget — persist() never throws (see lifecycleSnapshotStore.ts).
+    lifecycleSnapshotStore.persist(s);
+  }, []);
 
   return (
     <PregnancyProfileSetterContext.Provider value={setter}>

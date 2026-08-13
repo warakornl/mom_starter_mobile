@@ -72,6 +72,7 @@ import { calendarSyncStore } from '../sync/calendarSyncStore';
 import {
   performLogout,
 } from '../auth/performLogout';
+import { buildCommonLogoutDeps } from '../auth/buildLogoutDeps';
 import { supplySyncStore } from '../sync/supplySyncStore';
 import { kickCountSyncStore } from '../kickCount/kickCountSyncStore';
 import { clearDraft } from '../kickCount/kickCountDraftStore';
@@ -309,19 +310,7 @@ export function BottomTabNavigator({
   function handleLogout(): void {
     void performLogout({
       clearTokens: () => tokenStorage.clear(),
-      resetSupplyStore: () => supplySyncStore.reset(),
-      resetKickCountStore: () => kickCountSyncStore.reset(),
-      resetCalendarStore: () => calendarSyncStore.reset(),
-      resetSelfLogStore: () => selfLogSyncStore.reset(),
-      resetMedicationPlanStore: () => medicationPlanSyncStore.reset(),
-      resetMedicationLogStore: () => medicationLogSyncStore.reset(),
-      resetConsumptionMappingStore: () => consumptionMappingStore.reset(),
-      resetStockDecrementMarkerStore: () => stockDecrementMarkerStore.reset(),
-      resetConsentStore: () => consentStore.reset(),
-      resetConsentQueue: () => resetConsentQueue(),
-      resetSuggestionStore: () => suggestionStore.reset(),
-      resetExpensesStore: () => expensesSyncStore.reset(),
-      clearKickCountDraft: () => clearDraft(),
+      ...buildCommonLogoutDeps(),
       onComplete: () =>
         navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] }),
     });

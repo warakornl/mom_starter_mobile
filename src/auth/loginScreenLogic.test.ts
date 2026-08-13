@@ -14,7 +14,16 @@
  *   significant deps (Metro, Babel preset-expo, react-test-renderer) that
  *   are out of scope for this slice. The screen's rendered output is
  *   validated by the UX spec + visual QA; the testable behavior lives here.
+ *
+ * kickCountDraftStore imports 'expo-secure-store' (ESM-only compiled output —
+ * this repo's "logic" Jest project has no ESM transform, mirrors the same
+ * mock used by buildLogoutDeps.test.ts). handleSignIn's default
+ * retryLogoutTeardown lazily imports buildLogoutDeps.ts (which imports
+ * kickCountDraftStore transitively) ONLY when the fail-closed-latch test
+ * below exercises the real-module default path.
  */
+jest.mock('../kickCount/kickCountDraftStore', () => ({ clearDraft: jest.fn() }));
+
 import {
   validateEmailField,
   validatePasswordField,
@@ -24,6 +33,7 @@ import {
 import { InMemoryTokenStorage } from './tokenStorage';
 import type { AuthClient } from './authApiClient';
 import type { AuthTokens } from './types';
+import { clearLogoutBlock } from './performLogout';
 
 // ─── Fixture ─────────────────────────────────────────────────────────────────
 
@@ -227,5 +237,106 @@ describe('handleSignIn', () => {
       storage,
     });
     expect(outcome).toMatchObject({ kind: 'server_error' });
+  });
+});
+
+// ─── handleSignIn — BLOCKER-B / F-1: enforce the fail-closed logout latch ─────
+//
+// mobile-reviewer + appsec convergent finding: performLogout() SETS
+// logoutBlocked=true on a failed critical teardown, but nothing at the real
+// login entrypoint ever CHECKED it — so a wipe failure on User A's logout
+// never actually blocked User B's next sign-in (PDPA cross-account leak).
+// These tests exercise handleSignIn's REAL call to isLoginBlockedByFailedLogout()
+// + retryFailedLogoutTeardown() — not a re-implementation of that logic.
+
+describe('handleSignIn — fail-closed logout-teardown gate (BLOCKER-B / F-1)', () => {
+  afterEach(() => {
+    clearLogoutBlock();
+  });
+
+  it('FAIL-ON-REVERT: when isLoginBlockedByFailedLogout() is true and the retry SUCCEEDS, sign-in proceeds normally and the latch is cleared', async () => {
+    const storage = new InMemoryTokenStorage();
+    const retryCalls: string[] = [];
+    const outcome = await handleSignIn({
+      email: 'a@b.com',
+      password: 'Str0ng!',
+      client: makeClient({ ok: true, tokens: TOKENS }),
+      storage,
+      isLoginBlocked: () => true,
+      retryLogoutTeardown: async () => {
+        retryCalls.push('retried');
+        return true; // retry succeeds this time
+      },
+    });
+    expect(retryCalls).toEqual(['retried']);
+    expect(outcome).toEqual({ kind: 'success' });
+    expect(await storage.load()).toEqual(TOKENS);
+  });
+
+  it('FAIL-ON-REVERT: when isLoginBlockedByFailedLogout() is true and the retry FAILS AGAIN, sign-in is REFUSED — no API call, no tokens stored', async () => {
+    const storage = new InMemoryTokenStorage();
+    const loginMock = jest.fn(() => Promise.resolve({ ok: true, tokens: TOKENS } as const));
+    const outcome = await handleSignIn({
+      email: 'a@b.com',
+      password: 'Str0ng!',
+      client: { login: loginMock },
+      storage,
+      isLoginBlocked: () => true,
+      retryLogoutTeardown: async () => false, // still failing (e.g. disk full)
+    });
+    expect(outcome).toEqual({ kind: 'logout_teardown_blocked' });
+    expect(loginMock).not.toHaveBeenCalled();
+    expect(await storage.load()).toBeNull();
+  });
+
+  it('does not call retryLogoutTeardown or block sign-in when isLoginBlocked() is false (normal path)', async () => {
+    const storage = new InMemoryTokenStorage();
+    const retryMock = jest.fn(async () => true);
+    const outcome = await handleSignIn({
+      email: 'a@b.com',
+      password: 'Str0ng!',
+      client: makeClient({ ok: true, tokens: TOKENS }),
+      storage,
+      isLoginBlocked: () => false,
+      retryLogoutTeardown: retryMock,
+    });
+    expect(retryMock).not.toHaveBeenCalled();
+    expect(outcome).toEqual({ kind: 'success' });
+  });
+
+  it('wires to the REAL performLogout module by default (no injected isLoginBlocked/retryLogoutTeardown) — proves production call sites are actually protected, not just test doubles', async () => {
+    // Simulate the exact bug scenario end-to-end using the REAL module-level
+    // latch: a prior logout's critical teardown failed and set the latch.
+    const { performLogout, isLoginBlockedByFailedLogout } = await import('./performLogout');
+    await performLogout({
+      clearTokens: async () => {},
+      wipeSqliteTables: async () => { throw new Error('sqlite wipe failed'); },
+      resetSupplyStore: () => {},
+      resetKickCountStore: () => {},
+      resetCalendarStore: () => {},
+      resetConsentStore: () => {},
+      resetLifecycleSnapshot: async () => {},
+      resetSelfLogStore: () => {},
+      resetMedicationPlanStore: () => {},
+      resetMedicationLogStore: () => {},
+      clearKickCountDraft: async () => {},
+      onComplete: () => {},
+    });
+    expect(isLoginBlockedByFailedLogout()).toBe(true);
+
+    const storage = new InMemoryTokenStorage();
+    const loginMock = jest.fn(() => Promise.resolve({ ok: true, tokens: TOKENS } as const));
+
+    // No isLoginBlocked/retryLogoutTeardown passed — handleSignIn must fall
+    // back to the REAL performLogout.ts exports and refuse sign-in because
+    // the retry (using these same always-failing deps) fails too.
+    const outcome = await handleSignIn({
+      email: 'a@b.com',
+      password: 'Str0ng!',
+      client: { login: loginMock },
+      storage,
+    });
+    expect(outcome).toEqual({ kind: 'logout_teardown_blocked' });
+    expect(loginMock).not.toHaveBeenCalled();
   });
 });

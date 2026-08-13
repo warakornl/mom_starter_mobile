@@ -51,9 +51,21 @@ import { Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { SecureTokenStorage } from './src/auth/secureTokenStorage';
 import { API_BASE_URL } from './src/config';
+import { bootstrapDatabase } from './src/db/dbBootstrap';
+import { supplySyncStore } from './src/sync/supplySyncStore';
+import { expensesSyncStore } from './src/expenses/expensesSyncStore';
+import {
+  attachSupplyItemsSqlitePersistence,
+  hydrateSupplyItemsFromSqlite,
+} from './src/sync/supplyItemsSqlitePersistence';
+import {
+  attachExpensesSqlitePersistence,
+  hydrateExpensesFromSqlite,
+} from './src/sync/expensesSqlitePersistence';
 import { T } from './src/theme/tokens';
 import { LanguageProvider } from './src/i18n/LanguageContext';
 import { consentStore } from './src/consent/consentStore';
+import { lifecycleSnapshotStore } from './src/pregnancy/lifecycleSnapshotStore';
 import { configureConsentQueueStorage, restoreConsentQueue } from './src/consent/consentSync';
 import {
   configureProfileVerbQueueStorage,
@@ -84,25 +96,71 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 // navigate to ResetPassword without putting the token in route params.
 export const navigationRef = createNavigationContainerRef<RootStackParamList>();
 
+// ─── SQLite bootstrap — MUST run before any screen reads/writes the local DB ──
+//
+// Offline-first Phase A step 2: opens (or creates) momstarter.db and runs
+// every pending migration synchronously (migrationRunner.ts — 1 migration =
+// 1 transaction). Runs at module-eval time, before any component mounts, so
+// the schema is guaranteed current by the time the first screen queries it.
+// A migration failure throws here (fatal startup error) rather than letting
+// the app run against a half-migrated schema — see dbBootstrap.ts header.
+const _dbExecutor = bootstrapDatabase();
+
+// Non-health offline persistence (Phase A step 2 scope — supplies + expenses
+// ONLY; every other collection stays in-memory-only until Phase B/KMS lands
+// per the task's hard scope limits). Attach write-through persistence BEFORE
+// any screen mounts, then hydrate the in-memory maps from the last-known
+// SQLite rows so an offline cold start shows real data, not empty lists.
+attachSupplyItemsSqlitePersistence(supplySyncStore, _dbExecutor);
+attachExpensesSqlitePersistence(expensesSyncStore, _dbExecutor);
+hydrateSupplyItemsFromSqlite(supplySyncStore, _dbExecutor);
+hydrateExpensesFromSqlite(expensesSyncStore, _dbExecutor);
+
 // ─── Consent persistence setup (B1 + B2) ─────────────────────────────────────
 
 const CONSENT_STATE_KEY = 'consent_state_v1';
 const CONSENT_QUEUE_KEY = 'consent_queue_v1';
 const SUGGESTION_STATE_KEY = 'suggestion_state_v1';
 const PROFILE_VERB_QUEUE_KEY = 'profile_verb_queue_v1';
+const LIFECYCLE_SNAPSHOT_KEY = 'lifecycle_snapshot_v1';
+
+// F-2 (DR-4 item 3): all SecureStore.setItemAsync calls in this file pass
+// keychainAccessible: WHEN_UNLOCKED_THIS_DEVICE_ONLY as their 3rd argument —
+// default iOS accessibility (AFTER_FIRST_UNLOCK) follows iCloud Keychain
+// backup/restore, and these stores hold consent/lifecycle/PII-adjacent data
+// that must never leave the device via iCloud. Mirrors the posture already
+// used by secureTokenStorage.ts / kickCountDraftStore.ts. Guarded by
+// src/appEntrySecureStoreAccessibility.f2.test.ts.
+const SECURE_STORE_DEVICE_ONLY_OPTIONS: SecureStore.SecureStoreOptions = {
+  keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+};
 
 consentStore.configurePersistence({
-  save: (json: string) => SecureStore.setItemAsync(CONSENT_STATE_KEY, json),
+  save: (json: string) => SecureStore.setItemAsync(CONSENT_STATE_KEY, json, SECURE_STORE_DEVICE_ONLY_OPTIONS),
   load: () => SecureStore.getItemAsync(CONSENT_STATE_KEY),
 });
 
+// lifecycle snapshot (offline-first addition, local-sqlite-schema.md §6.1
+// item 28): the C-1.1 gate's raw input persisted for offline cold-start.
+// loadFromStorage() below seeds PregnancyProfileContext's initial state
+// BEFORE the first screen renders (via lifecycleSnapshotStore.getCached()
+// in PregnancyProfileContext.tsx's useState initializer) — this runs at
+// module-eval time, ahead of RootNavigator mounting.
+lifecycleSnapshotStore.configurePersistence({
+  save: (json: string) => SecureStore.setItemAsync(LIFECYCLE_SNAPSHOT_KEY, json, SECURE_STORE_DEVICE_ONLY_OPTIONS),
+  load: () => SecureStore.getItemAsync(LIFECYCLE_SNAPSHOT_KEY),
+  remove: () => SecureStore.deleteItemAsync(LIFECYCLE_SNAPSHOT_KEY),
+});
+
+void lifecycleSnapshotStore.loadFromStorage();
+
 suggestionStore.configurePersistence({
-  save: (json: string) => SecureStore.setItemAsync(SUGGESTION_STATE_KEY, json),
+  save: (json: string) => SecureStore.setItemAsync(SUGGESTION_STATE_KEY, json, SECURE_STORE_DEVICE_ONLY_OPTIONS),
   load: () => SecureStore.getItemAsync(SUGGESTION_STATE_KEY),
 });
 
 configureConsentQueueStorage({
-  save: (json: string) => SecureStore.setItemAsync(CONSENT_QUEUE_KEY, json),
+  save: (json: string) => SecureStore.setItemAsync(CONSENT_QUEUE_KEY, json, SECURE_STORE_DEVICE_ONLY_OPTIONS),
   load: () => SecureStore.getItemAsync(CONSENT_QUEUE_KEY),
 });
 
@@ -116,7 +174,7 @@ void restoreConsentQueue();
 // next AppState 'active' foreground, which HomeTabScreen also triggers
 // once it mounts and receives its first 'active' event).
 configureProfileVerbQueueStorage({
-  save: (json: string) => SecureStore.setItemAsync(PROFILE_VERB_QUEUE_KEY, json),
+  save: (json: string) => SecureStore.setItemAsync(PROFILE_VERB_QUEUE_KEY, json, SECURE_STORE_DEVICE_ONLY_OPTIONS),
   load: () => SecureStore.getItemAsync(PROFILE_VERB_QUEUE_KEY),
 });
 

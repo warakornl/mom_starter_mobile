@@ -11,7 +11,13 @@
  * Welcome) must run LAST and must run even if a clear step rejects.
  */
 
-import { performLogout, type LogoutDeps } from './performLogout';
+import {
+  performLogout,
+  isLoginBlockedByFailedLogout,
+  clearLogoutBlock,
+  retryFailedLogoutTeardown,
+  type LogoutDeps,
+} from './performLogout';
 
 function makeDeps(overrides: Partial<LogoutDeps> = {}): {
   deps: LogoutDeps;
@@ -20,9 +26,12 @@ function makeDeps(overrides: Partial<LogoutDeps> = {}): {
   const calls: string[] = [];
   const deps: LogoutDeps = {
     clearTokens: async () => { calls.push('clearTokens'); },
+    wipeSqliteTables: async () => { calls.push('wipeSqliteTables'); },
     resetSupplyStore: () => { calls.push('resetSupplyStore'); },
     resetKickCountStore: () => { calls.push('resetKickCountStore'); },
     resetCalendarStore: () => { calls.push('resetCalendarStore'); },
+    resetConsentStore: () => { calls.push('resetConsentStore'); },
+    resetLifecycleSnapshot: async () => { calls.push('resetLifecycleSnapshot'); },
     resetSelfLogStore: () => { calls.push('resetSelfLogStore'); },
     resetMedicationPlanStore: () => { calls.push('resetMedicationPlanStore'); },
     resetMedicationLogStore: () => { calls.push('resetMedicationLogStore'); },
@@ -40,9 +49,12 @@ describe('performLogout — clears tokens + all health stores, then navigates', 
     expect(calls).toEqual(
       expect.arrayContaining([
         'clearTokens',
+        'wipeSqliteTables',
         'resetSupplyStore',
         'resetKickCountStore',
         'resetCalendarStore',
+        'resetConsentStore',
+        'resetLifecycleSnapshot',
         'resetSelfLogStore',
         'clearKickCountDraft',
         'onComplete',
@@ -320,5 +332,113 @@ describe('performLogout — resetStockDecrementMarkerStore (INV-ASD-8: E-10 cros
     });
     await performLogout(deps);
     expect(calls[calls.length - 1]).toBe('onComplete');
+  });
+});
+
+// ─── F1 §6.3 CRITICAL teardown — fail-closed (wipeSqliteTables / resetConsentStore / resetLifecycleSnapshot) ──
+//
+// 🔴 PDPA cross-account leak gate: these three feed the SQLite teardown
+// registry and the C-1.1 gate's raw inputs. A failure in ANY of them must
+// set the module-level fail-closed latch so the login flow can block the
+// next sign-in — User B must never log in over User A's un-wiped residue.
+
+describe('performLogout — F1 fail-closed CRITICAL teardown', () => {
+  afterEach(() => {
+    clearLogoutBlock();
+  });
+
+  it('wipeSqliteTables runs BEFORE resetConsentStore/resetLifecycleSnapshot (§6.3 sequencing)', async () => {
+    const { deps, calls } = makeDeps();
+    await performLogout(deps);
+    const sqliteIdx = calls.indexOf('wipeSqliteTables');
+    const consentIdx = calls.indexOf('resetConsentStore');
+    const lifecycleIdx = calls.indexOf('resetLifecycleSnapshot');
+    expect(sqliteIdx).toBeGreaterThanOrEqual(0);
+    expect(sqliteIdx).toBeLessThan(consentIdx);
+    expect(sqliteIdx).toBeLessThan(lifecycleIdx);
+  });
+
+  it('a successful critical teardown leaves isLoginBlockedByFailedLogout() false', async () => {
+    const { deps } = makeDeps();
+    await performLogout(deps);
+    expect(isLoginBlockedByFailedLogout()).toBe(false);
+  });
+
+  it('FAIL-CLOSED: wipeSqliteTables rejecting sets isLoginBlockedByFailedLogout() true (still completes logout — never strands the user)', async () => {
+    const { deps, calls } = makeDeps({
+      wipeSqliteTables: async () => { throw new Error('sqlite wipe failed'); },
+    });
+    await performLogout(deps);
+    expect(isLoginBlockedByFailedLogout()).toBe(true);
+    expect(calls[calls.length - 1]).toBe('onComplete');
+  });
+
+  it('FAIL-CLOSED: resetConsentStore throwing sets isLoginBlockedByFailedLogout() true', async () => {
+    const { deps, calls } = makeDeps({
+      resetConsentStore: () => { throw new Error('consent store reset failed'); },
+    });
+    await performLogout(deps);
+    expect(isLoginBlockedByFailedLogout()).toBe(true);
+    expect(calls[calls.length - 1]).toBe('onComplete');
+  });
+
+  it('FAIL-CLOSED: resetLifecycleSnapshot rejecting sets isLoginBlockedByFailedLogout() true', async () => {
+    const { deps, calls } = makeDeps({
+      resetLifecycleSnapshot: async () => { throw new Error('lifecycle snapshot wipe failed'); },
+    });
+    await performLogout(deps);
+    expect(isLoginBlockedByFailedLogout()).toBe(true);
+    expect(calls[calls.length - 1]).toBe('onComplete');
+  });
+
+  it('a subsequent successful logout clears a prior fail-closed latch', async () => {
+    const failing = makeDeps({
+      wipeSqliteTables: async () => { throw new Error('sqlite wipe failed'); },
+    });
+    await performLogout(failing.deps);
+    expect(isLoginBlockedByFailedLogout()).toBe(true);
+
+    const succeeding = makeDeps();
+    await performLogout(succeeding.deps);
+    expect(isLoginBlockedByFailedLogout()).toBe(false);
+  });
+});
+
+// ─── retryFailedLogoutTeardown — retry path for the login-blocked latch ───────
+//
+// BLOCKER-B / F-1: the login flow must be able to RETRY the critical
+// teardown trio (wipeSqliteTables/resetConsentStore/resetLifecycleSnapshot)
+// when isLoginBlockedByFailedLogout() is true, and only clear the latch once
+// the retry actually succeeds — never optimistically.
+
+describe('retryFailedLogoutTeardown — retries the critical trio, only clears the latch on success', () => {
+  afterEach(() => {
+    clearLogoutBlock();
+  });
+
+  it('re-runs wipeSqliteTables -> resetConsentStore -> resetLifecycleSnapshot in order and clears the latch on success', async () => {
+    const { deps, calls } = makeDeps();
+    const ok = await retryFailedLogoutTeardown(deps);
+    expect(ok).toBe(true);
+    expect(calls).toEqual(['wipeSqliteTables', 'resetConsentStore', 'resetLifecycleSnapshot']);
+    expect(isLoginBlockedByFailedLogout()).toBe(false);
+  });
+
+  it('returns false and keeps the latch set when the retry ALSO fails', async () => {
+    const { deps } = makeDeps({
+      wipeSqliteTables: async () => { throw new Error('sqlite still locked'); },
+    });
+    const ok = await retryFailedLogoutTeardown(deps);
+    expect(ok).toBe(false);
+    expect(isLoginBlockedByFailedLogout()).toBe(true);
+  });
+
+  it('resetConsentStore throwing during retry keeps the latch set (fail-closed)', async () => {
+    const { deps } = makeDeps({
+      resetConsentStore: () => { throw new Error('consent reset failed again'); },
+    });
+    const ok = await retryFailedLogoutTeardown(deps);
+    expect(ok).toBe(false);
+    expect(isLoginBlockedByFailedLogout()).toBe(true);
   });
 });

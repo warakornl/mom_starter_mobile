@@ -33,7 +33,8 @@
         {
           "calendarPermission": "แอปต้องการสิทธิ์เข้าถึงปฏิทินในเครื่อง เพื่อเพิ่มนัดหมายที่คุณบันทึกไว้ลงในปฏิทินของคุณ"
         }
-      ]
+      ],
+      "./plugins/withSqliteBackupExclusion.js"
     ],
     "ios": {
       "supportsTablet": false,
@@ -53,7 +54,8 @@
         "USE_EXACT_ALARM",
         "POST_NOTIFICATIONS",
         "RECEIVE_BOOT_COMPLETED"
-      ]
+      ],
+      "allowBackup": false
     },
     "web": {
       "favicon": "./assets/favicon.png",

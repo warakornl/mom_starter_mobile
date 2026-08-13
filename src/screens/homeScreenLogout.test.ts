@@ -222,6 +222,9 @@ describe('session-expiry / no-token auto-logout — PDPA cross-account-leak guar
       resetSelfLogStore: () => selfLogSyncStore.reset(),
       resetMedicationPlanStore: () => {},
       resetMedicationLogStore: () => {},
+      wipeSqliteTables: async () => {},
+      resetConsentStore: () => {},
+      resetLifecycleSnapshot: async () => {},
       clearKickCountDraft: async () => {},
       onComplete: () => {},
     });
@@ -244,6 +247,9 @@ describe('session-expiry / no-token auto-logout — PDPA cross-account-leak guar
       resetSelfLogStore: () => selfLogSyncStore.reset(),
       resetMedicationPlanStore: () => {},
       resetMedicationLogStore: () => {},
+      wipeSqliteTables: async () => {},
+      resetConsentStore: () => {},
+      resetLifecycleSnapshot: async () => {},
       clearKickCountDraft: async () => {},
       onComplete: () => {},
     });

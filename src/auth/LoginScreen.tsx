@@ -156,11 +156,17 @@ export function LoginScreen({
   const showWrongCreds = outcome?.kind === 'wrong_credentials';
   const showOffline = outcome?.kind === 'network_error';
   const showServerCard =
-    outcome?.kind === 'server_error' || outcome?.kind === 'rate_limited';
+    outcome?.kind === 'server_error' ||
+    outcome?.kind === 'rate_limited' ||
+    outcome?.kind === 'logout_teardown_blocked';
 
   function serverCardText(): string {
     if (outcome?.kind === 'rate_limited') return t('login.rateLimited');
     if (outcome?.kind === 'server_error') return t('login.serverError');
+    // BLOCKER-B/F-1: previous account's on-device teardown failed and the
+    // automatic retry also failed — calm, same visual treatment as
+    // server_error (auth-login-ui.md §7.2 "calm centered card").
+    if (outcome?.kind === 'logout_teardown_blocked') return t('login.logoutTeardownBlocked');
     return '';
   }
 

@@ -7,18 +7,55 @@
  * in a half-logged-out state, so onComplete always runs.
  *
  * Callers (SettingsScreen) inject the real singleton stores; tests inject spies.
+ *
+ * Full-offline build (F1 — local-sqlite-schema.md §6/§8, 🔴 PDPA cross-account
+ * leak gate): `wipeSqliteTables`, `resetConsentStore`, and
+ * `resetLifecycleSnapshot` are REQUIRED (not optional). All three feed
+ * directly into either the SQLite teardown registry or the C-1.1 gate's raw
+ * inputs (lifecycle/consent) — a missed wipe of any of them means User B can
+ * see User A's data (SQLite rows) or, worse, User A's cached
+ * lifecycle/consent state (C-1.1 gate) before the next network fetch
+ * overwrites it. Per §6.3 of the schema doc: the SQLite wipe (one
+ * transaction) MUST complete before the SecureStore wipes are attempted, and
+ * this whole sequence is FAIL-CLOSED — see runLogoutTeardown() below.
  */
 export interface LogoutDeps {
   /** Clear the secure token storage (access + refresh). */
   clearTokens: () => Promise<void>;
+  /**
+   * Wipe every row from all 25 wipe-eligible SQLite tables, in ONE
+   * transaction (sqliteTeardown.ts wipeAllSqliteTables — F1, local-sqlite-schema.md
+   * §6.1/§6.3). REQUIRED — this covers supply_items/expenses (Phase A scope)
+   * plus every other collection's record/outbox/watermark tables. A rejection
+   * here is FAIL-CLOSED (see runLogoutTeardown): the next login is blocked
+   * rather than allowing User B to log in over User A's un-wiped SQLite rows.
+   */
+  wipeSqliteTables: () => Promise<void>;
   /** Reset the supply-items sync store. */
   resetSupplyStore: () => void;
   /** Reset the kick-count sessions sync store (MOTHER-health K-8). */
   resetKickCountStore: () => void;
   /** Reset the calendar (appointments/reminders) sync store. */
   resetCalendarStore: () => void;
-  /** Reset the consent store (clears isGranted state so the next user starts fresh). */
-  resetConsentStore?: () => void;
+  /**
+   * Reset the consent store (clears isGranted state so the next user starts
+   * fresh). REQUIRED (promoted from optional, full-offline build F1) —
+   * consent directly drives the C-1.1 gate; a missed wipe is a PDPA
+   * cross-account leak more severe than most stores. FAIL-CLOSED (see
+   * runLogoutTeardown): a rejection here blocks the next login.
+   */
+  resetConsentStore: () => void;
+  /**
+   * Wipe the persisted lifecycle/pregnancy-profile snapshot from SecureStore
+   * (lifecycleSnapshotStore.reset() — full-offline build addition,
+   * local-sqlite-schema.md §6.1 item 28). REQUIRED — this is the SECOND of
+   * the two stores that directly drive the C-1.1 gate (the first is
+   * resetConsentStore); a missed wipe here lets User A's cached
+   * lifecycle/consent state (including 'ended') bleed into User B's session
+   * until the next network fetch overwrites it. FAIL-CLOSED (see
+   * runLogoutTeardown): a rejection here blocks the next login.
+   */
+  resetLifecycleSnapshot: () => Promise<void>;
   /**
    * Clear the durable consent queue (in-memory + persisted).
    * Prevents a prior-session queued consent entry from being POSTed under the
@@ -89,16 +126,91 @@ export interface LogoutDeps {
   onComplete: () => void;
 }
 
+/**
+ * Module-level fail-closed latch (F1 §6.3): set to true whenever the
+ * CRITICAL teardown trio (wipeSqliteTables / resetConsentStore /
+ * resetLifecycleSnapshot) fails to complete. `isLoginBlockedByFailedLogout()`
+ * lets the login flow check this BEFORE allowing a new sign-in — a stranded
+ * failure here must never silently let User B log in over User A's un-wiped
+ * SQLite rows or cached lifecycle/consent state.
+ *
+ * Deliberately module-level (not returned from performLogout) so existing
+ * call sites that don't inspect the return value still get the safety net —
+ * the login screen/flow calls isLoginBlockedByFailedLogout() independently.
+ * clearLogoutBlock() is for the retry path (§6.3: "block the next login" —
+ * not "block forever"): call it once a retried teardown succeeds.
+ */
+let logoutBlocked = false;
+
+/** True if the last logout's critical teardown (SQLite + consent + lifecycle) failed. */
+export function isLoginBlockedByFailedLogout(): boolean {
+  return logoutBlocked;
+}
+
+/** Clears the fail-closed latch — call after a retried teardown succeeds. */
+export function clearLogoutBlock(): void {
+  logoutBlocked = false;
+}
+
+/**
+ * Retries ONLY the critical teardown trio (wipeSqliteTables ->
+ * resetConsentStore -> resetLifecycleSnapshot, same §6.3 order as
+ * performLogout()) — the enforcement path for BLOCKER-B / F-1.
+ *
+ * Callers (the sign-in handler) call this when isLoginBlockedByFailedLogout()
+ * is true, BEFORE accepting the new credentials. The latch is cleared ONLY
+ * on success (never optimistically) so a still-failing device keeps blocking
+ * sign-in rather than letting User B log in over User A's un-wiped residue.
+ *
+ * Only accepts the LogoutDeps subset it actually needs — callers pass the
+ * same deps object used for the original performLogout() call (or an
+ * equivalent built via buildCommonLogoutDeps()).
+ *
+ * @returns true if the retry succeeded (latch cleared), false if it failed
+ *          again (latch remains set).
+ */
+export async function retryFailedLogoutTeardown(
+  deps: Pick<LogoutDeps, 'wipeSqliteTables' | 'resetConsentStore' | 'resetLifecycleSnapshot'>,
+): Promise<boolean> {
+  try {
+    await deps.wipeSqliteTables();
+    deps.resetConsentStore();
+    await deps.resetLifecycleSnapshot();
+    logoutBlocked = false;
+    return true;
+  } catch {
+    logoutBlocked = true;
+    return false;
+  }
+}
+
 export async function performLogout(deps: LogoutDeps): Promise<void> {
   try {
     await deps.clearTokens();
   } catch {
     // Token clear failure is non-fatal — continue clearing local state.
   }
+
+  // ── F1 §6.3 CRITICAL teardown — fail-closed, SQLite BEFORE SecureStore ──
+  //
+  // wipeSqliteTables MUST complete before the SecureStore wipes are
+  // attempted (schema doc §6.3 sequencing rule). Unlike the best-effort
+  // resets below, a failure in ANY of these three sets logoutBlocked=true
+  // so the next login can be refused — User A's SQLite rows or cached
+  // lifecycle/consent state must never be visible to User B.
+  try {
+    await deps.wipeSqliteTables();
+    deps.resetConsentStore();
+    await deps.resetLifecycleSnapshot();
+    logoutBlocked = false;
+  } catch {
+    logoutBlocked = true;
+  }
+
   // Health-store isolation (order irrelevant — independent singletons). Each is
   // guarded so a synchronous throw in one still attempts the others and never
   // strands the user before onComplete.
-  for (const reset of [deps.resetSupplyStore, deps.resetKickCountStore, deps.resetCalendarStore, deps.resetSelfLogStore, deps.resetMedicationPlanStore, deps.resetMedicationLogStore, ...(deps.resetConsentStore ? [deps.resetConsentStore] : []), ...(deps.resetSuggestionStore ? [deps.resetSuggestionStore] : []), ...(deps.resetExpensesStore ? [deps.resetExpensesStore] : []), ...(deps.resetConsumptionMappingStore ? [deps.resetConsumptionMappingStore] : []), ...(deps.resetStockDecrementMarkerStore ? [deps.resetStockDecrementMarkerStore] : [])]) {
+  for (const reset of [deps.resetSupplyStore, deps.resetKickCountStore, deps.resetCalendarStore, deps.resetSelfLogStore, deps.resetMedicationPlanStore, deps.resetMedicationLogStore, ...(deps.resetSuggestionStore ? [deps.resetSuggestionStore] : []), ...(deps.resetExpensesStore ? [deps.resetExpensesStore] : []), ...(deps.resetConsumptionMappingStore ? [deps.resetConsumptionMappingStore] : []), ...(deps.resetStockDecrementMarkerStore ? [deps.resetStockDecrementMarkerStore] : [])]) {
     try {
       reset();
     } catch {

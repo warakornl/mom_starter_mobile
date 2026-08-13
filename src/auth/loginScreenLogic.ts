@@ -22,6 +22,7 @@ import type { TokenStorage } from './tokenStorage';
 import type { AuthClient } from './authApiClient';
 import type { Locale } from './types';
 import { catalog } from '../i18n/messages';
+import { isLoginBlockedByFailedLogout, retryFailedLogoutTeardown } from './performLogout';
 
 // ─── i18n strings ─────────────────────────────────────────────────────────────
 
@@ -128,7 +129,8 @@ export type SignInOutcome =
   | { kind: 'wrong_credentials' }          // 401 invalid_credentials → inline, non-enumerating
   | { kind: 'rate_limited' }               // 429 → calm "try again in a moment"
   | { kind: 'network_error' }              // fetch threw → offline strip
-  | { kind: 'server_error'; code: string }; // unexpected → calm centered card
+  | { kind: 'server_error'; code: string } // unexpected → calm centered card
+  | { kind: 'logout_teardown_blocked' };   // BLOCKER-B/F-1 fail-closed latch — see below
 
 /**
  * Submit handler for the sign-in form (S4).
@@ -138,6 +140,19 @@ export type SignInOutcome =
  *
  * Dependencies are injected so this function can be tested without a real
  * network or secure store.
+ *
+ * BLOCKER-B / F-1 (PDPA cross-account leak gate — mobile-reviewer + appsec):
+ * performLogout()'s critical teardown (SQLite wipe + consent reset +
+ * lifecycle-snapshot reset) can fail and set a module-level fail-closed
+ * latch (isLoginBlockedByFailedLogout()). Nothing previously CHECKED that
+ * latch at the real sign-in entrypoint, so User B could log in over User A's
+ * un-wiped SQLite rows / cached consent / lifecycle state. This handler now
+ * checks the latch BEFORE calling the API client: if blocked, it retries the
+ * critical teardown once; only on a successful retry does sign-in proceed
+ * (the latch is cleared as a side effect of retryFailedLogoutTeardown()). If
+ * the retry fails again, sign-in is refused — no API call, no tokens stored
+ * — and the screen should show a calm "clearing previous account data,
+ * please try again" message (kind: 'logout_teardown_blocked').
  */
 export async function handleSignIn(params: {
   email: string;
@@ -145,8 +160,36 @@ export async function handleSignIn(params: {
   deviceId?: string;
   client: Pick<AuthClient, 'login'>;
   storage: TokenStorage;
+  /**
+   * Test seam for the fail-closed latch check. Defaults to the real
+   * performLogout.ts singleton latch — production callers never need to
+   * pass this.
+   */
+  isLoginBlocked?: () => boolean;
+  /**
+   * Test seam for the teardown retry. Defaults to retrying against the real
+   * singleton stores (via buildCommonLogoutDeps(), loaded lazily so pure-TS
+   * unit tests that never hit the blocked path don't need to touch
+   * expo-secure-store-backed modules). Production callers never need to pass
+   * this.
+   */
+  retryLogoutTeardown?: () => Promise<boolean>;
 }): Promise<SignInOutcome> {
   const { email, password, deviceId, client, storage } = params;
+  const isLoginBlocked = params.isLoginBlocked ?? isLoginBlockedByFailedLogout;
+  const retryLogoutTeardown =
+    params.retryLogoutTeardown ??
+    (async () => {
+      const { buildCommonLogoutDeps } = await import('./buildLogoutDeps');
+      return retryFailedLogoutTeardown(buildCommonLogoutDeps());
+    });
+
+  if (isLoginBlocked()) {
+    const recovered = await retryLogoutTeardown();
+    if (!recovered) {
+      return { kind: 'logout_teardown_blocked' };
+    }
+  }
 
   let result: Awaited<ReturnType<AuthClient['login']>>;
   try {

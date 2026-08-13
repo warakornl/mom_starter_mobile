@@ -43,6 +43,7 @@ import { medicationLogSyncStore } from '../medication/medicationLogSyncStore';
 import { consumptionMappingStore } from '../autoStockDecrement/consumptionMappingStore';
 import { stockDecrementMarkerStore } from '../autoStockDecrement/stockDecrementMarkerStore';
 import { performLogout } from '../auth/performLogout';
+import { buildCommonLogoutDeps } from '../auth/buildLogoutDeps';
 
 // ── Account Rights imports ────────────────────────────────────────────────────
 import { runExport, type ExportPhase } from './exportOrchestration';
@@ -133,19 +134,7 @@ function buildPerformLogout(
   return () =>
     performLogout({
       clearTokens: () => tokenStorage.clear(),
-      resetSupplyStore: () => supplySyncStore.reset(),
-      resetKickCountStore: () => kickCountSyncStore.reset(),
-      resetCalendarStore: () => calendarSyncStore.reset(),
-      resetConsentStore: () => consentStore.reset(),
-      resetConsentQueue: () => resetConsentQueue(),
-      resetSuggestionStore: () => suggestionStore.reset(),
-      resetExpensesStore: () => expensesSyncStore.reset(),
-      resetSelfLogStore: () => selfLogSyncStore.reset(),
-      resetMedicationPlanStore: () => medicationPlanSyncStore.reset(),
-      resetMedicationLogStore: () => medicationLogSyncStore.reset(),
-      resetConsumptionMappingStore: () => consumptionMappingStore.reset(),
-      resetStockDecrementMarkerStore: () => stockDecrementMarkerStore.reset(),
-      clearKickCountDraft: () => clearDraft(),
+      ...buildCommonLogoutDeps(),
       onComplete,
     });
 }
@@ -190,19 +179,7 @@ export function useAccountRights({
   const handleSessionExpired = useCallback(() => {
     void buildSessionExpiredRunner({
       clearTokens: () => tokenStorage.clear(),
-      resetSupplyStore: () => supplySyncStore.reset(),
-      resetKickCountStore: () => kickCountSyncStore.reset(),
-      resetCalendarStore: () => calendarSyncStore.reset(),
-      resetConsentStore: () => consentStore.reset(),
-      resetConsentQueue: () => resetConsentQueue(),
-      resetSuggestionStore: () => suggestionStore.reset(),
-      resetExpensesStore: () => expensesSyncStore.reset(),
-      resetSelfLogStore: () => selfLogSyncStore.reset(),
-      resetMedicationPlanStore: () => medicationPlanSyncStore.reset(),
-      resetMedicationLogStore: () => medicationLogSyncStore.reset(),
-      resetConsumptionMappingStore: () => consumptionMappingStore.reset(),
-      resetStockDecrementMarkerStore: () => stockDecrementMarkerStore.reset(),
-      clearKickCountDraft: () => clearDraft(),
+      ...buildCommonLogoutDeps(),
       onComplete: onSessionExpired ?? onLogout,
     })();
   }, [onSessionExpired, tokenStorage, onLogout]);

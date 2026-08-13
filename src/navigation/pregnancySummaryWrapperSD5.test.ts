@@ -164,8 +164,15 @@ describe('[SD-5] RootNavigator — PregnancySummary onSessionExpired wired to pe
     expect(SUMMARY_SCREEN_BLOCK).toContain('clearTokens');
   });
 
-  it('PregnancySummary performLogout includes resetKickCountStore (PHI cleared on 401)', () => {
-    // Health stores must be cleared — kick count contains movement-count health data.
-    expect(SUMMARY_SCREEN_BLOCK).toContain('resetKickCountStore');
+  it('PregnancySummary performLogout includes the shared health-store teardown bundle (PHI cleared on 401)', () => {
+    // Health stores (incl. resetKickCountStore — movement-count health data)
+    // are now wired via the shared buildCommonLogoutDeps() factory (F1 —
+    // full-offline build; every call site spreads the same singleton-backed
+    // deps rather than re-listing each store, see buildLogoutDeps.ts). The
+    // factory itself is independently unit-verified to include
+    // resetKickCountStore (buildLogoutDeps.test.ts) — this test just proves
+    // THIS call site actually uses the shared factory, not a hand-rolled
+    // (and driftable) subset.
+    expect(SUMMARY_SCREEN_BLOCK).toContain('buildCommonLogoutDeps()');
   });
 });

@@ -135,6 +135,13 @@ const th = {
   'login.rateLimited': 'ลองอีกครั้งในอีกสักครู่',
   'login.offline': 'คุณออฟไลน์อยู่ · ต้องต่ออินเทอร์เน็ตเพื่อเข้าสู่ระบบ',
   'login.serverError': 'มีบางอย่างผิดพลาดทางฝั่งเรา · ข้อมูลของคุณปลอดภัย ลองอีกครั้ง',
+  /**
+   * BLOCKER-B/F-1 fail-closed latch: shown when the previous account's
+   * on-device teardown (SQLite wipe / consent / lifecycle) failed and the
+   * retry also failed. Calm, non-alarming — never mentions "error" or a
+   * prior user's data explicitly (PDPA-safe phrasing).
+   */
+  'login.logoutTeardownBlocked': 'กำลังล้างข้อมูลบัญชีก่อนหน้า กรุณาลองใหม่',
   'login.emailHint': 'ตรวจสอบอีเมลอีกครั้ง',
   'login.emailPlaceholder': 'you@example.com',
   'login.showPassword': 'แสดงรหัสผ่าน',
@@ -1685,46 +1692,6 @@ const th = {
   /** Client validation: hospital date must be ≤ today */
   'birth.errorHospitalDateFuture': 'วันที่ที่เลือกยังมาไม่ถึง',
 
-  // ─── Pregnancy-loss recording (write path) — Z-19 COPY GATE ─────────────────
-  // COPY NOT FINAL. These are placeholder/tone-appropriate strings only —
-  // final th+en wording is a clinical+legal sign-off gate (functional-spec §11,
-  // LOSS-INV-12). Do NOT treat any string below as shippable to production
-  // without that sign-off. Tone constraints per functional-spec §11 table are
-  // noted inline; forbidden: celebratory glyphs/animation/emoji, positive-affect
-  // color, countdown language, minimizing phrases, cause/blame words, clinical/
-  // diagnostic terms, assumed-feeling statements.
-  'loss.navTitle': 'บันทึกการสิ้นสุดการตั้งครรภ์',
-  // Screen A — entry link (neutral, no clinical term, no celebration, no urgency)
-  'loss.entry.link': 'การตั้งครรภ์นี้สิ้นสุดแล้ว',
-  // Screen B — confirmation
-  'loss.confirm.title': 'บันทึกการสิ้นสุดการตั้งครรภ์',
-  'loss.confirm.body': 'เมื่อบันทึกแล้ว แอปจะหยุดแสดงเนื้อหาความคืบหน้าของการตั้งครรภ์นี้ ข้อมูลที่คุณบันทึกไว้ก่อนหน้ายังคงอยู่ครบ',
-  'loss.confirm.dateLabel': 'วันที่ (ไม่บังคับ)',
-  'loss.confirm.dateSkipHint': 'เว้นว่างไว้ได้ ไม่จำเป็นต้องระบุ',
-  'loss.confirm.datePlaceholder': 'เลือกวันที่ (ไม่บังคับ)',
-  'loss.confirm.primaryBack': 'กลับ',
-  'loss.confirm.quietConfirm': 'ยืนยัน: บันทึกการสิ้นสุดการตั้งครรภ์นี้',
-  'loss.confirm.disclaimer': 'ข้อมูลนี้บันทึกโดยคุณเอง ไม่ใช่เอกสารทางการแพทย์',
-  'loss.confirm.submitting': 'กำลังบันทึก',
-  'loss.confirm.dateRangeHint': 'วันที่นี้อยู่นอกช่วงที่บันทึกได้ · เว้นว่างได้',
-  'loss.confirm.dateMalformedHint': 'ลองตรวจสอบรูปแบบวันที่อีกครั้ง (YYYY-MM-DD)',
-  'loss.result.quietAck': 'บันทึกแล้ว',
-  // Errors — Screen B
-  'loss.error.consentRequired': 'การบันทึกต้องเปิดสิทธิ์ "บันทึกสุขภาพในเครื่อง" ก่อน',
-  'loss.error.conflict': 'มีการเปลี่ยนแปลงจากอุปกรณ์อื่น ระบบได้ปรับข้อมูลให้เป็นปัจจุบันแล้ว',
-  // Distinct key for a plain server error (4xx/5xx, NOT a device conflict) —
-  // mirrors birth.errorGeneric's calm tone. Previously this path borrowed
-  // loss.error.conflict, which misleadingly implied another device made a
-  // change when none did (mobile-reviewer 🟡, cluster 6 review).
-  'loss.error.generic': 'บันทึกไม่สำเร็จในขณะนี้ กรุณาลองอีกครั้ง',
-  'loss.error.goToConsent': 'ไปที่การตั้งค่าความยินยอม',
-  'loss.error.offlineQueued': 'ออฟไลน์ · ยังไม่ได้บันทึก · จะลองใหม่เมื่อออนไลน์',
-  // Screen C — reopen (neutral, no blame, no "are you sure you gave up?" framing)
-  'loss.reopen.entry': 'แก้ไขการบันทึกนี้',
-  'loss.reopen.confirm.title': 'กลับสู่การติดตามการตั้งครรภ์',
-  'loss.reopen.confirm.body': 'การบันทึกนี้จะถูกแก้ไข และแอปจะกลับมาแสดงเนื้อหาความคืบหน้าของการตั้งครรภ์อีกครั้ง',
-  'loss.reopen.confirm.quietConfirm': 'ยืนยัน: แก้ไขและกลับสู่การติดตาม',
-
   // ─── stopTracking.* — neutral "หยุดติดตามการตั้งครรภ์" namespace ────────────
   // stop-pregnancy-tracking-change-spec.md §6.1a — TH strings below are FINAL,
   // legal-counsel APPROVED 2026-08-12, cleared by security-compliance (out of
@@ -1786,6 +1753,9 @@ const en: MsgShape = {
   'login.offline': "You're offline — you'll need a connection to sign in.",
   'login.serverError':
     'Something went wrong on our end. Your details are safe — try again.',
+  /** BLOCKER-B/F-1 fail-closed latch — see the `th` entry for rationale. */
+  'login.logoutTeardownBlocked':
+    "We're still clearing data from the previous account. Please try again in a moment.",
   'login.emailHint': 'Double-check this email',
   'login.emailPlaceholder': 'you@example.com',
   'login.showPassword': 'Show password',
@@ -3104,32 +3074,6 @@ const en: MsgShape = {
   'birth.warnFarCancel': 'Cancel',
   'birth.errorDischargeBeforeAdmission': 'Discharge date must not be before admission date',
   'birth.errorHospitalDateFuture': "This date hasn't happened yet",
-
-  // ─── Pregnancy-loss recording (write path) — Z-19 COPY GATE ─────────────────
-  // Placeholder/tone-appropriate strings only — NOT final. See th catalog comment.
-  'loss.navTitle': 'Record pregnancy ending',
-  'loss.entry.link': 'This pregnancy has ended',
-  'loss.confirm.title': 'Record the ending of this pregnancy',
-  'loss.confirm.body': "Once recorded, the app will stop showing this pregnancy's progress content. Everything you've recorded before stays intact.",
-  'loss.confirm.dateLabel': 'Date (optional)',
-  'loss.confirm.dateSkipHint': 'You can leave this blank — it is not required.',
-  'loss.confirm.datePlaceholder': 'Choose a date (optional)',
-  'loss.confirm.primaryBack': 'Go back',
-  'loss.confirm.quietConfirm': 'Confirm: record this pregnancy as ended',
-  'loss.confirm.disclaimer': 'This is recorded by you — not a medical document.',
-  'loss.confirm.submitting': 'Saving',
-  'loss.confirm.dateRangeHint': "This date is outside the range that can be recorded · you can leave it blank",
-  'loss.confirm.dateMalformedHint': 'Please check the date format again (YYYY-MM-DD)',
-  'loss.result.quietAck': 'Recorded',
-  'loss.error.consentRequired': 'Recording this requires the "store health data on device" permission to be on.',
-  'loss.error.conflict': 'Another device made a change — your view has been updated.',
-  'loss.error.generic': "Couldn't save right now — please try again.",
-  'loss.error.goToConsent': 'Go to consent settings',
-  'loss.error.offlineQueued': "Offline · not saved yet — it will retry automatically once you're back online",
-  'loss.reopen.entry': 'Edit this record',
-  'loss.reopen.confirm.title': 'Return to pregnancy tracking',
-  'loss.reopen.confirm.body': 'This record will be corrected, and the app will show pregnancy-progress content again.',
-  'loss.reopen.confirm.quietConfirm': 'Confirm: correct and return to tracking',
 
   // ─── stopTracking.* — EN PLACEHOLDER (§6.1a) ─────────────────────────────────
   // NOT auto-translated, NOT signed off. legal-counsel owns final EN wording

@@ -106,6 +106,7 @@ import {
 
 // ── Logout deps for SD-5 teardown (used by ProfileEditScreen) ─────────────────
 import { performLogout } from '../auth/performLogout';
+import { buildCommonLogoutDeps } from '../auth/buildLogoutDeps';
 import { createPregnancyClient } from '../pregnancy/pregnancyApiClient';
 import { decodeDateFromWire } from '../pregnancy/hospitalStayCipher';
 import { supplySyncStore } from '../sync/supplySyncStore';
@@ -428,10 +429,10 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
     <Stack.Navigator
       initialRouteName="Welcome"
       screenOptions={{
-        headerStyle: { backgroundColor: '#FBF6F1' },
-        headerTintColor: '#3A2A30',
-        headerTitleStyle: { fontFamily: 'IBMPlexSans-SemiBold' },
-        contentStyle: { backgroundColor: '#FBF6F1' },
+        headerStyle: { backgroundColor: T.color.surface.base },
+        headerTintColor: T.color.text.heading,
+        headerTitleStyle: { fontFamily: 'Sarabun-SemiBold' },
+        contentStyle: { backgroundColor: T.color.surface.base },
       }}
     >
       {/* Welcome / Landing */}
@@ -519,20 +520,7 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
               // refresh token). Then navigate to Login + show successToast.
               void performLogout({
                 clearTokens: () => tokenStorage.clear(),
-                resetSupplyStore: () => supplySyncStore.reset(),
-                resetKickCountStore: () => kickCountSyncStore.reset(),
-                resetCalendarStore: () => calendarSyncStore.reset(),
-                resetSelfLogStore: () => selfLogSyncStore.reset(),
-                resetMedicationPlanStore: () => medicationPlanSyncStore.reset(),
-                resetMedicationLogStore: () => medicationLogSyncStore.reset(),
-                resetConsumptionMappingStore: () => consumptionMappingStore.reset(),
-                resetStockDecrementMarkerStore: () => stockDecrementMarkerStore.reset(),
-                resetConsentStore: () => consentStore.reset(),
-                resetConsentQueue: () => resetConsentQueue(),
-                resetProfileVerbQueue: () => resetProfileVerbQueue(),
-                resetSuggestionStore: () => suggestionStore.reset(),
-                resetExpensesStore: () => expensesSyncStore.reset(),
-                clearKickCountDraft: () => clearDraft(),
+                ...buildCommonLogoutDeps(),
                 onComplete: () => {
                   // §3.3 success toast: seed LoginScreen's on-mount banner
                   // before resetting the stack so the message is ready when
@@ -786,20 +774,7 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
             onSessionExpired={() => {
               void performLogout({
                 clearTokens: () => tokenStorage.clear(),
-                resetSupplyStore: () => supplySyncStore.reset(),
-                resetKickCountStore: () => kickCountSyncStore.reset(),
-                resetCalendarStore: () => calendarSyncStore.reset(),
-                resetSelfLogStore: () => selfLogSyncStore.reset(),
-                resetMedicationPlanStore: () => medicationPlanSyncStore.reset(),
-                resetMedicationLogStore: () => medicationLogSyncStore.reset(),
-                resetConsumptionMappingStore: () => consumptionMappingStore.reset(),
-                resetStockDecrementMarkerStore: () => stockDecrementMarkerStore.reset(),
-                resetConsentStore: () => consentStore.reset(),
-                resetConsentQueue: () => resetConsentQueue(),
-                resetProfileVerbQueue: () => resetProfileVerbQueue(),
-                resetSuggestionStore: () => suggestionStore.reset(),
-                resetExpensesStore: () => expensesSyncStore.reset(),
-                clearKickCountDraft: () => clearDraft(),
+                ...buildCommonLogoutDeps(),
                 onComplete: () =>
                   navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] }),
               });
@@ -855,20 +830,7 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
             onSessionExpired={() => {
               void performLogout({
                 clearTokens: () => tokenStorage.clear(),
-                resetSupplyStore: () => supplySyncStore.reset(),
-                resetKickCountStore: () => kickCountSyncStore.reset(),
-                resetCalendarStore: () => calendarSyncStore.reset(),
-                resetSelfLogStore: () => selfLogSyncStore.reset(),
-                resetMedicationPlanStore: () => medicationPlanSyncStore.reset(),
-                resetMedicationLogStore: () => medicationLogSyncStore.reset(),
-                resetConsumptionMappingStore: () => consumptionMappingStore.reset(),
-                resetStockDecrementMarkerStore: () => stockDecrementMarkerStore.reset(),
-                resetConsentStore: () => consentStore.reset(),
-                resetConsentQueue: () => resetConsentQueue(),
-                resetProfileVerbQueue: () => resetProfileVerbQueue(),
-                resetSuggestionStore: () => suggestionStore.reset(),
-                resetExpensesStore: () => expensesSyncStore.reset(),
-                clearKickCountDraft: () => clearDraft(),
+                ...buildCommonLogoutDeps(),
                 onComplete: () =>
                   navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] }),
               });
@@ -939,20 +901,7 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
             onSessionExpired={() => {
               void performLogout({
                 clearTokens: () => tokenStorage.clear(),
-                resetSupplyStore: () => supplySyncStore.reset(),
-                resetKickCountStore: () => kickCountSyncStore.reset(),
-                resetCalendarStore: () => calendarSyncStore.reset(),
-                resetSelfLogStore: () => selfLogSyncStore.reset(),
-                resetMedicationPlanStore: () => medicationPlanSyncStore.reset(),
-                resetMedicationLogStore: () => medicationLogSyncStore.reset(),
-                resetConsumptionMappingStore: () => consumptionMappingStore.reset(),
-                resetStockDecrementMarkerStore: () => stockDecrementMarkerStore.reset(),
-                resetConsentStore: () => consentStore.reset(),
-                resetConsentQueue: () => resetConsentQueue(),
-                resetProfileVerbQueue: () => resetProfileVerbQueue(),
-                resetSuggestionStore: () => suggestionStore.reset(),
-                resetExpensesStore: () => expensesSyncStore.reset(),
-                clearKickCountDraft: () => clearDraft(),
+                ...buildCommonLogoutDeps(),
                 onComplete: () =>
                   navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] }),
               });
@@ -979,20 +928,7 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
             onSessionExpired={() => {
               void performLogout({
                 clearTokens: () => tokenStorage.clear(),
-                resetSupplyStore: () => supplySyncStore.reset(),
-                resetKickCountStore: () => kickCountSyncStore.reset(),
-                resetCalendarStore: () => calendarSyncStore.reset(),
-                resetSelfLogStore: () => selfLogSyncStore.reset(),
-                resetMedicationPlanStore: () => medicationPlanSyncStore.reset(),
-                resetMedicationLogStore: () => medicationLogSyncStore.reset(),
-                resetConsumptionMappingStore: () => consumptionMappingStore.reset(),
-                resetStockDecrementMarkerStore: () => stockDecrementMarkerStore.reset(),
-                resetConsentStore: () => consentStore.reset(),
-                resetConsentQueue: () => resetConsentQueue(),
-                resetProfileVerbQueue: () => resetProfileVerbQueue(),
-                resetSuggestionStore: () => suggestionStore.reset(),
-                resetExpensesStore: () => expensesSyncStore.reset(),
-                clearKickCountDraft: () => clearDraft(),
+                ...buildCommonLogoutDeps(),
                 onComplete: () =>
                   navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] }),
               });
@@ -1026,20 +962,7 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
             onSessionExpired={() => {
               void performLogout({
                 clearTokens: () => tokenStorage.clear(),
-                resetSupplyStore: () => supplySyncStore.reset(),
-                resetKickCountStore: () => kickCountSyncStore.reset(),
-                resetCalendarStore: () => calendarSyncStore.reset(),
-                resetSelfLogStore: () => selfLogSyncStore.reset(),
-                resetMedicationPlanStore: () => medicationPlanSyncStore.reset(),
-                resetMedicationLogStore: () => medicationLogSyncStore.reset(),
-                resetConsumptionMappingStore: () => consumptionMappingStore.reset(),
-                resetStockDecrementMarkerStore: () => stockDecrementMarkerStore.reset(),
-                resetConsentStore: () => consentStore.reset(),
-                resetConsentQueue: () => resetConsentQueue(),
-                resetProfileVerbQueue: () => resetProfileVerbQueue(),
-                resetSuggestionStore: () => suggestionStore.reset(),
-                resetExpensesStore: () => expensesSyncStore.reset(),
-                clearKickCountDraft: () => clearDraft(),
+                ...buildCommonLogoutDeps(),
                 onComplete: () =>
                   stackNav.reset({ index: 0, routes: [{ name: 'Welcome' }] }),
               });
@@ -1550,12 +1473,12 @@ const doctorReportGuardStyles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FBF6F1',
+    backgroundColor: T.color.surface.base,
   },
   text: {
-    fontFamily: 'IBMPlexSans-Regular',
+    fontFamily: 'Sarabun-Regular',
     fontSize: 16,
-    color: '#94818A',
+    color: T.color.text.primary,
   },
 });
 

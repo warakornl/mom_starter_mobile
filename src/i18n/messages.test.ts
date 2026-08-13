@@ -677,24 +677,23 @@ describe('kick.endSessionBtn rename: จบเซสชัน → เสร็�
   });
 });
 
-// ─── loss.error.offlineQueued — no false "saved" ack (mobile-reviewer 🟡) ──────
+// ─── stopTracking.error.offlineQueued — no false "saved" ack (mobile-reviewer 🟡) ──
 //
-// This key is dead on the LossConfirmScreen path today (that screen's real
-// offline producer, onOfflineApply, is always wired in production — this key
-// was only a backward-compat fallback for "no producer wired"). But it is
-// STILL the live offline-error copy on ReopenConfirmScreen, which has NO
-// offline producer at all. The old copy ("บันทึกไว้แล้ว" / "saved") therefore
-// told a mother her reopen-offline attempt was SAVED when nothing was ever
-// sent to the server — a false success ack. Reworded to something honest:
-// not saved, will retry when online.
+// This key is the live offline-error copy on ReopenConfirmScreen, which has NO
+// offline producer at all (it was formerly `loss.error.offlineQueued`, removed
+// once the pregnancy-loss namespace was migrated to the neutral stopTracking.*
+// namespace). The old copy ("บันทึกไว้แล้ว" / "saved") therefore told a mother
+// her reopen-offline attempt was SAVED when nothing was ever sent to the
+// server — a false success ack. Reworded to something honest: not saved,
+// will retry when online.
 
-describe('loss.error.offlineQueued — honest not-saved copy (no false success)', () => {
+describe('stopTracking.error.offlineQueued — honest not-saved copy (no false success)', () => {
   it('Thai copy does NOT claim it was saved (no "บันทึกไว้แล้ว")', () => {
-    expect(catalog.th['loss.error.offlineQueued']).not.toContain('บันทึกไว้แล้ว');
+    expect(catalog.th['stopTracking.error.offlineQueued']).not.toContain('บันทึกไว้แล้ว');
   });
 
   it('English copy does NOT affirmatively claim it was saved (only "not saved")', () => {
-    const en = catalog.en['loss.error.offlineQueued'].toLowerCase();
+    const en = catalog.en['stopTracking.error.offlineQueued'].toLowerCase();
     expect(en).toContain('not saved');
     // Guard against a regression that keeps "saved" but drops the "not" —
     // there must be no standalone "saved" occurrence outside "not saved".
@@ -702,12 +701,12 @@ describe('loss.error.offlineQueued — honest not-saved copy (no false success)'
   });
 
   it('Thai copy is explicit that it is NOT saved yet and will retry when online', () => {
-    expect(catalog.th['loss.error.offlineQueued']).toContain('ยังไม่ได้บันทึก');
-    expect(catalog.th['loss.error.offlineQueued']).toContain('ออนไลน์');
+    expect(catalog.th['stopTracking.error.offlineQueued']).toContain('ยังไม่ได้บันทึก');
+    expect(catalog.th['stopTracking.error.offlineQueued']).toContain('ออนไลน์');
   });
 
   it('English copy is explicit that it is NOT saved yet and will retry when online', () => {
-    const en = catalog.en['loss.error.offlineQueued'].toLowerCase();
+    const en = catalog.en['stopTracking.error.offlineQueued'].toLowerCase();
     expect(en).toContain('not saved');
     expect(en).toContain('online');
   });

@@ -26,7 +26,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useT } from '../i18n/LanguageContext';
 import type { TokenStorage } from '../auth/tokenStorage';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
+import { ThemeSegmentedControl } from './ThemeSegmentedControl';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -75,6 +76,8 @@ export function SettingsScreen({
   onCalendarSync,
 }: SettingsScreenProps): React.JSX.Element {
   const { t, locale, setLocale } = useT();
+  const { mode, setMode, t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']} testID="settings-screen">
@@ -100,6 +103,9 @@ export function SettingsScreen({
             {locale === 'th' ? t('settings.languageValueTh') : t('settings.languageValueEn')}
           </Text>
         </TouchableOpacity>
+
+        {/* ── Theme selector — Task #67 (U-1: directly under language row) ─── */}
+        <ThemeSegmentedControl value={mode} onChange={setMode} />
 
         {/* ── Privacy & Consent section ─────────────────────────────────────── */}
         {(onManageConsent || onCalendarSync) && (
@@ -144,77 +150,82 @@ export function SettingsScreen({
 }
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
-// ห้องแม่ Phase 2 B4: all token references migrated to semantic T.* namespace.
+// Task #67: migrated from static T (light-only) to a makeStyles(theme) factory
+// called inside the component, so colors follow the runtime useTheme() scheme.
+// StyleSheet.create is evaluated once at module load — calling it inside the
+// component (not at module scope) is required for re-render-time theming.
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: T.color.surface.base,
-  },
-  scrollContent: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 32,
-  },
-  sectionLabel: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.label.size,
-    lineHeight: T.type.label.lineHeight,
-    letterSpacing: T.type.label.letterSpacing,
-    color: T.color.text.botanical,
-    marginBottom: 8,
-    marginLeft: 4,
-    marginTop: 16,
-  },
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: t.color.surface.base,
+    },
+    scrollContent: {
+      paddingHorizontal: 16,
+      paddingTop: 16,
+      paddingBottom: 32,
+    },
+    sectionLabel: {
+      fontFamily: t.type.label.fontFamily,
+      fontSize: t.type.label.size,
+      lineHeight: t.type.label.lineHeight,
+      letterSpacing: t.type.label.letterSpacing,
+      color: t.color.text.botanical,
+      marginBottom: 8,
+      marginLeft: 4,
+      marginTop: 16,
+    },
 
-  // ── Shared menu row ─────────────────────────────────────────────────────────
-  menuRow: {
-    backgroundColor: T.color.surface.subtle,
-    borderRadius: T.radius.md,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    minHeight: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: T.color.surface.divider,
-  },
-  menuRowTextGroup: {
-    flex: 1,
-  },
-  // mobile-reviewer fix (cluster 6 review): was missing fontFamily (fell back
-  // to system font, no Thai-capable Sarabun guarantee).
-  menuRowText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.heading,
-    fontWeight: '500',
-  },
-  menuRowSubtext: {
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
-    marginTop: 2,
-  },
-  menuRowChevron: {
-    fontSize: 18,
-    color: T.color.text.primary,
-    marginLeft: 8,
-  },
+    // ── Shared menu row ─────────────────────────────────────────────────────────
+    menuRow: {
+      backgroundColor: t.color.surface.subtle,
+      borderRadius: t.radius.md,
+      paddingVertical: 14,
+      paddingHorizontal: 16,
+      minHeight: 56,
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 8,
+      borderWidth: 1,
+      borderColor: t.color.surface.divider,
+    },
+    menuRowTextGroup: {
+      flex: 1,
+    },
+    // mobile-reviewer fix (cluster 6 review): was missing fontFamily (fell back
+    // to system font, no Thai-capable Sarabun guarantee).
+    menuRowText: {
+      fontFamily: t.type.body.fontFamily,
+      fontSize: t.type.body.size,
+      lineHeight: t.type.body.lineHeight,
+      color: t.color.text.heading,
+      fontWeight: '500',
+    },
+    menuRowSubtext: {
+      fontSize: t.type.caption.size,
+      color: t.color.text.primary,
+      marginTop: 2,
+    },
+    menuRowChevron: {
+      fontSize: 18,
+      color: t.color.text.primary,
+      marginLeft: 8,
+    },
 
-  // ── unused but kept for type-compatibility with existing test mocks ──────
-  menuRowIconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: T.radius.sm,
-    backgroundColor: T.color.surface.subtle,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  menuRowIconText: {
-    fontSize: 16,
-    color: T.color.text.primary,
-  },
-});
+    // ── unused but kept for type-compatibility with existing test mocks ──────
+    menuRowIconWrap: {
+      width: 32,
+      height: 32,
+      borderRadius: t.radius.sm,
+      backgroundColor: t.color.surface.subtle,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: 12,
+    },
+    menuRowIconText: {
+      fontSize: 16,
+      color: t.color.text.primary,
+    },
+  });
+}

@@ -25,6 +25,15 @@ export const SETTINGS_TESTIDS = {
 
   /** Manage-consent row → navigates to ManageConsentsScreen (S8). */
   manageConsentBtn: 'settings-manage-consent-btn',
+
+  /**
+   * Theme 3-segment selector (Task #67 — light/dark/follow-system).
+   * Container testID + per-option testIDs so qa-test can drive each segment.
+   */
+  themeSelector: 'settings-theme-selector',
+  themeOptLight: 'settings-theme-opt-light',
+  themeOptDark: 'settings-theme-opt-dark',
+  themeOptSystem: 'settings-theme-opt-system',
 } as const;
 
 export type SettingsTestId = (typeof SETTINGS_TESTIDS)[keyof typeof SETTINGS_TESTIDS];

@@ -16,6 +16,18 @@ jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView
 jest.mock('../i18n/LanguageContext', () => ({
   useT: () => ({ t: (k: string) => k, locale: 'th', setLocale: jest.fn() }),
 }));
+// SettingsScreen now reads useTheme() (Task #67) — this test calls the
+// component as a PLAIN FUNCTION (not via render()), bypassing React's
+// context machinery entirely, so useTheme() must be mocked directly (mirrors
+// the useT() mock above) to return the light token set + a no-op setMode.
+jest.mock('../theme/ThemeContext', () => ({
+  useTheme: () => ({
+    mode: 'light',
+    setMode: jest.fn(),
+    resolvedScheme: 'light',
+    t: jest.requireActual('../theme/tokens').tokens.light,
+  }),
+}));
 
 import React from 'react';
 import { SettingsScreen } from './SettingsScreen';

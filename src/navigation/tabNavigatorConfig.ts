@@ -135,6 +135,13 @@ export const CENTER_TAB_INDEX = 2;
 //   - Focus ring: honey/700 #B96A28 → amber-600 #B8720E (T.focus.ring.color §8.5)
 //   - Disc tokens REMOVED: activeDiscColor, activeDiscSize, activeDiscRadius
 
+// Task #67: TAB_BAR_TOKENS remains a LIGHT-mode static export for back-compat
+// with tabBarMotherRoom.test.ts (asserts static hex values) and any caller
+// that needs a light-only reference. It is NOT used by BottomTabNavigator's
+// CustomTabBar render path anymore — that reads makeTabBarTokens(theme) at
+// render time (see below) so the tab bar repaints correctly in dark mode
+// (DoD-3: "the tab bar itself" must go dark — this was the highest-priority
+// MISSING slot per dark-mode-settings-toggle-and-token-audit.md §2.4).
 export const TAB_BAR_TOKENS = {
   /** Tab bar container background — T.color.surface.base ivory-100 (matches screen background; §4.1). */
   background: T.color.surface.base,
@@ -164,3 +171,31 @@ export const TAB_BAR_TOKENS = {
   /** Focus ring color — T.focus.ring.color amber-600 (keyboard / switch-control §8.5). */
   focusRingColor: T.focus.ring.color,
 } as const;
+
+/**
+ * makeTabBarTokens — theme-aware equivalent of TAB_BAR_TOKENS, built from the
+ * live resolved ThemeTokens object (tokens.light | tokens.dark shape) instead
+ * of the frozen module-scope `T`. Same shape/keys as TAB_BAR_TOKENS so
+ * BottomTabNavigator's CustomTabBar can swap one for the other with zero
+ * call-site changes beyond the function call itself.
+ */
+export function makeTabBarTokens(t: {
+  color: { surface: { base: string; divider: string } };
+  tab: {
+    active: { underline: { color: string; height: number }; icon: { color: string }; label: { color: string } };
+    inactive: { icon: { color: string } };
+  };
+  focus: { ring: { color: string } };
+}) {
+  return {
+    background: t.color.surface.base,
+    borderColor: t.color.surface.divider,
+    contentHeight: 56,
+    activeUnderlineColor: t.tab.active.underline.color,
+    activeUnderlineHeight: t.tab.active.underline.height,
+    activeIconColor: t.tab.active.icon.color,
+    activeLabelColor: t.tab.active.label.color,
+    inactiveColor: t.tab.inactive.icon.color,
+    focusRingColor: t.focus.ring.color,
+  } as const;
+}

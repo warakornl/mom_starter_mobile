@@ -44,6 +44,14 @@ const darkDivider = '#3D3039'; // L=0.03643 — Dark mode hairlines
 const darkTextH  = '#F5E6EC'; // L=0.8210 — 14.01:1 on dark base — AAA headings
 const darkTextP  = '#EDD4DC'; // L=0.7026 — 12.11:1 on dark base — AAA primary
 
+// Task #67 STEP 0 / design-review fold-in #69(a): named Tier-1 primitive for the
+// dark "selected state / active fill" wash — mixed from the roselle-900 direction,
+// matching the existing wash.amber/wash.jade dark pattern ("very dark tint of the
+// hue"). NOT a floating literal — this is the ONE place the hex is defined.
+// Contrast: decorative fill only; text drawn on it (text.heading/text.primary)
+// remains ≥10:1 (dark-mode-settings-toggle-and-token-audit.md §2.5).
+const roselleWashDark = '#3D2530'; // L≈0.0221 — Dark-mode selected-state fill
+
 // ─── Tier 2: Semantic — light mode (§1.2) ─────────────────────────────────────
 
 const lightColor = {
@@ -92,8 +100,12 @@ const darkColor = {
     base:   darkBase,    // #241A1E — Screen background
     subtle: darkSubtle,  // #2E2227 — Nested surface
     wash: {
-      amber: '#2E2206' as const, // Dark mode CTA area wash (decorative)
-      jade:  '#0D1E15' as const, // Dark mode success wash (decorative)
+      amber:   '#2E2206' as const, // Dark mode CTA area wash (decorative)
+      jade:    '#0D1E15' as const, // Dark mode success wash (decorative)
+      // Task #67 STEP 0: previously MISSING (audit §2.2) — needed by any
+      // "selected/active fill" use of wash.roselle (theme toggle, selected
+      // list-row, selected chip). Named primitive, see roselleWashDark above.
+      roselle: roselleWashDark,    // #3D2530
     },
     divider: darkDivider, // #3D3039 — Dark mode hairlines (decorative)
   },
@@ -245,6 +257,117 @@ const type = {
   },
 } as const;
 
+// ─── Tier 3: Component tokens — dark mode (Task #67 STEP 0) ──────────────────
+// Source: docs/frontend-spec/dark-mode-settings-toggle-and-token-audit.md §2.5
+// (24 proposed dark-token additions, all WCAG-checked against darkBase #241A1E
+// or the stated component fill; zero new hues — every value reuses an existing
+// ห้องแม่ primitive already defined above). OQ-1 resolution: extend tokens.dark
+// to a full mirror of the component tier before screen re-skin (owner-approved).
+//
+// input.border.error fold-in (design-review #69(b)): the audit text said
+// "3.52:1" for roselle400 vs the input's own darkSubtle fill — verified typo;
+// the correct figure is 5.35:1 (computed via WCAG relative-luminance formula),
+// which clears the 3:1 UI-component bar with a large margin either way.
+
+const darkInput = {
+  bg:          darkSubtle,  // #2E2227 — reuse "nested surface" pattern
+  text:        darkTextH,   // #F5E6EC — 14.03:1 AAA vs darkBase, 12.67:1 AAA vs input bg
+  placeholder: darkTextP,   // #EDD4DC — 12.12:1 AAA vs darkBase, 10.95:1 AAA vs input bg
+  border: {
+    default: darkDivider,   // #3D3039 — decorative hairline, matches light-mode intent
+    focused: amber300,      // #F5C96A — 9.78:1 vs input bg (≥3:1 UI bar, large margin)
+    error:   roselle400,    // #D4809A — 5.35:1 vs input bg (≥3:1 UI bar ✓; doc's "3.52" was a typo)
+  },
+  errorText:   darkTextP,   // #EDD4DC — 12.12:1 AAA vs darkBase; NOT an alias of light roselle700 (2.06:1, would fail)
+  height:      52,          // geometry — same as light
+} as const;
+
+const darkButton = {
+  primary: {
+    bg:       amber700, // #9A5F0A — unchanged; mirrors color.accent.interactive (no drift)
+    text:     white,    // #FFFFFF — 5.23:1 on amber-700 AA ✓ (unchanged)
+    radius:   radius.md,
+    height:   52,
+    minWidth: 280,
+  },
+  secondary: {
+    border: darkDivider, // #3D3039 — reuse
+    text:   darkTextP,   // #EDD4DC — 12.12:1 AAA vs darkBase; NOT an alias of light roselle700 (2.06:1, would fail)
+    radius: radius.md,
+  },
+} as const;
+
+const darkTab = {
+  active: {
+    underline: { color: amber700, height: 2 },
+    icon:      { color: darkTextH }, // #F5E6EC — 14.03:1 AAA; highest-priority fix (was 1.26:1 if reused)
+    label:     { color: darkTextH }, // #F5E6EC
+  },
+  inactive: {
+    icon:      { color: darkTextP }, // #EDD4DC — 12.12:1 AAA
+    label:     { color: darkTextP }, // #EDD4DC
+  },
+  bar: {
+    background:     darkBase,    // #241A1E — matches screen bg by design (recedes)
+    borderColor:    darkDivider, // #3D3039
+    contentHeight:  56,
+    focusRingColor: amber300,    // #F5C96A — 10.83:1 vs darkBase; consistent dark focus ring
+  },
+} as const;
+
+const darkList = {
+  row: {
+    accentBar: {
+      width:     3,
+      pregnancy: roselle400, // #D4809A — mirrors color.list.bar.pregnancy (no drift)
+      health:    jade200,    // #C4D9CB — mirrors color.list.bar.health (no drift)
+    },
+    divider:    { color: darkDivider, style: 'solid' as const, width: 1 },
+    subDivider: { color: darkDivider, style: 'dashed' as const, width: 1, dashLength: 4, gapLength: 4 },
+    minHeight:  56,
+    paddingH:   spacing[4],
+  },
+} as const;
+
+const darkProgress = {
+  track:  { color: darkDivider }, // #3D3039 — visible dark track
+  fill:   { color: amber300 },    // #F5C96A — mirrors color.accent.milestone (no drift)
+  height: 4,
+} as const;
+
+const darkBotanical = {
+  stroke: { width: 1.5, color: jade200 }, // #C4D9CB — mirrors color.accent.botanical (no drift)
+  cap:    'round' as const,
+  join:   'round' as const,
+} as const;
+
+const darkFocus = {
+  ring: { color: amber300, width: 2, offset: 2 }, // #F5C96A — mirrors color.accent.milestone (no drift)
+} as const;
+
+const darkSkeleton = {
+  color: darkSubtle, // #2E2227 — reuse "nested surface" pattern (perceptible step vs darkBase)
+} as const;
+
+const darkErrorPanel = {
+  bg:       darkSubtle, // #2E2227
+  headline: darkTextH,  // #F5E6EC — 14.03:1 AAA vs darkBase; NOT alias of light roselle900 (1.26:1, would fail)
+  body:     jade200,    // #C4D9CB — 11.38:1 AAA vs darkBase (at ≥15sp); NOT alias of light jade600 (3.41:1, would fail)
+} as const;
+
+const darkOfflinePill = {
+  bg:   darkSubtle, // #2E2227
+  text: jade200,    // #C4D9CB — 11.38:1 AAA (at ≥15sp); NOT alias of light jade600 (3.41:1, would fail)
+} as const;
+
+const darkScrim = {
+  // Neutral black scrim (not a hue reuse, by design — a roselle-900-tinted
+  // scrim would muddy against an already-warm-dark screen; plain black at
+  // higher opacity reads cleanest for depth on dark).
+  color:  'rgba(0,0,0,0.55)' as const,
+  amber:  'rgba(154,95,10,0.55)' as const, // amber-700 hue, bumped opacity for visibility on dark
+} as const;
+
 // ─── Tier 3: Component tokens (§1.3) ──────────────────────────────────────────
 
 // Input component tokens (Phase 2 §0.1 — added for B1 auth + onboarding screens)
@@ -376,7 +499,24 @@ export const tokens = {
     scrim,
   },
   dark: {
-    color: darkColor,
+    color:      darkColor,
+    // Theme-invariant groups (identical light vs dark — geometry/typography only).
+    spacing,
+    radius,
+    elev,
+    type,
+    // Component tier — Task #67 STEP 0: full dark mirror (audit §2.5 OQ-1 resolution).
+    button:      darkButton,
+    input:       darkInput,
+    tab:         darkTab,
+    list:        darkList,
+    progress:    darkProgress,
+    botanical:   darkBotanical,
+    focus:       darkFocus,
+    skeleton:    darkSkeleton,
+    errorPanel:  darkErrorPanel,
+    offlinePill: darkOfflinePill,
+    scrim:       darkScrim,
   },
 } as const;
 

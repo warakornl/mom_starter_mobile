@@ -144,7 +144,14 @@ export function CalendarSyncSettingsScreen({
     // bottom safe-area space, so the last row (privacy level / disable) sat
     // under/flush against the iOS home indicator. SafeAreaView edges=['bottom']
     // matches the convention already used by SettingsScreen.
-    <SafeAreaView style={s.screen} edges={['bottom']} testID="calendar-sync-settings-screen">
+    //
+    // UAT bug #120: 'top' was missing from edges — the in-screen back button
+    // below is the FIRST child, so it rendered flush against y=0, under the
+    // status-bar clock/notch, and its hit area started under the status bar
+    // (not tappable). Adding 'top' makes SafeAreaView apply the native top
+    // inset as padding, pushing the back button below the status bar while
+    // keeping the existing bottom-inset fix intact.
+    <SafeAreaView style={s.screen} edges={['top', 'bottom']} testID="calendar-sync-settings-screen">
       {/* Back button */}
       <TouchableOpacity
         style={s.backBtn}

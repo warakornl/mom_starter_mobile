@@ -79,11 +79,38 @@ describe('CalendarSyncSettingsScreen — bug fix: footer/bottom safe-area space 
   // devices with a home indicator, the last row (privacy level / disable) sat
   // under/flush against the safe area. FAIL-ON-REVERT: reverting the root to
   // a plain 'View' makes this test fail (no SafeAreaView in the tree).
-  it('root element is SafeAreaView with edges=["bottom"] (matches SettingsScreen convention)', () => {
+  it('root element is SafeAreaView (matches SettingsScreen convention)', () => {
     const tree = CalendarSyncSettingsScreen(baseProps) as React.ReactElement;
     expect(tree.type).toBe('SafeAreaView');
+  });
+});
+
+describe('CalendarSyncSettingsScreen — bug #120 (UAT): back button overlapping status bar', () => {
+  // ROOT CAUSE: `edges` was hardcoded to exactly ['bottom'] — the screen's
+  // own in-screen back button (`calendar-sync-back-btn`) is the FIRST child
+  // of the SafeAreaView, so excluding 'top' from `edges` meant the button
+  // rendered flush against y=0, under the iOS status-bar clock / notch, and
+  // was not fully tappable (its hit area started under the status bar).
+  // FAIL-ON-REVERT: reverting `edges` to ['bottom'] only (dropping 'top')
+  // fails this test.
+  it('FAIL-ON-REVERT: edges includes both "top" and "bottom"', () => {
+    const tree = CalendarSyncSettingsScreen(baseProps) as React.ReactElement;
     const props = tree.props as Record<string, unknown>;
-    expect(props.edges).toEqual(['bottom']);
+    expect(props.edges).toEqual(expect.arrayContaining(['top', 'bottom']));
+  });
+
+  it('back button remains pressable and calls onBack (tappability not regressed by the inset fix)', () => {
+    const onBack = jest.fn();
+    const tree = CalendarSyncSettingsScreen({ ...baseProps, onBack }) as React.ReactElement;
+    const btns = findAll(
+      tree,
+      (el) => (el.props as Record<string, unknown>).testID === 'calendar-sync-back-btn',
+    );
+    expect(btns).toHaveLength(1);
+    const onPress = (btns[0].props as { onPress?: () => void }).onPress;
+    expect(typeof onPress).toBe('function');
+    onPress!();
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 });
 

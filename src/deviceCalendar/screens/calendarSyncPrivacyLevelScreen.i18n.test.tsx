@@ -28,6 +28,12 @@ jest.mock('react', () => {
   return { ...r, useState: jest.fn((i: unknown) => [i, jest.fn()]) };
 });
 
+// UAT bug #120 fix: the screen root is now a SafeAreaView (context-lib) —
+// mocked to a plain string tag, same pattern as
+// calendarSyncSettingsScreen.motherRoom.test.tsx, so this pre-existing i18n
+// test doesn't need to render a real native/provider tree.
+jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView' }));
+
 jest.mock('../../i18n/LanguageContext', () => ({
   useT: () => ({ t: (k: string) => k, locale: 'th', setLocale: jest.fn() }),
 }));

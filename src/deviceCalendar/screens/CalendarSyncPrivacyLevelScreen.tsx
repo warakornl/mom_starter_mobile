@@ -20,13 +20,14 @@
 
 import React, { useState } from 'react';
 import {
-  View,
   Text,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
   Modal,
+  View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme, type ThemeTokens } from '../../theme/ThemeContext';
 import { useT } from '../../i18n/LanguageContext';
 
@@ -85,7 +86,16 @@ export function CalendarSyncPrivacyLevelScreen({
   }
 
   return (
-    <View style={s.screen} testID="calendar-sync-privacy-level-screen">
+    // UAT bug #120 (owner, real iPhone): this screen previously had ZERO
+    // safe-area handling (plain `View` root) — the in-screen back button
+    // below is the FIRST child, so it rendered flush against y=0, under the
+    // status-bar clock/notch, both visually overlapping the clock and not
+    // fully tappable (hit area started under the status bar). SafeAreaView
+    // edges=['top'] applies the native top inset as padding so the back
+    // button clears the status bar. No bottom-inset need here — this screen
+    // ends in a ScrollView with its own bottom padding (s.scroll), not a
+    // fixed footer row (unlike CalendarSyncSettingsScreen's disable row).
+    <SafeAreaView style={s.screen} edges={['top']} testID="calendar-sync-privacy-level-screen">
       {/* Back button */}
       <TouchableOpacity
         style={s.backBtn}
@@ -223,7 +233,7 @@ export function CalendarSyncPrivacyLevelScreen({
           </View>
         </View>
       </Modal>
-    </View>
+    </SafeAreaView>
   );
 }
 

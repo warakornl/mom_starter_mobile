@@ -36,6 +36,7 @@ import './src/polyfills/crypto';
 
 import React, { useMemo, useEffect, useCallback, useRef, useState } from 'react';
 import { Linking, AppState, type AppStateStatus } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNavigationContainerRef } from '@react-navigation/core';
 import { StatusBar } from 'expo-status-bar';
@@ -256,9 +257,17 @@ void consentStore.loadFromStorage().then(() => {
  */
 export default function App(): React.JSX.Element {
   return (
-    <ThemeProviderWithGate>
-      {(themeLoaded) => <AppInner themeLoaded={themeLoaded} />}
-    </ThemeProviderWithGate>
+    // UAT bug #120: SafeAreaProvider was missing everywhere in the app —
+    // useSafeAreaInsets()/context-based consumers from
+    // react-native-safe-area-context got 0 insets (or would throw, per that
+    // library's NO_INSETS_ERROR) with no provider in the tree. Mounted
+    // OUTSIDE ThemeProvider/NavigationContainer — it needs no async
+    // bootstrap of its own, so nothing here depends on the splash gate order.
+    <SafeAreaProvider>
+      <ThemeProviderWithGate>
+        {(themeLoaded) => <AppInner themeLoaded={themeLoaded} />}
+      </ThemeProviderWithGate>
+    </SafeAreaProvider>
   );
 }
 

@@ -33,6 +33,11 @@ import type { AuthClient } from './authApiClient';
 import type { TokenStorage } from './tokenStorage';
 import type { Locale } from './types';
 import { catalog } from '../i18n/messages';
+import {
+  isLoginBlockedByFailedLogout,
+  retryFailedLogoutTeardown,
+  ensureLogoutBlockLoaded,
+} from './performLogout';
 
 // ─── i18n strings ─────────────────────────────────────────────────────────────
 
@@ -153,7 +158,8 @@ export type VerifyTokenOutcome =
   | { kind: 'success' }                     // 200 → tokens stored → navigate to home/consent
   | { kind: 'token_invalid' }              // 410 verify_token_invalid → prompt to resend
   | { kind: 'network_error' }              // fetch threw
-  | { kind: 'server_error'; code: string }; // unexpected (incl. 429, 422, or storage failure)
+  | { kind: 'server_error'; code: string } // unexpected (incl. 429, 422, or storage failure)
+  | { kind: 'logout_teardown_blocked' };   // appsec #97 fail-closed latch — see below
 
 /**
  * Handles the email-verification deep-link token.
@@ -175,14 +181,64 @@ export type VerifyTokenOutcome =
  *
  * Expo Linking carry-forward: extracting `token` from the URL scheme is an
  * Expo/navigation concern handled outside this function.
+ *
+ * appsec #97 (defensive-add, fail-closed logout-teardown gate parity):
+ * this handler mints a FIRST session (client.verifyEmail() + storage.save())
+ * exactly like handleSignIn (loginScreenLogic.ts) does — it is a second
+ * session-mint entrypoint that was NOT previously routed through the
+ * BLOCKER-B/F-1 fail-closed latch (isLoginBlockedByFailedLogout()). Without
+ * this gate, a deep-link email-verify could let User B mint a session over
+ * User A's un-wiped SQLite rows / cached consent / lifecycle state if a
+ * prior logout's critical teardown failed. This handler now mirrors
+ * handleSignIn EXACTLY: `ensureLogoutBlockLoaded()` is awaited FIRST (closes
+ * the same restart-race window — F-1, appsec #86), then the latch is
+ * checked; if blocked, the critical teardown is retried once; only on a
+ * successful retry does verify proceed. If the retry fails again, verify is
+ * refused — no API call, no tokens stored — and the screen should show the
+ * same calm "clearing previous account data" message as the login screen
+ * (kind: 'logout_teardown_blocked').
  */
 export async function handleVerifyToken(params: {
   token: string;
   deviceId?: string;
   client: Pick<AuthClient, 'verifyEmail'>;
   storage: TokenStorage;
+  /**
+   * Test seam for the fail-closed latch check. Defaults to the real
+   * performLogout.ts singleton latch — production callers never need to
+   * pass this. Mirrors handleSignIn's `isLoginBlocked` seam exactly.
+   */
+  isLoginBlocked?: () => boolean;
+  /**
+   * Test seam for the teardown retry. Defaults to retrying against the real
+   * singleton stores (via buildCommonLogoutDeps(), loaded lazily so pure-TS
+   * unit tests that never hit the blocked path don't need to touch
+   * expo-secure-store-backed modules). Production callers never need to pass
+   * this. Mirrors handleSignIn's `retryLogoutTeardown` seam exactly.
+   */
+  retryLogoutTeardown?: () => Promise<boolean>;
 }): Promise<VerifyTokenOutcome> {
   const { token, deviceId, client, storage } = params;
+  const isLoginBlocked = params.isLoginBlocked ?? isLoginBlockedByFailedLogout;
+  const retryLogoutTeardown =
+    params.retryLogoutTeardown ??
+    (async () => {
+      const { buildCommonLogoutDeps } = await import('./buildLogoutDeps');
+      return retryFailedLogoutTeardown(buildCommonLogoutDeps());
+    });
+
+  // appsec #97 / F-1 restart-race parity — MUST be the first step, before
+  // isLoginBlocked(): joins App.tsx's fire-and-forget startup restore (or
+  // resolves immediately if it already settled) so this check never reads
+  // the pre-load default.
+  await ensureLogoutBlockLoaded();
+
+  if (isLoginBlocked()) {
+    const recovered = await retryLogoutTeardown();
+    if (!recovered) {
+      return { kind: 'logout_teardown_blocked' };
+    }
+  }
 
   // ── 1. Network call ─────────────────────────────────────────────────────────
   let result: Awaited<ReturnType<AuthClient['verifyEmail']>>;

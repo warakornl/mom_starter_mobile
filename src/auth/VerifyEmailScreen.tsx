@@ -176,7 +176,9 @@ export function VerifyEmailScreen({
     resendOutcome?.kind === 'network_error' ||
     resendOutcome?.kind === 'server_error';
   const showTokenError =
-    verifyOutcome?.kind === 'token_invalid' || verifyOutcome?.kind === 'server_error';
+    verifyOutcome?.kind === 'token_invalid' ||
+    verifyOutcome?.kind === 'server_error' ||
+    verifyOutcome?.kind === 'logout_teardown_blocked';
 
   function resendErrorText(): string {
     if (resendOutcome?.kind === 'rate_limited') return t('verify.rateLimited');
@@ -189,6 +191,12 @@ export function VerifyEmailScreen({
     if (verifyOutcome?.kind === 'server_error' && verifyOutcome.code === 'storage_error') {
       return t('verify.storageErrorHint');
     }
+    // appsec #97: previous account's on-device teardown failed and the
+    // automatic retry also failed — calm, same copy + treatment as the
+    // login screen's equivalent state (auth-login-ui.md §7.2 "calm centered
+    // card"). Reuses the existing login.logoutTeardownBlocked i18n key
+    // rather than duplicating the same message under a new key.
+    if (verifyOutcome?.kind === 'logout_teardown_blocked') return t('login.logoutTeardownBlocked');
     return t('verify.serverError');
   }
 

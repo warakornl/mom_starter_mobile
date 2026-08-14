@@ -1,23 +1,30 @@
 /**
  * BuddhistDateField.rntl.test.tsx — task #40 (centralize the พ.ศ.-aware
- * date-entry + BE-year guard into ONE shared component).
+ * date-entry + BE-year guard into ONE shared component), updated by
+ * task #118 (UAT date-picker sweep, follow-up to #116).
  *
- * Real render, real press (RNTL) — proves the shared component's Confirm
- * flow actually EXECUTES `convertBuddhistEraYearIfNeeded` /
- * `isBuddhistEraYear` from buddhistDateGuard.ts (no re-implementation in the
- * test, no mocked internals) for both guard modes used by the real screens:
- *   - 'auto-convert' (ProfileSetupScreen behaviour): 2569 → silently
- *     corrected to 2026, calm notice shown, value committed.
- *   - 'reject' (BirthEventScreen behaviour): 2569 → rejected inline, no
- *     commit, no Continue-anyway path.
+ * UAT bug (real iPhone): BuddhistDateField's `variant="modal"` opened a
+ * `YYYY-MM-DD` TextInput — tapping it raised the on-screen keyboard, which
+ * covered the field. Fix: `variant="modal"` now opens a NATIVE date picker
+ * (@react-native-community/datetimepicker), matching the pattern already
+ * used by ProfileSetupScreen (#116) / AppointmentFormScreen / ReminderFormScreen.
+ * No keyboard is ever raised.
  *
- * FAIL-ON-REVERT: manually reverting the `year > BE_YEAR_THRESHOLD` guard in
- * buddhistDateGuard.ts (e.g. commenting out the `if` branch) makes the
- * 'auto-convert 2569→2026' and 'reject a BE year' tests below fail, because
- * they assert on the REAL commit/error outcome, not a simulated one.
+ * Real render + real fireEvent (RNTL) — proves the picker's onChange drives
+ * the REAL onChange/onPreCommit props (not a re-implementation of the
+ * component's logic in the test), and that no TextInput/keyboard exists.
+ *
+ * A native picker can only ever produce a real calendar Date, so the free-
+ * typed BE-year-trap guard (`convertBuddhistEraYearIfNeeded` /
+ * `isBuddhistEraYear`) is no longer reachable via this component's modal
+ * variant — those branches now live only as an unreachable defensive path
+ * (see BuddhistDateField.tsx's file header). The guard functions themselves
+ * remain covered by buddhistDateGuard.test.ts (pure function tests) — this
+ * file no longer asserts BE-year behaviour through BuddhistDateField.
  */
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Platform } from 'react-native';
 import { BuddhistDateField } from './BuddhistDateField';
 import { ThemeProvider } from '../theme/ThemeContext';
 
@@ -26,184 +33,168 @@ jest.mock('expo-secure-store', () => ({
   setItemAsync: jest.fn(() => Promise.resolve()),
 }));
 
-describe('BuddhistDateField — modal variant, guardMode="auto-convert"', () => {
-  function renderField(onChange: (v: string) => void, initialValue = '') {
-    return render(
-      <ThemeProvider>
-        <BuddhistDateField
-        variant="modal"
-        guardMode="auto-convert"
-        value={initialValue}
-        onChange={onChange}
-        a11yLabel="วันกำหนดคลอด"
-        placeholder="เลือกวันที่"
-        modalTitle="เลือกวันกำหนดคลอด"
-        modalHint="กรอกในรูปแบบ YYYY-MM-DD"
-        modalCancelLabel="ยกเลิก"
-        modalConfirmLabel="ยืนยันวันนี้"
-        formatErrorMessage="กรุณากรอกวันที่ในรูปแบบ YYYY-MM-DD"
-        beAutoConvertedNotice="ปรับปีจาก พ.ศ. เป็น ค.ศ. ให้อัตโนมัติแล้ว ตรวจสอบวันที่อีกครั้งก่อนบันทึก"
-        testID="field-under-test"
-        modalInputTestID="field-modal-input"
-      />
-      </ThemeProvider>,
-    );
-  }
+// Same convention as appointmentFormScreen.motherRoom.test.tsx /
+// profileSetupScreen.datePicker.rntl.test.tsx — the native picker UI cannot
+// render in Jest, so it's mocked to a plain host component whose `onChange`
+// prop we invoke directly via fireEvent (exercising the REAL handlers wired
+// to it in BuddhistDateField, not a re-implementation).
+jest.mock('@react-native-community/datetimepicker', () => 'DateTimePicker');
 
-  it('FAIL-ON-REVERT: a typed BE year (2569) is silently converted to CE (2026) and committed via the REAL onChange', () => {
-    // Matches ProfileSetupScreen's original handleDateConfirm: the notice is
-    // set in the SAME state update that closes the modal (setShowDateModal
-    // (false)), so by the time the modal has closed the notice text is no
-    // longer mounted (the modal that contained it is gone) — the commit
-    // value itself is the durable, externally-observable proof of the
-    // guard's real BE→CE conversion having run.
-    const onChange = jest.fn();
-    renderField(onChange);
-
-    fireEvent.press(screen.getByTestId('field-under-test'));
-    fireEvent.changeText(screen.getByTestId('field-modal-input'), '2569-11-20');
-    fireEvent.press(screen.getByLabelText('ยืนยันวันนี้'));
-
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenCalledWith('2026-11-20');
-  });
-
-  it('a normal CE year (2026) commits unchanged with no BE notice', () => {
-    const onChange = jest.fn();
-    renderField(onChange);
-
-    fireEvent.press(screen.getByTestId('field-under-test'));
-    fireEvent.changeText(screen.getByTestId('field-modal-input'), '2026-11-20');
-    fireEvent.press(screen.getByLabelText('ยืนยันวันนี้'));
-
-    expect(onChange).toHaveBeenCalledWith('2026-11-20');
-    expect(
-      screen.queryByText('ปรับปีจาก พ.ศ. เป็น ค.ศ. ให้อัตโนมัติแล้ว ตรวจสอบวันที่อีกครั้งก่อนบันทึก'),
-    ).toBeNull();
-  });
-
-  it('malformed input shows the inline format-error and does NOT call onChange', () => {
-    const onChange = jest.fn();
-    renderField(onChange);
-
-    fireEvent.press(screen.getByTestId('field-under-test'));
-    fireEvent.changeText(screen.getByTestId('field-modal-input'), 'not-a-date');
-    fireEvent.press(screen.getByLabelText('ยืนยันวันนี้'));
-
-    expect(onChange).not.toHaveBeenCalled();
-    expect(screen.getByText('กรุณากรอกวันที่ในรูปแบบ YYYY-MM-DD')).toBeTruthy();
-  });
+jest.mock('./gestationalAge', () => {
+  const actual = jest.requireActual('./gestationalAge');
+  return {
+    ...actual,
+    localCivilToday: jest.fn(() => '2026-08-15'),
+  };
 });
 
-describe('BuddhistDateField — modal variant, guardMode="reject"', () => {
-  function renderField(onChange: (v: string) => void) {
+describe('BuddhistDateField — modal variant, native picker (Task #118)', () => {
+  function renderField(
+    onChange: (v: string) => void,
+    extraProps: Record<string, unknown> = {},
+  ) {
     return render(
       <ThemeProvider>
         <BuddhistDateField
-        variant="modal"
-        guardMode="reject"
-        value=""
-        onChange={onChange}
-        a11yLabel="วันที่คลอด"
-        placeholder="เลือกวันที่"
-        modalTitle="เลือกวันที่คลอด"
-        modalHint="กรอกในรูปแบบ YYYY-MM-DD"
-        modalCancelLabel="ยกเลิก"
-        modalConfirmLabel="ยืนยัน"
-        formatErrorMessage="กรุณากรอกวันที่ในรูปแบบ YYYY-MM-DD"
-        beRejectedMessage="กรุณากรอกวันที่ในรูปแบบ YYYY-MM-DD"
-        testID="birth-field"
-        modalInputTestID="birth-field-modal-input"
-      />
+          variant="modal"
+          guardMode="reject"
+          value=""
+          onChange={onChange}
+          a11yLabel="วันที่คลอด"
+          placeholder="เลือกวันที่"
+          modalTitle="เลือกวันที่คลอด"
+          modalHint="กรอกในรูปแบบ YYYY-MM-DD"
+          modalCancelLabel="ยกเลิก"
+          modalConfirmLabel="ยืนยัน"
+          formatErrorMessage="กรุณากรอกวันที่ในรูปแบบ YYYY-MM-DD"
+          beRejectedMessage="กรุณากรอกวันที่ในรูปแบบ YYYY-MM-DD"
+          testID="field-under-test"
+          modalInputTestID="field-modal-input"
+          {...extraProps}
+        />
       </ThemeProvider>,
     );
   }
 
-  it('FAIL-ON-REVERT: a typed BE year (2569) is REJECTED inline — no commit, no silent correction', () => {
-    const onChange = jest.fn();
-    renderField(onChange);
-
-    fireEvent.press(screen.getByTestId('birth-field'));
-    fireEvent.changeText(screen.getByTestId('birth-field-modal-input'), '2569-11-20');
-    fireEvent.press(screen.getByLabelText('ยืนยัน'));
-
-    expect(onChange).not.toHaveBeenCalled();
-    expect(screen.getByText('กรุณากรอกวันที่ในรูปแบบ YYYY-MM-DD')).toBeTruthy();
+  afterEach(() => {
+    Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true });
   });
 
-  it('a normal CE year (2026) commits via the REAL onChange', () => {
+  it('is a pressable (no TextInput) that opens the native picker on tap — no keyboard is ever raised', () => {
+    renderField(jest.fn());
+    const field = screen.getByRole('button', { name: /วันที่คลอด/ });
+    expect(field).toBeTruthy();
+    expect(screen.queryByTestId('field-modal-input')).toBeNull();
+    fireEvent.press(field);
+    // The picker mock renders (proves the modal opened) but is NOT a
+    // TextInput — no on-screen keyboard type is ever requested.
+    expect(screen.getByTestId('field-modal-input')).toBeTruthy();
+  });
+
+  it('FAIL-ON-REVERT (iOS): selecting a date via the native picker + Done calls the REAL onChange with the same value', () => {
+    Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true });
     const onChange = jest.fn();
     renderField(onChange);
 
-    fireEvent.press(screen.getByTestId('birth-field'));
-    fireEvent.changeText(screen.getByTestId('birth-field-modal-input'), '2026-06-29');
-    fireEvent.press(screen.getByLabelText('ยืนยัน'));
+    fireEvent.press(screen.getByTestId('field-under-test'));
+    const picker = screen.getByTestId('field-modal-input');
+    fireEvent(picker, 'onChange', { type: 'set' }, new Date(2026, 5, 29)); // 2026-06-29 local
+    fireEvent.press(screen.getByTestId('field-modal-input-done'));
 
+    expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith('2026-06-29');
   });
 
-  it('boundary: year 2100 (not > threshold) is accepted, not rejected', () => {
+  it('FAIL-ON-REVERT (Android): selecting a date via the native picker commits immediately (no Done step)', () => {
+    Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
     const onChange = jest.fn();
     renderField(onChange);
 
-    fireEvent.press(screen.getByTestId('birth-field'));
-    fireEvent.changeText(screen.getByTestId('birth-field-modal-input'), '2100-01-01');
-    fireEvent.press(screen.getByLabelText('ยืนยัน'));
+    fireEvent.press(screen.getByTestId('field-under-test'));
+    const picker = screen.getByTestId('field-modal-input');
+    fireEvent(picker, 'onChange', { type: 'set' }, new Date(2026, 5, 29));
 
-    expect(onChange).toHaveBeenCalledWith('2100-01-01');
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith('2026-06-29');
   });
-});
 
-describe('BuddhistDateField — modal variant, guardMode="none" (hospital admission/discharge)', () => {
-  it('a BE-looking year (2569) is NOT guarded — commits as-is, matching current admission/discharge behaviour', () => {
+  it('wires minimumDate/maximumDate props through to the native picker', () => {
+    renderField(jest.fn(), {
+      minimumDate: '2026-01-01',
+      maximumDate: '2026-12-31',
+    });
+    fireEvent.press(screen.getByTestId('field-under-test'));
+    const picker = screen.getByTestId('field-modal-input');
+    const min = picker.props.minimumDate as Date;
+    const max = picker.props.maximumDate as Date;
+    expect(min.getFullYear()).toBe(2026);
+    expect(min.getMonth()).toBe(0);
+    expect(min.getDate()).toBe(1);
+    expect(max.getFullYear()).toBe(2026);
+    expect(max.getMonth()).toBe(11);
+    expect(max.getDate()).toBe(31);
+  });
+
+  it('onPreCommit "defer": the picker closes without calling onChange itself (host owns the eventual commit)', () => {
+    Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
     const onChange = jest.fn();
-    render(
-      <ThemeProvider>
-        <BuddhistDateField
-        variant="modal"
-        guardMode="none"
-        value=""
-        onChange={onChange}
-        a11yLabel="วันที่เข้ารับการรักษา"
-        placeholder="เลือกวันที่"
-        modalTitle="วันที่เข้ารับการรักษา"
-        modalHint="กรอกในรูปแบบ YYYY-MM-DD"
-        modalCancelLabel="ยกเลิก"
-        modalConfirmLabel="ยืนยัน"
-        formatErrorMessage="กรุณากรอกวันที่ในรูปแบบ YYYY-MM-DD"
-        testID="admission-field"
-        modalInputTestID="admission-field-modal-input"
-      />
-      </ThemeProvider>,
-    );
+    const onPreCommit = jest.fn(() => 'defer' as const);
+    renderField(onChange, { onPreCommit });
 
-    fireEvent.press(screen.getByTestId('admission-field'));
-    fireEvent.changeText(screen.getByTestId('admission-field-modal-input'), '2569-01-01');
-    fireEvent.press(screen.getByLabelText('ยืนยัน'));
+    fireEvent.press(screen.getByTestId('field-under-test'));
+    const picker = screen.getByTestId('field-modal-input');
+    fireEvent(picker, 'onChange', { type: 'set' }, new Date(2026, 5, 29));
 
-    expect(onChange).toHaveBeenCalledWith('2569-01-01');
+    expect(onPreCommit).toHaveBeenCalledWith('2026-06-29');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('onPreCommit "block": onChange is not called', () => {
+    Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+    const onChange = jest.fn();
+    const onPreCommit = jest.fn(() => 'block' as const);
+    renderField(onChange, { onPreCommit });
+
+    fireEvent.press(screen.getByTestId('field-under-test'));
+    const picker = screen.getByTestId('field-modal-input');
+    fireEvent(picker, 'onChange', { type: 'set' }, new Date(2026, 5, 29));
+
+    expect(onPreCommit).toHaveBeenCalledWith('2026-06-29');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('onPreCommit "commit": onChange IS called with the candidate', () => {
+    Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+    const onChange = jest.fn();
+    const onPreCommit = jest.fn(() => 'commit' as const);
+    renderField(onChange, { onPreCommit });
+
+    fireEvent.press(screen.getByTestId('field-under-test'));
+    const picker = screen.getByTestId('field-modal-input');
+    fireEvent(picker, 'onChange', { type: 'set' }, new Date(2026, 5, 29));
+
+    expect(onChange).toHaveBeenCalledWith('2026-06-29');
   });
 });
 
-describe('BuddhistDateField — inline variant (former LossConfirmScreen layout, now unused pending #40 follow-up cleanup)', () => {
+describe('BuddhistDateField — inline variant (unchanged by Task #118)', () => {
   it('renders a plain controlled TextInput with no modal, forwarding onChangeText verbatim', () => {
     const onChangeText = jest.fn();
     render(
       <ThemeProvider>
         <BuddhistDateField
-        variant="inline"
-        value=""
-        onChangeText={onChangeText}
-        a11yLabel="วันที่ (ไม่บังคับ)"
-        placeholder="เลือกวันที่ (ไม่บังคับ)"
-        testID="loss-date-field"
-      />
+          variant="inline"
+          value=""
+          onChangeText={onChangeText}
+          a11yLabel="วันที่ (ไม่บังคับ)"
+          placeholder="เลือกวันที่ (ไม่บังคับ)"
+          testID="loss-date-field"
+        />
       </ThemeProvider>,
     );
 
     fireEvent.changeText(screen.getByTestId('loss-date-field'), '2026-05-01');
     expect(onChangeText).toHaveBeenCalledWith('2026-05-01');
-    // No modal Confirm/Cancel controls exist in the inline variant.
     expect(screen.queryByLabelText('ยืนยัน')).toBeNull();
   });
 
@@ -211,13 +202,13 @@ describe('BuddhistDateField — inline variant (former LossConfirmScreen layout,
     render(
       <ThemeProvider>
         <BuddhistDateField
-        variant="inline"
-        value="2569-01-01"
-        onChangeText={jest.fn()}
-        a11yLabel="วันที่ (ไม่บังคับ)"
-        placeholder="เลือกวันที่ (ไม่บังคับ)"
-        errorText="วันที่นี้อยู่นอกช่วงที่บันทึกได้ · เว้นว่างได้"
-      />
+          variant="inline"
+          value="2569-01-01"
+          onChangeText={jest.fn()}
+          a11yLabel="วันที่ (ไม่บังคับ)"
+          placeholder="เลือกวันที่ (ไม่บังคับ)"
+          errorText="วันที่นี้อยู่นอกช่วงที่บันทึกได้ · เว้นว่างได้"
+        />
       </ThemeProvider>,
     );
 

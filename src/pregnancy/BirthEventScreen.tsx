@@ -53,7 +53,9 @@ import {
   Alert,
   ActivityIndicator,
   Modal,
+  Platform,
 } from 'react-native';
+import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import type { TokenStorage } from '../auth/tokenStorage';
 import { createPregnancyClient } from './pregnancyApiClient';
 import { localCivilToday } from './gestationalAge';
@@ -66,6 +68,37 @@ import {
   buildHospitalStayFields,
 } from './hospitalStayLogic';
 import { BuddhistDateField } from './BuddhistDateField';
+import { toCivilDate, parseCivilDate } from '../calendar/dateTimePickerFormat';
+
+/**
+ * Task #118: add `n` calendar days to a YYYY-MM-DD string (mirrors
+ * ProfileSetupScreen's local addDays — UTC arithmetic avoids DST edge cases,
+ * output is still a floating-civil date string).
+ */
+function addDays(dateStr: string, n: number): string {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const base = Date.UTC(y, m - 1, d);
+  const result = new Date(base + n * 86_400_000);
+  const ry = result.getUTCFullYear();
+  const rm = String(result.getUTCMonth() + 1).padStart(2, '0');
+  const rd = String(result.getUTCDate()).padStart(2, '0');
+  return `${ry}-${rm}-${rd}`;
+}
+
+/**
+ * Task #118: native date-picker range bounds.
+ * A birth date is a near-past event: today − 294 days (42 weeks, mirrors
+ * ProfileSetupScreen's LMP_PICKER_MAX_DAYS_AGO/EDD_PICKER_MAX_DAYS_OUT span)
+ * through today (a birth date cannot be in the future — the field's own
+ * future-date soft-warning Alert, handleBirthDatePreCommit, becomes
+ * defensively unreachable once the picker hard-bounds maximumDate=today, same
+ * as ProfileSetupScreen's #116 precedent). Hospital admission/discharge dates
+ * share the same "not in the future" rule (hospitalStayLogic's
+ * validateHospitalDates: 'date-in-future') and mirror the exact same span so
+ * a very early hospital stay recorded well before the birth date remains
+ * selectable.
+ */
+const BIRTH_DATE_PICKER_MAX_DAYS_AGO = 294; // 42 weeks
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -120,13 +153,17 @@ export function BirthEventScreen({
   const [dischargeDate, setDischargeDate] = useState<string>('');
   const [hospitalErrorMsg, setHospitalErrorMsg] = useState<string | null>(null);
 
-  // ── Date picker modals ────────────────────────────────────────────────────
-  // Hospital admission modal
-  const [showAdmissionModal, setShowAdmissionModal] = useState(false);
-  const [admissionInputText, setAdmissionInputText] = useState<string>('');
-  // Hospital discharge modal
-  const [showDischargeModal, setShowDischargeModal] = useState(false);
-  const [dischargeInputText, setDischargeInputText] = useState<string>('');
+  // ── Date pickers (Task #118 — native, no keyboard) ────────────────────────
+  // Hospital admission picker
+  const [showAdmissionPicker, setShowAdmissionPicker] = useState(false);
+  const [tempAdmissionPickerDate, setTempAdmissionPickerDate] = useState<Date>(() =>
+    parseCivilDate(localCivilToday()),
+  );
+  // Hospital discharge picker
+  const [showDischargePicker, setShowDischargePicker] = useState(false);
+  const [tempDischargePickerDate, setTempDischargePickerDate] = useState<Date>(() =>
+    parseCivilDate(localCivilToday()),
+  );
 
   // ── UI state ──────────────────────────────────────────────────────────────
   const [saving, setSaving] = useState(false);
@@ -215,38 +252,19 @@ export function BirthEventScreen({
     }
   }
 
-  function handleAdmissionConfirm(): void {
-    const trimmed = admissionInputText.trim();
-    if (!trimmed) {
-      setAdmissionDate('');
-      setHospitalErrorMsg(null);
-      setShowAdmissionModal(false);
-      return;
-    }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-      Alert.alert(t('birth.dateFormatAlertTitle'), t('birth.dateFormatAlertMsg'));
-      return;
-    }
-    validateAndSetAdmission(trimmed);
-    setShowAdmissionModal(false);
+  // Task #118: a native picker can only ever commit a well-formed
+  // YYYY-MM-DD calendar date, so the free-typed format check
+  // (/^\d{4}-\d{2}-\d{2}$/) and its blocking format-error Alert are no longer
+  // reachable here — same reasoning as BuddhistDateField's own conversion.
+  function commitAdmissionDate(candidate: string): void {
+    validateAndSetAdmission(candidate);
   }
 
-  function handleDischargeConfirm(): void {
-    const trimmed = dischargeInputText.trim();
-    if (!trimmed) {
-      setDischargeDate('');
-      setHospitalErrorMsg(null);
-      setShowDischargeModal(false);
-      return;
-    }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-      Alert.alert(t('birth.dateFormatAlertTitle'), t('birth.dateFormatAlertMsg'));
-      return;
-    }
+  function commitDischargeDate(candidate: string): void {
     const today = localCivilToday();
     const validation = validateHospitalDates(
       admissionDate || null,
-      trimmed,
+      candidate,
       today,
     );
     if (!validation.valid) {
@@ -255,12 +273,48 @@ export function BirthEventScreen({
       } else if (validation.error === 'discharge-before-admission') {
         setHospitalErrorMsg(t('birth.errorDischargeBeforeAdmission'));
       }
-      setShowDischargeModal(false);
       return;
     }
-    setDischargeDate(trimmed);
+    setDischargeDate(candidate);
     setHospitalErrorMsg(null);
-    setShowDischargeModal(false);
+  }
+
+  function openAdmissionPicker(): void {
+    setTempAdmissionPickerDate(parseCivilDate(admissionDate || localCivilToday()));
+    setShowAdmissionPicker(true);
+  }
+
+  function handleAdmissionChangeAndroid(_event: DateTimePickerEvent, selectedDate?: Date): void {
+    setShowAdmissionPicker(false);
+    if (selectedDate) commitAdmissionDate(toCivilDate(selectedDate));
+  }
+
+  function handleAdmissionChangeIOS(_event: DateTimePickerEvent, selectedDate?: Date): void {
+    if (selectedDate) setTempAdmissionPickerDate(selectedDate);
+  }
+
+  function confirmAdmissionIOS(): void {
+    setShowAdmissionPicker(false);
+    commitAdmissionDate(toCivilDate(tempAdmissionPickerDate));
+  }
+
+  function openDischargePicker(): void {
+    setTempDischargePickerDate(parseCivilDate(dischargeDate || localCivilToday()));
+    setShowDischargePicker(true);
+  }
+
+  function handleDischargeChangeAndroid(_event: DateTimePickerEvent, selectedDate?: Date): void {
+    setShowDischargePicker(false);
+    if (selectedDate) commitDischargeDate(toCivilDate(selectedDate));
+  }
+
+  function handleDischargeChangeIOS(_event: DateTimePickerEvent, selectedDate?: Date): void {
+    if (selectedDate) setTempDischargePickerDate(selectedDate);
+  }
+
+  function confirmDischargeIOS(): void {
+    setShowDischargePicker(false);
+    commitDischargeDate(toCivilDate(tempDischargePickerDate));
   }
 
   async function handleSave(): Promise<void> {
@@ -396,6 +450,8 @@ export function BirthEventScreen({
           formatErrorAlertTitle={t('birth.dateFormatAlertTitle')}
           beRejectedMessage={t('birth.dateFormatAlertMsg')}
           onPreCommit={handleBirthDatePreCommit}
+          minimumDate={addDays(localCivilToday(), -BIRTH_DATE_PICKER_MAX_DAYS_AGO)}
+          maximumDate={localCivilToday()}
         />
 
         {/* ── Delivery type — optional, 4 chips (§4.2.2) ─────────────────── */}
@@ -470,10 +526,7 @@ export function BirthEventScreen({
         <TouchableOpacity
           testID="birth-hospital-admission"
           style={styles.dateField}
-          onPress={() => {
-            setAdmissionInputText(admissionDate);
-            setShowAdmissionModal(true);
-          }}
+          onPress={openAdmissionPicker}
           accessibilityRole="button"
           accessibilityLabel={
             admissionDate
@@ -494,10 +547,7 @@ export function BirthEventScreen({
         <TouchableOpacity
           testID="birth-hospital-discharge"
           style={styles.dateField}
-          onPress={() => {
-            setDischargeInputText(dischargeDate);
-            setShowDischargeModal(true);
-          }}
+          onPress={openDischargePicker}
           accessibilityRole="button"
           accessibilityLabel={
             dischargeDate
@@ -571,101 +621,125 @@ export function BirthEventScreen({
         </TouchableOpacity>
       </ScrollView>
 
-      {/* ── Hospital admission date modal ─────────────────────────────────── */}
-      <Modal
-        visible={showAdmissionModal}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setShowAdmissionModal(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>
-              {t('birth.hospitalAdmissionModalTitle')}
-            </Text>
-            <Text style={styles.modalHint}>
-              {t('birth.hospitalAdmissionModalHint')}
-            </Text>
-            <TextInput
-              style={styles.modalInput}
-              value={admissionInputText}
-              onChangeText={setAdmissionInputText}
-              placeholder={t('birth.dateModalPlaceholder')}
-              placeholderTextColor={theme.input.placeholder}
-              keyboardType="numeric"
-              autoFocus
-              accessibilityLabel={t('birth.fieldHospitalAdmission')}
-              maxLength={10}
-            />
-            <View style={styles.modalBtns}>
-              <TouchableOpacity
-                style={styles.modalCancelBtn}
-                onPress={() => setShowAdmissionModal(false)}
-                accessibilityRole="button"
-                accessibilityLabel={t('birth.dateModalCancel')}
-              >
-                <Text style={styles.modalCancelText}>{t('birth.dateModalCancel')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.modalConfirmBtn}
-                onPress={handleAdmissionConfirm}
-                accessibilityRole="button"
-                accessibilityLabel={t('birth.dateModalConfirm')}
-              >
-                <Text style={styles.modalConfirmText}>{t('birth.dateModalConfirm')}</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      {/* ── Hospital admission date picker (Task #118 — native, no keyboard).
+          Android: dialog rendered directly; iOS: bottom-sheet Modal with
+          Cancel/Done, matching BuddhistDateField / AppointmentFormScreen. ── */}
+      {Platform.OS === 'android' && showAdmissionPicker && (
+        <DateTimePicker
+          testID="birth-hospital-admission-picker"
+          mode="date"
+          display="default"
+          value={parseCivilDate(admissionDate || localCivilToday())}
+          minimumDate={parseCivilDate(addDays(localCivilToday(), -BIRTH_DATE_PICKER_MAX_DAYS_AGO))}
+          maximumDate={parseCivilDate(localCivilToday())}
+          onChange={handleAdmissionChangeAndroid}
+        />
+      )}
 
-      {/* ── Hospital discharge date modal ─────────────────────────────────── */}
-      <Modal
-        visible={showDischargeModal}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setShowDischargeModal(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>
-              {t('birth.hospitalDischargeModalTitle')}
-            </Text>
-            <Text style={styles.modalHint}>
-              {t('birth.hospitalDischargeModalHint')}
-            </Text>
-            <TextInput
-              style={styles.modalInput}
-              value={dischargeInputText}
-              onChangeText={setDischargeInputText}
-              placeholder={t('birth.dateModalPlaceholder')}
-              placeholderTextColor={theme.input.placeholder}
-              keyboardType="numeric"
-              autoFocus
-              accessibilityLabel={t('birth.fieldHospitalDischarge')}
-              maxLength={10}
-            />
-            <View style={styles.modalBtns}>
-              <TouchableOpacity
-                style={styles.modalCancelBtn}
-                onPress={() => setShowDischargeModal(false)}
-                accessibilityRole="button"
-                accessibilityLabel={t('birth.dateModalCancel')}
-              >
-                <Text style={styles.modalCancelText}>{t('birth.dateModalCancel')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.modalConfirmBtn}
-                onPress={handleDischargeConfirm}
-                accessibilityRole="button"
-                accessibilityLabel={t('birth.dateModalConfirm')}
-              >
-                <Text style={styles.modalConfirmText}>{t('birth.dateModalConfirm')}</Text>
-              </TouchableOpacity>
+      {Platform.OS === 'ios' && (
+        <Modal
+          visible={showAdmissionPicker}
+          transparent
+          animationType="slide"
+          onRequestClose={() => setShowAdmissionPicker(false)}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalCard}>
+              <View style={styles.modalBtns}>
+                <TouchableOpacity
+                  style={styles.modalCancelBtn}
+                  onPress={() => setShowAdmissionPicker(false)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('birth.dateModalCancel')}
+                >
+                  <Text style={styles.modalCancelText}>{t('birth.dateModalCancel')}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  testID="birth-hospital-admission-picker-done"
+                  style={styles.modalConfirmBtn}
+                  onPress={confirmAdmissionIOS}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('birth.dateModalConfirm')}
+                >
+                  <Text style={styles.modalConfirmText}>{t('birth.dateModalConfirm')}</Text>
+                </TouchableOpacity>
+              </View>
+              <Text style={styles.modalTitle}>
+                {t('birth.hospitalAdmissionModalTitle')}
+              </Text>
+              <DateTimePicker
+                testID="birth-hospital-admission-picker"
+                mode="date"
+                display="spinner"
+                value={tempAdmissionPickerDate}
+                minimumDate={parseCivilDate(addDays(localCivilToday(), -BIRTH_DATE_PICKER_MAX_DAYS_AGO))}
+                maximumDate={parseCivilDate(localCivilToday())}
+                onChange={handleAdmissionChangeIOS}
+                style={styles.iosPicker}
+              />
             </View>
           </View>
-        </View>
-      </Modal>
+        </Modal>
+      )}
+
+      {/* ── Hospital discharge date picker (Task #118 — same pattern) ──────── */}
+      {Platform.OS === 'android' && showDischargePicker && (
+        <DateTimePicker
+          testID="birth-hospital-discharge-picker"
+          mode="date"
+          display="default"
+          value={parseCivilDate(dischargeDate || localCivilToday())}
+          minimumDate={parseCivilDate(addDays(localCivilToday(), -BIRTH_DATE_PICKER_MAX_DAYS_AGO))}
+          maximumDate={parseCivilDate(localCivilToday())}
+          onChange={handleDischargeChangeAndroid}
+        />
+      )}
+
+      {Platform.OS === 'ios' && (
+        <Modal
+          visible={showDischargePicker}
+          transparent
+          animationType="slide"
+          onRequestClose={() => setShowDischargePicker(false)}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalCard}>
+              <View style={styles.modalBtns}>
+                <TouchableOpacity
+                  style={styles.modalCancelBtn}
+                  onPress={() => setShowDischargePicker(false)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('birth.dateModalCancel')}
+                >
+                  <Text style={styles.modalCancelText}>{t('birth.dateModalCancel')}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  testID="birth-hospital-discharge-picker-done"
+                  style={styles.modalConfirmBtn}
+                  onPress={confirmDischargeIOS}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('birth.dateModalConfirm')}
+                >
+                  <Text style={styles.modalConfirmText}>{t('birth.dateModalConfirm')}</Text>
+                </TouchableOpacity>
+              </View>
+              <Text style={styles.modalTitle}>
+                {t('birth.hospitalDischargeModalTitle')}
+              </Text>
+              <DateTimePicker
+                testID="birth-hospital-discharge-picker"
+                mode="date"
+                display="spinner"
+                value={tempDischargePickerDate}
+                minimumDate={parseCivilDate(addDays(localCivilToday(), -BIRTH_DATE_PICKER_MAX_DAYS_AGO))}
+                maximumDate={parseCivilDate(localCivilToday())}
+                onChange={handleDischargeChangeIOS}
+                style={styles.iosPicker}
+              />
+            </View>
+          </View>
+        </Modal>
+      )}
     </SafeAreaView>
   );
 }
@@ -993,6 +1067,10 @@ function makeStyles(t: ThemeTokens) {
     fontFamily: t.type.label.fontFamily,
     fontSize: t.type.body.size,
     color: t.color.text.onDark,
+  },
+  // iOS spinner picker — Task #118 (matches BuddhistDateField / ProfileSetupScreen).
+  iosPicker: {
+    alignSelf: 'center',
   },
 });
 }

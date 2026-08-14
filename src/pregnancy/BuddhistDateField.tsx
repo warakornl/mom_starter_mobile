@@ -3,24 +3,28 @@
  * date-entry field used across the pregnancy date screens
  * (ProfileSetupScreen, BirthEventScreen).
  *
- * SAFE REFACTOR (not a redesign): this renders the SAME visible UX each
- * screen already had — a tappable field that opens a modal with a
- * `YYYY-MM-DD` text input (`variant="modal"`), OR a plain inline text input
- * with no modal (`variant="inline"` — no Confirm/Cancel buttons, validated by
- * the host screen on confirm; the original inline consumer,
- * LossConfirmScreen, was removed when the stop-tracking flow dropped the
- * date field entirely, §8). No new calendar/wheel widget. All strings are
- * passed in as props from each screen's own catalog keys — this component
- * owns NO new catalog keys of its own.
+ * Task #118 (UAT date-picker sweep, follow-up to #116): `variant="modal"` no
+ * longer opens a typed `YYYY-MM-DD` TextInput modal — it now opens a NATIVE
+ * date picker (`@react-native-community/datetimepicker`), matching the
+ * pattern already used by ProfileSetupScreen (#116) / AppointmentFormScreen /
+ * ReminderFormScreen (`src/calendar/dateTimePickerFormat.ts`). No on-screen
+ * keyboard is ever raised for date entry. `variant="inline"` (a plain
+ * controlled TextInput, no modal) is UNCHANGED — it currently has no live
+ * consumer (the original inline consumer, LossConfirmScreen, was removed
+ * when the stop-tracking flow dropped the date field entirely, §8) so there
+ * is no UAT keyboard complaint to fix there; kept as-is for prop-contract
+ * stability.
  *
  * The Buddhist-Era (พ.ศ.) year-trap guard itself lives in ONE place —
  * `buddhistDateGuard.ts` (`convertBuddhistEraYearIfNeeded` / `isBuddhistEraYear`
- * / `BE_YEAR_THRESHOLD`). This component's `variant="modal"` wires that guard
- * into its own Confirm flow (`guardMode`); `variant="inline"` does NOT run
- * the guard itself (the host screen's confirm-time validation needs
- * `edd`/`today` context this field doesn't have — it calls the SAME shared
- * guard function directly before committing). Either way there is only ONE
- * guard implementation in the codebase.
+ * / `BE_YEAR_THRESHOLD`). A native picker can only ever produce a real
+ * calendar Date, so the guard can no longer be triggered via `variant="modal"`
+ * — same reasoning ProfileSetupScreen's #116 fix already documented for its
+ * own due-date/LMP pickers. `guardMode` stays as a required prop (so a future
+ * typed-fallback path doesn't need an API change) but its branches are now
+ * defensively unreachable for the modal variant. `variant="inline"` still
+ * calls the guard functions directly at the host's own discretion (unused by
+ * any current screen).
  *
  * Security: pure UI + the shared pure guard function — no logging, no
  * network. NEVER logs the date value (K-8).
@@ -36,8 +40,15 @@ import {
   Modal,
   Platform,
 } from 'react-native';
+import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
-import { convertBuddhistEraYearIfNeeded, isBuddhistEraYear } from './buddhistDateGuard';
+import { toCivilDate, parseCivilDate } from '../calendar/dateTimePickerFormat';
+import { localCivilToday } from './gestationalAge';
+// convertBuddhistEraYearIfNeeded / isBuddhistEraYear are NOT imported here —
+// Task #118 removed the free-typed BE-year-trap path from this component's
+// modal variant (a native picker can never produce a BE-typed year). The
+// SAME shared guard functions remain the single implementation in
+// buddhistDateGuard.ts for any other caller (e.g. LMP derivation).
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -74,7 +85,19 @@ export interface BuddhistDateFieldModalProps {
   modalCancelLabel: string;
   modalConfirmLabel: string;
 
-  /** Format-error copy shown when the typed text isn't `\d{4}-\d{2}-\d{2}`. */
+  /**
+   * Task #118: earliest/latest selectable date (YYYY-MM-DD, inclusive),
+   * wired to the native picker's `minimumDate`/`maximumDate`. Optional —
+   * when omitted the picker has no bound on that side (matches
+   * `@react-native-community/datetimepicker` defaults).
+   */
+  minimumDate?: string;
+  maximumDate?: string;
+
+  /** Format-error copy shown when the typed text isn't `\d{4}-\d{2}-\d{2}`.
+   *  Retained for API stability / guardMode="none" typed-fallback callers;
+   *  unreachable via the native-picker path (a picker can only ever produce
+   *  a well-formed calendar date — Task #118). */
   formatErrorMessage: string;
   /** guardMode="auto-convert" only: calm notice shown after a silent BE→CE
    *  correction. */
@@ -122,8 +145,6 @@ export interface BuddhistDateFieldInlineProps {
 
 export type BuddhistDateFieldProps = BuddhistDateFieldModalProps | BuddhistDateFieldInlineProps;
 
-const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
-
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export function BuddhistDateField(props: BuddhistDateFieldProps): React.JSX.Element {
@@ -154,83 +175,74 @@ export function BuddhistDateField(props: BuddhistDateFieldProps): React.JSX.Elem
     );
   }
 
-  // ── Modal variant (ProfileSetupScreen, BirthEventScreen) ───────────────────
+  // ── Modal variant (ProfileSetupScreen re-exports the guard only; the live
+  // renderer is BirthEventScreen) — Task #118: native picker, no keyboard. ──
   const {
-    guardMode,
     value,
     onChange,
     a11yLabel,
     placeholder,
     displayValue,
     modalTitle,
-    modalHint,
-    modalPlaceholder,
     modalCancelLabel,
     modalConfirmLabel,
-    formatErrorMessage,
-    beAutoConvertedNotice,
-    beRejectedMessage,
-    onFormatErrorAlert,
-    formatErrorAlertTitle,
+    minimumDate,
+    maximumDate,
     onPreCommit,
     testID,
     modalInputTestID,
   } = props;
 
-  const [showModal, setShowModal] = useState(false);
-  const [inputText, setInputText] = useState(value);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
+  // guardMode/formatErrorMessage/beAutoConvertedNotice/beRejectedMessage/
+  // onFormatErrorAlert/formatErrorAlertTitle/modalHint/modalPlaceholder are
+  // retained on the props type for API stability (see file header) but are
+  // intentionally NOT destructured/used here — unreachable via the
+  // native-picker path below (a picker can only ever produce a well-formed
+  // real calendar Date, so the BE-year-trap guard, which only ever guarded
+  // free-typed text, has nothing to catch here).
+
+  const [showPicker, setShowPicker] = useState(false);
+  const [tempPickerDate, setTempPickerDate] = useState<Date>(() =>
+    parseCivilDate(value || localCivilToday()),
+  );
+
+  const minDateObj = minimumDate ? parseCivilDate(minimumDate) : undefined;
+  const maxDateObj = maximumDate ? parseCivilDate(maximumDate) : undefined;
 
   function commit(candidate: string): void {
-    onChange(candidate);
-    setInputText(candidate);
-    setShowModal(false);
-    setErrorMsg(null);
-  }
-
-  function handleConfirm(): void {
-    const trimmed = inputText.trim();
-    if (!DATE_ONLY_RE.test(trimmed)) {
-      if (onFormatErrorAlert) {
-        onFormatErrorAlert(formatErrorAlertTitle ?? '', formatErrorMessage);
-      } else {
-        setErrorMsg(formatErrorMessage);
-      }
-      return;
-    }
-
-    let candidate = trimmed;
-
-    if (guardMode === 'auto-convert') {
-      const { corrected, wasBe } = convertBuddhistEraYearIfNeeded(trimmed);
-      candidate = corrected;
-      setNoticeMsg(wasBe ? (beAutoConvertedNotice ?? null) : null);
-    } else if (guardMode === 'reject') {
-      if (isBuddhistEraYear(trimmed)) {
-        setErrorMsg(beRejectedMessage ?? formatErrorMessage);
-        return;
-      }
-    }
-
     if (onPreCommit) {
-      // 'commit'  — no further concern, commit immediately (value + modal close).
-      // 'defer'   — the host is showing its OWN UI (e.g. a Continue-anyway
-      //             Alert) that will call onChange itself later; this field
-      //             closes its modal now (the Alert sits on top) but does
-      //             NOT call onChange (host owns that).
-      // 'block'   — host already surfaced its own inline validation UI;
-      //             keep the modal open, do not commit.
+      // 'commit' — no further concern, commit immediately (value + picker close).
+      // 'defer'  — the host is showing its OWN UI (e.g. a Continue-anyway
+      //            Alert) that will call onChange itself later; this field
+      //            closes its picker now (the Alert sits on top) but does
+      //            NOT call onChange (host owns that).
+      // 'block'  — host already surfaced its own inline validation UI; keep
+      //            the picker closed without committing (a native picker has
+      //            no "stay open" affordance, so this simply skips onChange).
       const outcome = onPreCommit(candidate);
       if (outcome === 'block') return;
-      if (outcome === 'defer') {
-        setShowModal(false);
-        setErrorMsg(null);
-        return;
-      }
+      if (outcome === 'defer') return;
     }
+    onChange(candidate);
+  }
 
-    commit(candidate);
+  function openPicker(): void {
+    setTempPickerDate(parseCivilDate(value || localCivilToday()));
+    setShowPicker(true);
+  }
+
+  function handleChangeAndroid(_event: DateTimePickerEvent, selectedDate?: Date): void {
+    setShowPicker(false);
+    if (selectedDate) commit(toCivilDate(selectedDate));
+  }
+
+  function handleChangeIOS(_event: DateTimePickerEvent, selectedDate?: Date): void {
+    if (selectedDate) setTempPickerDate(selectedDate);
+  }
+
+  function confirmIOS(): void {
+    setShowPicker(false);
+    commit(toCivilDate(tempPickerDate));
   }
 
   return (
@@ -238,12 +250,7 @@ export function BuddhistDateField(props: BuddhistDateFieldProps): React.JSX.Elem
       <TouchableOpacity
         testID={testID}
         style={styles.dateField}
-        onPress={() => {
-          setInputText(value);
-          setErrorMsg(null);
-          setNoticeMsg(null);
-          setShowModal(true);
-        }}
+        onPress={openPicker}
         accessibilityRole="button"
         accessibilityLabel={
           value ? `${a11yLabel}, ${displayValue ?? value}` : `${a11yLabel}, ${placeholder}`
@@ -257,70 +264,61 @@ export function BuddhistDateField(props: BuddhistDateFieldProps): React.JSX.Elem
         </Text>
       </TouchableOpacity>
 
-      <Modal
-        visible={showModal}
-        animationType="slide"
-        transparent
-        onRequestClose={() => {
-          setErrorMsg(null);
-          setNoticeMsg(null);
-          setShowModal(false);
-        }}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>{modalTitle}</Text>
-            <Text style={styles.modalHint}>{modalHint}</Text>
-            <TextInput
-              testID={modalInputTestID}
-              style={styles.modalInput}
-              value={inputText}
-              onChangeText={(v) => {
-                setInputText(v);
-                setErrorMsg(null);
-              }}
-              placeholder={modalPlaceholder}
-              placeholderTextColor={theme.input.placeholder}
-              keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'default'}
-              maxLength={10}
-              autoFocus
-              accessibilityLabel={a11yLabel}
-            />
-            {errorMsg != null && (
-              <Text style={styles.modalErrorText} accessibilityRole="alert">
-                {errorMsg}
-              </Text>
-            )}
-            {noticeMsg != null && (
-              <Text style={styles.modalNoticeText} accessibilityRole="text">
-                {noticeMsg}
-              </Text>
-            )}
-            <View style={styles.modalBtnRow}>
-              <TouchableOpacity
-                style={styles.modalBtnSecondary}
-                onPress={() => {
-                  setErrorMsg(null);
-                  setNoticeMsg(null);
-                  setShowModal(false);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={modalCancelLabel}
-              >
-                <Text style={styles.modalBtnSecondaryText}>{modalCancelLabel}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.modalBtnPrimary}
-                onPress={handleConfirm}
-                accessibilityRole="button"
-                accessibilityLabel={modalConfirmLabel}
-              >
-                <Text style={styles.modalBtnPrimaryText}>{modalConfirmLabel}</Text>
-              </TouchableOpacity>
+      {Platform.OS === 'android' && showPicker && (
+        <DateTimePicker
+          testID={modalInputTestID}
+          mode="date"
+          display="default"
+          value={parseCivilDate(value || localCivilToday())}
+          minimumDate={minDateObj}
+          maximumDate={maxDateObj}
+          onChange={handleChangeAndroid}
+        />
+      )}
+
+      {Platform.OS === 'ios' && (
+        <Modal
+          visible={showPicker}
+          transparent
+          animationType="slide"
+          onRequestClose={() => setShowPicker(false)}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalCard}>
+              <View style={styles.modalBtnRow}>
+                <TouchableOpacity
+                  style={styles.modalBtnSecondary}
+                  onPress={() => setShowPicker(false)}
+                  accessibilityRole="button"
+                  accessibilityLabel={modalCancelLabel}
+                >
+                  <Text style={styles.modalBtnSecondaryText}>{modalCancelLabel}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  testID={`${modalInputTestID ?? ''}-done`}
+                  style={styles.modalBtnPrimary}
+                  onPress={confirmIOS}
+                  accessibilityRole="button"
+                  accessibilityLabel={modalConfirmLabel}
+                >
+                  <Text style={styles.modalBtnPrimaryText}>{modalConfirmLabel}</Text>
+                </TouchableOpacity>
+              </View>
+              <Text style={styles.modalTitle}>{modalTitle}</Text>
+              <DateTimePicker
+                testID={modalInputTestID}
+                mode="date"
+                display="spinner"
+                value={tempPickerDate}
+                minimumDate={minDateObj}
+                maximumDate={maxDateObj}
+                onChange={handleChangeIOS}
+                style={styles.iosPicker}
+              />
             </View>
           </View>
-        </View>
-      </Modal>
+        </Modal>
+      )}
     </>
   );
 }
@@ -461,6 +459,10 @@ function makeStyles(t: ThemeTokens) {
     lineHeight: t.type.label.lineHeight,
     color: t.button.primary.text,
     letterSpacing: 0,
+  },
+  // iOS spinner picker — Task #118 (matches ProfileSetupScreen/AppointmentFormScreen).
+  iosPicker: {
+    alignSelf: 'center',
   },
 });
 }

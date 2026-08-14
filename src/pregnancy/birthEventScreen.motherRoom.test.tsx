@@ -10,6 +10,11 @@ jest.mock('react-native', () => ({
   Alert: { alert: jest.fn() }, ActivityIndicator: 'ActivityIndicator',
   Modal: 'Modal', SafeAreaView: 'SafeAreaView', Platform: { OS: 'ios' },
 }));
+// Task #118: BirthEventScreen now imports the native date-timepicker
+// directly (hospital admission/discharge pickers) — mock it the same way
+// every other shallow-render suite that touches a date-picker screen does
+// (see profileSetupScreen.motherRoom.test.tsx / captureScreen.motherRoom.test.tsx).
+jest.mock('@react-native-community/datetimepicker', () => 'DateTimePicker');
 jest.mock('react', () => {
   const r = jest.requireActual('react') as typeof import('react');
   return { ...r, useState: jest.fn((i: unknown) => [i, jest.fn()]) };

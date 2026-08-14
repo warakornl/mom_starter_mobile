@@ -267,6 +267,13 @@ const th = {
   'settings.languageValueTh': 'ไทย',
   /** Displayed on the right of the language row when locale=en */
   'settings.languageValueEn': 'English',
+  // ── Theme toggle (Task #67 — light/dark/follow-system) ────────────────────────
+  'settings.theme.rowLabel': 'ธีม',
+  'settings.theme.light': 'สว่าง',
+  'settings.theme.dark': 'มืด',
+  'settings.theme.system': 'ตามระบบ',
+  'settings.theme.systemA11yLabel': 'ตามระบบ — ใช้การตั้งค่าของเครื่อง',
+  'settings.theme.radiogroupA11yLabel': 'ธีม / Theme',
   // ── Edit pregnancy (settings section) ────────────────────────────────────────
   'settings.pregnancy': 'การตั้งครรภ์',
   'settings.editPregnancy': 'แก้ไขข้อมูลการตั้งครรภ์',
@@ -1199,6 +1206,17 @@ const th = {
   'pdf.screen.retryBtn': 'ลองอีกครั้ง',
   'pdf.screen.sensitiveFileReminder': 'ไฟล์นี้มีข้อมูลละเอียดอ่อน',
 
+  // ── Step-up (biometric / app-unlock) — pdf-doctor-stepup-behavior.md §4a ──
+  // AC-9/AC-20/E-1..E-5: LOCKLESS_FLOOR type-to-confirm + cancel notices.
+  'pdf.stepup.floorTitle': 'ยืนยันตัวตนก่อนสร้างรายงาน',
+  'pdf.stepup.floorBody': 'เครื่องนี้ยังไม่ได้ตั้งลายนิ้วมือ/ใบหน้า หรือรหัสปลดล็อก — พิมพ์คำว่า "ยืนยัน" เพื่อยืนยันว่าเป็นคุณ',
+  'pdf.stepup.floorInputLabel': 'พิมพ์คำว่า ยืนยัน',
+  'pdf.stepup.floorConfirmBtn': 'สร้างรายงาน',
+  'pdf.stepup.floorCancelBtn': 'ยกเลิก',
+  'pdf.stepup.cancelledAnnouncement': 'ยกเลิกแล้ว ยังไม่ได้สร้างรายงาน',
+  'pdf.stepup.throwRetryNotice': 'ยืนยันตัวตนไม่สำเร็จชั่วคราว ลองอีกครั้งได้',
+  'pdf.stepup.promptMessage': 'ยืนยันตัวตนเพื่อสร้างรายงานสำหรับแพทย์',
+
   // ── Expenses (ค่าใช้จ่าย) ────────────────────────────────────────────────────
   // Spec: expenses-ui.md §1–§9. Amount stored as satang (฿1=100 satang),
   // displayed as ฿ with 2 decimals. note is encrypted (EX-2), never parsed.
@@ -1869,6 +1887,13 @@ const en: MsgShape = {
   'settings.language': 'Language',
   'settings.languageValueTh': 'ไทย',
   'settings.languageValueEn': 'English',
+  // ── Theme toggle (Task #67 — light/dark/follow-system) ────────────────────────
+  'settings.theme.rowLabel': 'Theme',
+  'settings.theme.light': 'Light',
+  'settings.theme.dark': 'Dark',
+  'settings.theme.system': 'System',
+  'settings.theme.systemA11yLabel': 'Follow system — uses your device setting',
+  'settings.theme.radiogroupA11yLabel': 'Theme',
   // ── Edit pregnancy (settings section) ────────────────────────────────────────
   'settings.pregnancy': 'Pregnancy',
   'settings.editPregnancy': 'Edit pregnancy profile',
@@ -2667,6 +2692,21 @@ const en: MsgShape = {
   'pdf.screen.retryBtn': 'Try again',
   'pdf.screen.sensitiveFileReminder': 'This file contains sensitive results',
 
+  // ── Step-up (biometric / app-unlock) — EN copy FINALIZED (Task #89) ──
+  // Plain, neutral security-UI strings (not loss-sensitive). The floor body
+  // MUST tell the user to type "CONFIRM" — matches the en-locale confirm
+  // word in pdfStepUpConfirmWord.ts (PDF_STEPUP_CONFIRM_WORDS.en), or the
+  // EN type-to-confirm floor is not typable.
+  'pdf.stepup.floorTitle': "Confirm it's you before we build this report",
+  'pdf.stepup.floorBody':
+    "This device doesn't have a fingerprint, face unlock, or passcode set up yet — type CONFIRM to confirm it's you.",
+  'pdf.stepup.floorInputLabel': 'Type CONFIRM',
+  'pdf.stepup.floorConfirmBtn': 'Build report',
+  'pdf.stepup.floorCancelBtn': 'Cancel',
+  'pdf.stepup.cancelledAnnouncement': 'Cancelled — the report was not created',
+  'pdf.stepup.throwRetryNotice': "We couldn't confirm it's you right now — you can try again",
+  'pdf.stepup.promptMessage': "Confirm it's you to build the report for your doctor",
+
   // ── Expenses ──────────────────────────────────────────────────────────────────
   'expenses.navTitle': 'Expenses',
   'expenses.shortcutBtn': 'Expenses ›',
@@ -3075,30 +3115,32 @@ const en: MsgShape = {
   'birth.errorDischargeBeforeAdmission': 'Discharge date must not be before admission date',
   'birth.errorHospitalDateFuture': "This date hasn't happened yet",
 
-  // ─── stopTracking.* — EN PLACEHOLDER (§6.1a) ─────────────────────────────────
-  // NOT auto-translated, NOT signed off. legal-counsel owns final EN wording
-  // separately from the TH strings above (which ARE approved/final).
-  // AC-STOP-12: do NOT ship these EN strings to production until
-  // legal-counsel signs them off — swap this whole block when that lands.
-  'stopTracking.entry.link': '[EN pending legal-counsel sign-off] Stop pregnancy tracking',
-  'stopTracking.confirm.title': '[EN pending legal-counsel sign-off] Stop tracking this pregnancy?',
+  // ─── stopTracking.* — EN copy FINALIZED (Task #89) ───────────────────────────
+  // Approved via docs/frontend-spec/stop-tracking-en-copy.md, legal-reviewer
+  // sign-off (#87). REQUIRED FIX applied: error.consentRequired quotes the
+  // ACTUAL EN consent-toggle label "Health logging on this device"
+  // (see consent.general_health.title above), not "Store health data on
+  // this device" — the two must never drift.
+  'stopTracking.entry.link': 'Stop pregnancy tracking',
+  'stopTracking.confirm.title': 'Stop tracking this pregnancy?',
   'stopTracking.confirm.body':
-    "[EN pending legal-counsel sign-off] We'll stop showing pregnancy content and reminders. Anything you've already recorded stays saved, and you can turn tracking back on anytime in Settings. Take care of yourself.",
-  'stopTracking.confirm.quietConfirm': '[EN pending legal-counsel sign-off] Stop tracking',
-  'stopTracking.confirm.primaryBack': '[EN pending legal-counsel sign-off] Cancel',
-  'stopTracking.confirm.submitting': '[EN pending legal-counsel sign-off] Working on it',
-  'stopTracking.result.quietAck': '[EN pending legal-counsel sign-off] Done. You can turn tracking back on anytime in Settings.',
-  'stopTracking.error.consentRequired': '[EN pending legal-counsel sign-off] This requires the "store health data on device" permission to be on.',
-  'stopTracking.error.conflict': '[EN pending legal-counsel sign-off] Another device made a change — your view has been updated.',
-  'stopTracking.error.generic': "[EN pending legal-counsel sign-off] Couldn't complete this right now — please try again.",
-  'stopTracking.error.goToConsent': '[EN pending legal-counsel sign-off] Go to consent settings',
-  'stopTracking.error.offlineQueued': "[EN pending legal-counsel sign-off] Offline · not saved yet — it will retry automatically once you're back online",
-  'stopTracking.navTitle': '[EN pending legal-counsel sign-off] Resume tracking',
-  'stopTracking.reopen.entry': '[EN pending legal-counsel sign-off] Resume tracking',
-  'stopTracking.reopen.confirm.title': '[EN pending legal-counsel sign-off] Resume tracking this pregnancy?',
+    "We'll stop showing pregnancy content and reminders. Anything you've already recorded stays saved, and you can turn tracking back on anytime in Settings. Take care of yourself.",
+  'stopTracking.confirm.quietConfirm': 'Stop tracking',
+  'stopTracking.confirm.primaryBack': 'Cancel',
+  'stopTracking.confirm.submitting': 'Working on it…',
+  'stopTracking.result.quietAck': 'Done. You can turn tracking back on anytime in Settings.',
+  'stopTracking.error.consentRequired':
+    'To do this, the "Health logging on this device" permission needs to be turned on first.',
+  'stopTracking.error.conflict': 'Another device made a change — your view has been updated.',
+  'stopTracking.error.generic': "We couldn't complete this right now — please try again.",
+  'stopTracking.error.goToConsent': 'Go to consent settings',
+  'stopTracking.error.offlineQueued': "Offline · not saved yet — it will retry automatically once you're back online",
+  'stopTracking.navTitle': 'Resume tracking',
+  'stopTracking.reopen.entry': 'Resume tracking',
+  'stopTracking.reopen.confirm.title': 'Resume tracking this pregnancy?',
   'stopTracking.reopen.confirm.body':
-    '[EN pending legal-counsel sign-off] The app will show pregnancy content and reminders for this pregnancy again.',
-  'stopTracking.reopen.confirm.quietConfirm': '[EN pending legal-counsel sign-off] Resume tracking',
+    'The app will start showing pregnancy content and reminders for this pregnancy again.',
+  'stopTracking.reopen.confirm.quietConfirm': 'Resume tracking',
 };
 
 // ─── Exports ──────────────────────────────────────────────────────────────────

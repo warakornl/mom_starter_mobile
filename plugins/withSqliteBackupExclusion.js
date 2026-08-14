@@ -51,7 +51,12 @@ const SWIFT_SNIPPET = `
       var dbUrl = docs.appendingPathComponent("SQLite").appendingPathComponent("${DB_FILENAME}")
       if FileManager.default.fileExists(atPath: dbUrl.path) {
         var resourceValues = URLResourceValues()
-        resourceValues.isExcludedFromBackupKey = true
+        // NOTE: the URLResourceValues STRUCT property is 'isExcludedFromBackup'
+        // (Bool?) -- NOT 'isExcludedFromBackupKey'. The '...Key' name is the
+        // separate URLResourceKey used with the NSURL setResourceValue(_:forKey:)
+        // API. A wrong name compiles-never (Swift error at xcodebuild), so it is
+        // NOT caught by a string-injection unit test -- only by a real build.
+        resourceValues.isExcludedFromBackup = true
         try? dbUrl.setResourceValues(resourceValues)
       }
     } catch {

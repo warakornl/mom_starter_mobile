@@ -101,7 +101,7 @@ describe('withSqliteBackupExclusion', () => {
     const output = await runPlugin({ contents: SDK54_MULTILINE_APP_DELEGATE });
 
     expect(output).toContain(MARKER);
-    expect(output).toContain('isExcludedFromBackupKey = true');
+    expect(output).toContain('isExcludedFromBackup = true');
     expect(output).toContain('appendingPathComponent("SQLite")');
     expect(output).toContain('appendingPathComponent("momstarter.db")');
 
@@ -119,7 +119,7 @@ describe('withSqliteBackupExclusion', () => {
     const output = await runPlugin({ contents: SDK51_SINGLELINE_APP_DELEGATE });
 
     expect(output).toContain(MARKER);
-    expect(output).toContain('isExcludedFromBackupKey = true');
+    expect(output).toContain('isExcludedFromBackup = true');
     expect(output).toContain('appendingPathComponent("momstarter.db")');
 
     const braceIndex = output.indexOf('-> Bool {') + '-> Bool {'.length;

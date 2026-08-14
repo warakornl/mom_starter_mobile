@@ -375,6 +375,7 @@ export function BottomTabNavigator({
             }
             onSuggestions={() => navigation.navigate('Suggestions')}
             onKickCount={() => navigation.navigate('KickCountHome')}
+            onContraction={() => navigation.navigate('ContractionHistory')}
             onSupplies={() => tabNavigation.navigate('Supplies')}
             onCalendar={() => tabNavigation.navigate('Calendar')}
             onDoctorReport={() => navigation.navigate('DoctorReport')}

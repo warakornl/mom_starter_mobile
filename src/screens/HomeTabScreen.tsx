@@ -108,6 +108,14 @@ export interface HomeTabScreenProps {
   onSuggestions?: () => void;
   /** Navigate to KickCountHomeScreen (pregnant wk≥32 kick-count row tapped). */
   onKickCount?: () => void;
+  /**
+   * Navigate to ContractionHistoryScreen (pregnant wk≥36 contraction row
+   * tapped — TASK #135). Mirrors kick-count's single-tap-target row pattern
+   * (AccentRow supports one onPress): row → history (S3); S1 timer is
+   * reachable from history's own "+" FAB (contraction-logging-ui.md §5.1/§6.1
+   * both list History "+" FAB as an S1 entry point).
+   */
+  onContraction?: () => void;
   /** Switch to the Supplies tab (suggestion CTA). */
   onSupplies?: () => void;
   /** Switch to the Calendar tab (suggestion CTA). */
@@ -798,6 +806,7 @@ export function HomeTabScreen({
   onBirthEvent,
   onSuggestions,
   onKickCount,
+  onContraction,
   onSupplies,
   onCalendar,
   onDoctorReport,
@@ -1149,6 +1158,26 @@ export function HomeTabScreen({
             value={t('home.kickCountToday')}
             onPress={onKickCount}
             accessibilityLabel={t('kick.countCard')}
+          />
+        )}
+
+        {/*
+          Contraction (ท้องแข็ง) row — TASK #135, contraction-logging-ui.md
+          §5.1: health-tracking family (jade-800 accent bar, NOT the
+          roselle-500 pregnancy-identity bar kick-count uses — this is a
+          health-observation module, not an identity/milestone one). Row tap
+          → history (S3); S1 timer reachable from history's own "+" FAB
+          (mirrors kick-count's existing single-tap-target row precedent).
+          M5/INV-C2 no-valence: value is a plain descriptive label — never
+          changes color/weight/icon by value.
+        */}
+        {!isLoss && sections.showContractionCard && (
+          <AccentRow
+            type="health"
+            title={t('home.contractionCard')}
+            value={t('home.kickCountToday')}
+            onPress={onContraction}
+            accessibilityLabel={t('home.contractionCard')}
           />
         )}
 

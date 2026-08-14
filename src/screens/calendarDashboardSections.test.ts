@@ -233,3 +233,58 @@ describe('resolveCalendarDashboardSections — consent/suggestion mutual exclusi
     }
   });
 });
+
+// ─── Contraction card gate (TASK #135 — pregnant wk>=36 ONLY, mirrors kick-count) ─
+
+describe('resolveCalendarDashboardSections — contraction card gate (CONTRACTION_MIN_WEEK=36)', () => {
+  it('does NOT show contraction card when pregnant wk < 36', () => {
+    const s = resolveCalendarDashboardSections({
+      lifecycle: 'pregnant',
+      gestationalWeek: 35,
+      generalHealthGranted: false,
+      hasOfferableSuggestion: false,
+    });
+    expect(s.showContractionCard).toBe(false);
+  });
+
+  it('shows contraction card when pregnant wk === 36 (boundary)', () => {
+    const s = resolveCalendarDashboardSections({
+      lifecycle: 'pregnant',
+      gestationalWeek: 36,
+      generalHealthGranted: false,
+      hasOfferableSuggestion: false,
+    });
+    expect(s.showContractionCard).toBe(true);
+  });
+
+  it('shows contraction card when pregnant wk > 36 (no consent gate on the row)', () => {
+    const s = resolveCalendarDashboardSections({
+      lifecycle: 'pregnant',
+      gestationalWeek: 39,
+      generalHealthGranted: false,
+      hasOfferableSuggestion: false,
+    });
+    expect(s.showContractionCard).toBe(true);
+  });
+
+  it('does NOT show contraction card when postpartum (entry row is handled separately, read-only)', () => {
+    const s = resolveCalendarDashboardSections({
+      lifecycle: 'postpartum',
+      gestationalWeek: 0,
+      generalHealthGranted: true,
+      hasOfferableSuggestion: false,
+    });
+    expect(s.showContractionCard).toBe(false);
+  });
+
+  it('kick-count card (wk28) and contraction card (wk36) gate independently at wk30-35', () => {
+    const s = resolveCalendarDashboardSections({
+      lifecycle: 'pregnant',
+      gestationalWeek: 30,
+      generalHealthGranted: false,
+      hasOfferableSuggestion: false,
+    });
+    expect(s.showKickCountCard).toBe(true);
+    expect(s.showContractionCard).toBe(false);
+  });
+});

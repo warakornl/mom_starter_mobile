@@ -76,6 +76,11 @@ import { KickCountCountingScreen } from '../kickCount/KickCountCountingScreen';
 import { KickCountSummaryScreen } from '../kickCount/KickCountSummaryScreen';
 import { KickCountHistoryScreen } from '../kickCount/KickCountHistoryScreen';
 import { KickCountDetailScreen } from '../kickCount/KickCountDetailScreen';
+import { ContractionTimerScreen } from '../contractions/ContractionTimerScreen';
+import { ContractionManualEntryScreen } from '../contractions/ContractionManualEntryScreen';
+import { ContractionHistoryScreen } from '../contractions/ContractionHistoryScreen';
+import { ContractionDetailScreen } from '../contractions/ContractionDetailScreen';
+import { ContractionConfirmationScreen } from '../contractions/ContractionConfirmationScreen';
 import { calendarSyncStore } from '../sync/calendarSyncStore';
 import { reanchor as notificationsReanchor } from '../notifications';
 import { resetTokenStore, clearResetToken } from '../deepLink/resetDeepLink';
@@ -1532,6 +1537,65 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
         name="KickCountDetail"
         component={KickCountDetailScreen}
         options={{ title: t('kick.detailNavTitle'), headerBackTitle: t('general.back') }}
+      />
+
+      {/* ── Contraction (ท้องแข็ง) logging — TASK #135 (#123 Phase 3b) ──────────
+       *
+       * Props derived from PregnancyProfileContext (kickProps — reused; same
+       * snapshot shape needed: edd, todayCivil, gestationalWeek, lifecycle,
+       * generalHealthConsented). Security: no health data in route params
+       * (SD-9) — only UUIDs (eventId) travel via params.
+       */}
+
+      {/* S1 / SC-C1: Timer screen. */}
+      <Stack.Screen
+        name="ContractionTimer"
+        options={{ title: t('contraction.navTitle'), headerShown: false }}
+      >
+        {() => (
+          <ContractionTimerScreen
+            edd={kickProps.edd}
+            todayCivil={kickProps.todayCivil}
+            generalHealthConsented={kickProps.generalHealthConsented}
+          />
+        )}
+      </Stack.Screen>
+
+      {/* S2 / SC-C-Manual: Manual back-entry. */}
+      <Stack.Screen
+        name="ContractionManualEntry"
+        options={{ title: t('contraction.manualNavTitle'), headerShown: false }}
+      >
+        {() => (
+          <ContractionManualEntryScreen generalHealthConsented={kickProps.generalHealthConsented} />
+        )}
+      </Stack.Screen>
+
+      {/* S3 / SC-C4: History list. */}
+      <Stack.Screen
+        name="ContractionHistory"
+        options={{ title: t('contraction.historyNavTitle'), headerBackTitle: t('general.back') }}
+      >
+        {() => (
+          <ContractionHistoryScreen
+            gestationalWeek={kickProps.gestationalWeek}
+            lifecycle={kickProps.lifecycle}
+          />
+        )}
+      </Stack.Screen>
+
+      {/* S3a / SC-C5: Event detail (read-only, immutable). */}
+      <Stack.Screen
+        name="ContractionDetail"
+        component={ContractionDetailScreen}
+        options={{ title: t('contraction.detailNavTitle'), headerBackTitle: t('general.back') }}
+      />
+
+      {/* S4 / SC-C3: Post-save confirmation. */}
+      <Stack.Screen
+        name="ContractionConfirmation"
+        component={ContractionConfirmationScreen}
+        options={{ title: t('contraction.navTitle'), headerBackTitle: t('general.back') }}
       />
     </Stack.Navigator>
   );

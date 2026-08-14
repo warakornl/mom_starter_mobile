@@ -30,6 +30,7 @@
 
 import type { Lifecycle } from '../pregnancy/types';
 import { shouldShowModule } from '../kickCount/kickCountLogic';
+import { shouldShowModule as shouldShowContractionModule } from '../contractions/contractionLogic';
 
 // ─── Input / output types ─────────────────────────────────────────────────────
 
@@ -48,6 +49,13 @@ export interface DashboardSections {
    * Pregnant + gestationalWeek >= 28 (KICK_COUNT_MIN_WEEK) ONLY. No consent gate.
    */
   showKickCountCard: boolean;
+  /**
+   * Contraction (ท้องแข็ง) card — TASK #135. Pregnant + gestationalWeek >= 36
+   * (CONTRACTION_MIN_WEEK) ONLY. No consent gate on the row itself (mirrors
+   * kick-count card — the gate applies at start/log time, not at row
+   * visibility). Mirrors shouldShowModule 1:1 (contractionLogic.ts).
+   */
+  showContractionCard: boolean;
   /** Postpartum banner (sage tones, baby age + birthdate). Postpartum only. */
   showPostpartumBanner: boolean;
   /**
@@ -97,6 +105,11 @@ export function resolveCalendarDashboardSections(
   // exact same gate logic, threshold lowered 32→28 by task #122).
   const showKickCountCard = isPregnant && shouldShowModule(gestationalWeek, 'pregnant');
 
+  // Contraction gate (behavior spec §5.1 / product OQ-C2): pregnant + wk>=36.
+  // Reuses shouldShowModule from contractionLogic.ts (single source of truth).
+  const showContractionCard =
+    isPregnant && shouldShowContractionModule(gestationalWeek, 'pregnant');
+
   // Consent/suggestion mutual exclusion (compliance-critical — PDPA §§ 19-20):
   //   consent nudge: shown when !generalHealthGranted
   //   suggestion banner: shown only when generalHealthGranted && offerable
@@ -111,6 +124,8 @@ export function resolveCalendarDashboardSections(
 
     // Kick-count card (pregnant wk>=28, no consent gate)
     showKickCountCard,
+    // Contraction card (pregnant wk>=36, no consent gate on the row)
+    showContractionCard,
 
     // Postpartum-only sections
     showPostpartumBanner: isPostpartum,

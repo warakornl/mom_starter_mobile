@@ -280,6 +280,45 @@ export type RootStackParamList = {
    */
   KickCountDetail: { sessionId: string };
 
+  // ── Contraction (ท้องแข็ง) logging — TASK #135 (#123 Phase 3b) ─────────────────
+  // Screen IDs S1..S4 per contraction-logging-ui.md; SC-C# per the behavior spec.
+  /**
+   * ContractionTimer — S1: real-time timer screen (start/stop).
+   * Entry: Home contraction row (via History "+") · Calendar day-detail "+ เพิ่ม"
+   *        · History screen "+" FAB.
+   * Reachable to: Save → ContractionConfirmation (S4) · Cancel → back ·
+   *   "กรอกย้อนหลังแทน" link → ContractionManualEntry (S2).
+   */
+  ContractionTimer: undefined;
+  /**
+   * ContractionManualEntry — S2: manual back-entry (date+time + mm:ss duration).
+   * Entry: ContractionTimer's "กรอกย้อนหลังแทน" link · History "+" FAB → mode
+   *        picker · Home row long-press (optional shortcut).
+   * SD-9: no health values in route params — the screen holds its own local
+   *   form state; nothing is passed in via params.
+   */
+  ContractionManualEntry: undefined;
+  /**
+   * ContractionHistory — S3: reverse-chronological event list + count-per-hour.
+   * Entry: Home contraction row (primary tap) · Calendar day-detail row ·
+   *        ContractionConfirmation "ดูประวัติ".
+   * Reachable to: ContractionTimer (S1, "+" FAB) · ContractionManualEntry (S2,
+   *   FAB → manual) · row tap → ContractionDetail (S3a).
+   */
+  ContractionHistory: undefined;
+  /**
+   * ContractionDetail — S3a: read-only event detail (immutable — no edit).
+   * eventId = id of the local completed ContractionEventRecord.
+   * SD-9: only the UUID travels via route params (no health VALUES).
+   */
+  ContractionDetail: { eventId: string };
+  /**
+   * ContractionConfirmation — S4: post-save confirmation sheet.
+   * eventId identifies the just-finalized local row (mirrors KickCountSummary's
+   * sessionId pattern — SD-9: UUID only, no health values in params).
+   */
+  ContractionConfirmation: { eventId: string };
+
   /**
    * Suggestions — full stage-scoped suggestion list (suggestion-flow-ui.md).
    * Entry: SuggestionBanner "View all" in Calendar tab dashboard.

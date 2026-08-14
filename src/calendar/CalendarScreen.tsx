@@ -62,6 +62,8 @@ import { useT } from '../i18n/LanguageContext';
 import { formatCivilDate, formatYearMonth, interpolate, WEEKDAYS } from '../i18n/messages';
 import { kickCountSyncStore } from '../kickCount/kickCountSyncStore';
 import { getKickCountSessionsForDate } from './kickCountAgenda';
+import { contractionSyncStore } from '../contractions/contractionSyncStore';
+import { getContractionEventsForDate } from './contractionAgenda';
 import { feedingSessionStore } from '../autoStockDecrement/feedingSessionStore';
 import { getFeedingSessionsForDate } from './feedingAgenda';
 import { calendarSyncStore } from '../sync/calendarSyncStore';
@@ -681,6 +683,22 @@ export function CalendarScreen({
     [selectedDate, refreshKey, lifecycle],
   );
 
+  // Contraction events for the selected day (TASK #135, mirrors kickCountItems
+  // 1:1). B2 loss-state gate: suppressed when lifecycle='ended' (mirrors
+  // shouldShowModule's isLossState branch — the whole module is silenced).
+  // Security (CC-6): NEVER log duration/interval/note.
+  const contractionItems = useMemo(
+    () => lifecycle === 'ended'
+      ? []
+      : getContractionEventsForDate(
+          contractionSyncStore.getActiveEvents(),
+          selectedDate,
+          bucketCivilDay,
+        ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [selectedDate, refreshKey, lifecycle],
+  );
+
   // Feeding sessions for the selected day.
   // Bug fix (owner report "บันทึกการให้นมไม่ขึ้นในปฏิทิน"): feedingSessionStore
   // was written to by FeedingLogScreen but never read anywhere else — the
@@ -1217,6 +1235,31 @@ export function CalendarScreen({
           </View>
         ))}
 
+        {/* ── Contraction rows (TASK #135, contraction-logging-ui.md §5.2) ──
+            Shown only when the selected day has ≥1 completed event.
+            Display is read-only (no navigation — SD-9: no health in route
+            params; mirrors kick-count rows' own read-only precedent).
+            INV-C2 no-valence: identical row regardless of count/duration.
+            Security (CC-6): never renders duration/interval/note. */}
+        {contractionItems.map((ce) => (
+          <View
+            key={ce.id}
+            testID="calendar-contraction-item"
+            style={styles.agendaItem}
+            accessibilityLabel={interpolate(t('calendar.contraction.label'), { count: contractionItems.length })}
+          >
+            <View style={[styles.agendaDot, styles.dotContraction]} />
+            <View style={styles.agendaContent}>
+              <Text style={styles.agendaTitle}>
+                {interpolate(t('calendar.contraction.label'), { count: contractionItems.length })}
+              </Text>
+              {ce.timeLabel.length > 0 && (
+                <Text style={styles.agendaTime}>{ce.timeLabel}</Text>
+              )}
+            </View>
+          </View>
+        ))}
+
         {/* ── Feeding-session rows ───────────────────────────────────────
             Bug fix (owner report "บันทึกการให้นมไม่ขึ้นในปฏิทิน"): feeding
             sessions logged in FeedingLogScreen now appear here, on the day
@@ -1432,6 +1475,12 @@ function makeStyles(t: ThemeTokens) {
    * staying in-palette (roselle/amber/jade only, no new hex).
    */
   dotJade: { backgroundColor: t.color.accent.botanical },
+  /**
+   * Contraction dot (TASK #135) — health-tracking family, mirrors the
+   * jade-800 AccentRow health accent bar used on the Home tab row for this
+   * same module (list.bar.health), staying in-palette.
+   */
+  dotContraction: { backgroundColor: t.color.list.bar.health },
 
   todayBtn: {
     alignSelf: 'center',

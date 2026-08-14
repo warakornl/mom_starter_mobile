@@ -682,6 +682,12 @@ const th = {
   'calendar.kickCount.label': 'นับลูกดิ้น: {count} ครั้ง',
 
   /**
+   * Contraction agenda row label (TASK #135). template: {count} = number of
+   * events that day. M5/INV-C2: this count never changes row color/weight/icon.
+   */
+  'calendar.contraction.label': 'ท้องแข็ง {count} ครั้ง',
+
+  /**
    * Feeding-session agenda row labels (bug fix — feeding log now appears on
    * the calendar). FW-1: neutral copy only, no brand/product names — reuses
    * the same terms as feedingLog.breastfeed/pump + autoDecrement's formula
@@ -941,6 +947,92 @@ const th = {
    * template: {n} = number of days, {max} = highest daily total.
    */
   'kick.chartA11y': 'กราฟจำนวนลูกดิ้นรายวัน {n} วัน สูงสุด {max} ครั้ง',
+
+  // ── Contraction / ท้องแข็ง logging (TASK #135 / #123 Phase 3b) ─────────────────
+  // NO-VALENCE (INV-C2/M5): every string here is identical regardless of
+  // duration/interval/count value — never "long"/"short"/"frequent". Mirror
+  // of kick.* keys (1:1 UI template), adapted for contraction's own copy.
+  'contraction.navTitle': 'บันทึกท้องแข็ง',
+  'contraction.historyNavTitle': 'ประวัติท้องแข็ง',
+  'contraction.detailNavTitle': 'รายละเอียด',
+  'contraction.manualNavTitle': 'กรอกย้อนหลัง',
+  // S1 Timer
+  'contraction.startBtnReady': 'เริ่ม',
+  'contraction.startBtnRunning': 'หยุด',
+  /** SR label, Ready state */
+  'contraction.startA11yReady': 'เริ่มจับเวลาท้องแข็ง',
+  /** SR label, Running state — template: {sec} = elapsed seconds, spoken verbatim never "long"/"short" */
+  'contraction.startA11yRunning': 'หยุดจับเวลา ตอนนี้ผ่านไป {sec} วินาที',
+  'contraction.manualEntryLink': 'กรอกย้อนหลังแทน ›',
+  /** template: {n} = minutes since previous event — absent entirely for the first event (M1) */
+  'contraction.intervalLine': 'ห่างจากครั้งก่อน: {n} นาที',
+  'contraction.infoSheetBody': 'จับเวลา + บันทึก ไม่วินิจฉัย',
+  // S2 Manual back-entry
+  'contraction.manualStartedAtLabel': 'เริ่มเมื่อไหร่',
+  'contraction.manualStartedAtPlaceholder': 'เลือกวันและเวลา',
+  'contraction.manualDurationLabel': 'นานเท่าไหร่ (นาที:วินาที)',
+  'contraction.manualSaveBtn': 'บันทึก',
+  'contraction.manualCancelBtn': 'ยกเลิก',
+  'contraction.manualOutOfGate': 'ช่วงเวลานี้อยู่นอกช่วงที่บันทึกท้องแข็งได้',
+  'contraction.manualFutureTime': 'เวลานี้ยังไม่มาถึง — ต้องการใช้เวลานี้หรือไม่?',
+  'contraction.manualUseAnyway': 'ใช้ค่านี้',
+  /** SR label, empty — template: none */
+  'contraction.manualDateTimeA11yEmpty': 'เลือกวันและเวลาเริ่ม ยังไม่ได้เลือก',
+  /** SR label, minutes stepper cell (accessibilityRole="adjustable") — no template */
+  'contraction.manualDurationMinutesA11yLabel': 'นาที แตะปุ่มบวกหรือลบเพื่อปรับ',
+  /** SR value, minutes stepper cell — template: {min} = minutes */
+  'contraction.manualDurationMinutesA11yValue': '{min} นาที',
+  /** SR label, seconds stepper cell (accessibilityRole="adjustable") — no template */
+  'contraction.manualDurationSecondsA11yLabel': 'วินาที แตะปุ่มบวกหรือลบเพื่อปรับ',
+  /** SR value, seconds stepper cell — template: {sec} = seconds */
+  'contraction.manualDurationSecondsA11yValue': '{sec} วินาที',
+  // S3 History
+  /** template: {n} = count in the last hour — M5: this digit is the ONLY thing that changes */
+  'contraction.countPerHour': 'ครั้งใน 1 ชม.ที่ผ่านมา: {n}',
+  /** SR label — template: {n} = count */
+  'contraction.countPerHourA11y': 'ครั้งใน 1 ชั่วโมงที่ผ่านมา {n} ครั้ง',
+  'contraction.historyEmpty': 'ยังไม่มีบันทึกท้องแข็ง',
+  'contraction.historyEmptyBody': 'เมื่อรู้สึกท้องแข็ง แตะ "เริ่ม" เพื่อจับเวลา',
+  /** template: {time} = HH:mm, {sec} = duration seconds */
+  'contraction.rowDuration': 'นาน {sec} วินาที',
+  /** template: {n} = minutes since previous — omitted entirely for first-of-day row (M1) */
+  'contraction.rowInterval': 'ห่างครั้งก่อน {n} นาที',
+  /** SR label with interval — template: {time}, {sec}, {n} */
+  'contraction.historyRowA11yWithInterval': '{time} น. นาน {sec} วินาที ห่างจากครั้งก่อน {n} นาที แตะเพื่อดูรายละเอียด',
+  /** SR label first-of-day (no interval clause) — template: {time}, {sec} */
+  'contraction.historyRowA11yFirst': '{time} น. นาน {sec} วินาที แตะเพื่อดูรายละเอียด',
+  'contraction.storeError': 'ดูประวัติไม่สำเร็จ ลองอีกครั้ง',
+  'contraction.offlinePill': 'ออฟไลน์ · บันทึกไว้ในเครื่อง',
+  'contraction.postpartumBanner': 'บันทึกระหว่างตั้งครรภ์ · ดูได้แบบอ่านอย่างเดียว',
+  // S3a Detail
+  'contraction.detailStartedAtLabel': 'เริ่มเมื่อ',
+  'contraction.detailDurationLabel': 'ระยะเวลา',
+  'contraction.detailIntervalLabel': 'ห่างจากครั้งก่อน',
+  'contraction.detailWeekLabel': 'อายุครรภ์',
+  /** template: {n} = week */
+  'contraction.detailWeekValue': 'สัปดาห์ {n}',
+  'contraction.detailNoteLabel': 'บันทึกของฉัน',
+  'contraction.deleteEntry': 'ลบบันทึกนี้',
+  'contraction.deleteConfirmTitle': 'ลบบันทึกนี้ใช่ไหม?',
+  'contraction.deleteConfirmBody': 'การลบไม่สามารถย้อนกลับได้',
+  'contraction.deleteConfirmCancel': 'ยกเลิก',
+  'contraction.deleteConfirmOk': 'ลบ',
+  'contraction.detailNotFound': 'ไม่พบข้อมูลบันทึกนี้',
+  'contraction.detailNotFoundBody': 'รายการนี้อาจถูกลบไปแล้ว หรือลิงก์ไม่ถูกต้อง',
+  // S4 Confirmation
+  'contraction.confirmationHeadline': 'บันทึกแล้ว',
+  'contraction.confirmationViewHistory': 'ดูประวัติ',
+  'contraction.confirmationDone': 'เสร็จ',
+  // Loss-state replacement
+  'contraction.lossReplacement': 'ฟีเจอร์นี้ไม่พร้อมใช้งานในขณะนี้',
+  'contraction.lossGoBack': 'กลับ',
+  // Disclaimer — ALWAYS-ON, VERBATIM legal §4.3 (do not paraphrase; INV-C6)
+  'contraction.disclaimer': 'แอปนี้ช่วยบันทึกและแสดงข้อมูลท้องแข็งของคุณเท่านั้น ไม่ใช่การวินิจฉัยหรือคำแนะนำทางการแพทย์ และไม่ประเมินว่าคุณเข้าสู่ระยะคลอดหรือไม่ หากมีข้อสงสัยหรือกังวล โปรดปรึกษาแพทย์หรือผู้ให้บริการด้านสุขภาพของคุณ',
+  // Home/Calendar entry row
+  'contraction.homeRowTitle': 'ท้องแข็ง',
+  /** template: {n} = count logged today */
+  'contraction.homeRowSubtitle': 'วันนี้บันทึกแล้ว {n} ครั้ง',
+  'contraction.homeRowEmpty': 'ยังไม่มีบันทึกวันนี้',
 
   // ── Consent (PDPA ม.26 / ม.20) ────────────────────────────────────────────────
   // Keys per first-run-consent.md §6 + consent-copy.md (v1.0 DRAFT — lawyer review pending §Z-2).
@@ -1547,6 +1639,8 @@ const th = {
   'home.feedingLog': 'บันทึกการให้นม ›',
   // Kick-count card (pregnant wk≥32, spec §4.2) — warm & inviting, not clinical
   'kick.countCard': 'ได้เวลานับลูกดิ้นแล้ว ›',
+  // Contraction card (pregnant wk≥36, TASK #135) — NO-VALENCE plain descriptive label
+  'home.contractionCard': 'ท้องแข็ง',
 
   // ── Mother's Room re-skin (mother-room-build-spec.md §4.1) ──────────────────
   // Greeting bar (§4.1 flat header)
@@ -2264,6 +2358,9 @@ const en: MsgShape = {
   /** Kick-count agenda row label (feat-kickcount-in-calendar). {count} = movementCount. */
   'calendar.kickCount.label': 'Kick count: {count}',
 
+  /** Contraction agenda row label (TASK #135). template: {count} = number of events that day. */
+  'calendar.contraction.label': 'Contractions {count}',
+
   /** Feeding-session agenda row labels (bug fix — feeding log now appears on the calendar). */
   'calendar.feeding.breastfeed': 'Breastfeed',
   'calendar.feeding.pump': 'Pump',
@@ -2473,6 +2570,87 @@ const en: MsgShape = {
   'kick.chartEmpty': 'No data for this period',
   /** template: {n} = number of days, {max} = highest daily total */
   'kick.chartA11y': 'Daily kick count chart, {n} days, max {max} movements',
+
+  // ── Contraction logging (TASK #135 / #123 Phase 3b) ────────────────────────────
+  'contraction.navTitle': 'Log a contraction',
+  'contraction.historyNavTitle': 'Contraction history',
+  'contraction.detailNavTitle': 'Details',
+  'contraction.manualNavTitle': 'Enter manually',
+  // S1 Timer
+  'contraction.startBtnReady': 'Start',
+  'contraction.startBtnRunning': 'Stop',
+  'contraction.startA11yReady': 'Start timing a contraction',
+  /** template: {sec} = elapsed seconds, spoken verbatim never "long"/"short" */
+  'contraction.startA11yRunning': 'Stop timing. Currently {sec} seconds.',
+  'contraction.manualEntryLink': 'Enter it manually instead ›',
+  /** template: {n} = minutes since previous event — absent entirely for the first event (M1) */
+  'contraction.intervalLine': 'Since your last one: {n} min',
+  'contraction.infoSheetBody': 'Times and records. Does not diagnose.',
+  // S2 Manual back-entry
+  'contraction.manualStartedAtLabel': 'Started at',
+  'contraction.manualStartedAtPlaceholder': 'Select date & time',
+  'contraction.manualDurationLabel': 'Duration (min:sec)',
+  'contraction.manualSaveBtn': 'Save',
+  'contraction.manualCancelBtn': 'Cancel',
+  'contraction.manualOutOfGate': 'This time falls outside the period contraction logging is available',
+  'contraction.manualFutureTime': 'That time is still ahead — want to check it?',
+  'contraction.manualUseAnyway': 'Use it anyway',
+  'contraction.manualDateTimeA11yEmpty': 'Select start date and time, not yet set',
+  /** SR label, minutes stepper cell (accessibilityRole="adjustable") — no template */
+  'contraction.manualDurationMinutesA11yLabel': 'Minutes. Tap plus or minus to adjust.',
+  /** SR value, minutes stepper cell — template: {min} = minutes */
+  'contraction.manualDurationMinutesA11yValue': '{min} minutes',
+  /** SR label, seconds stepper cell (accessibilityRole="adjustable") — no template */
+  'contraction.manualDurationSecondsA11yLabel': 'Seconds. Tap plus or minus to adjust.',
+  /** SR value, seconds stepper cell — template: {sec} = seconds */
+  'contraction.manualDurationSecondsA11yValue': '{sec} seconds',
+  // S3 History
+  /** template: {n} = count in the last hour — M5: this digit is the ONLY thing that changes */
+  'contraction.countPerHour': 'In the last hour: {n}',
+  /** template: {n} = count */
+  'contraction.countPerHourA11y': '{n} in the last hour',
+  'contraction.historyEmpty': 'No contractions logged yet',
+  'contraction.historyEmptyBody': 'When you feel a contraction, tap "Start" to time it',
+  /** template: {sec} = duration seconds */
+  'contraction.rowDuration': '{sec} sec',
+  /** template: {n} = minutes since previous — omitted entirely for first-of-day row (M1) */
+  'contraction.rowInterval': '{n} min since last',
+  /** template: {time}, {sec}, {n} */
+  'contraction.historyRowA11yWithInterval': '{time}, lasted {sec} seconds, {n} minutes since previous. Tap for details.',
+  /** template: {time}, {sec} */
+  'contraction.historyRowA11yFirst': '{time}, lasted {sec} seconds. Tap for details.',
+  'contraction.storeError': "Couldn't load history — try again",
+  'contraction.offlinePill': 'Offline · saved on this device',
+  'contraction.postpartumBanner': 'Logged during pregnancy · read-only',
+  // S3a Detail
+  'contraction.detailStartedAtLabel': 'Started at',
+  'contraction.detailDurationLabel': 'Duration',
+  'contraction.detailIntervalLabel': 'Since previous',
+  'contraction.detailWeekLabel': 'Gestational age',
+  /** template: {n} = week */
+  'contraction.detailWeekValue': 'Week {n}',
+  'contraction.detailNoteLabel': 'My notes',
+  'contraction.deleteEntry': 'Delete this entry',
+  'contraction.deleteConfirmTitle': 'Delete this entry?',
+  'contraction.deleteConfirmBody': 'This cannot be undone.',
+  'contraction.deleteConfirmCancel': 'Cancel',
+  'contraction.deleteConfirmOk': 'Delete',
+  'contraction.detailNotFound': 'This entry could not be found',
+  'contraction.detailNotFoundBody': 'It may have been deleted, or the link is invalid',
+  // S4 Confirmation
+  'contraction.confirmationHeadline': 'Saved',
+  'contraction.confirmationViewHistory': 'View history',
+  'contraction.confirmationDone': 'Done',
+  // Loss-state replacement
+  'contraction.lossReplacement': 'This feature is not available at this time',
+  'contraction.lossGoBack': 'Back',
+  // Disclaimer — ALWAYS-ON, VERBATIM legal §4.3 sign-off (do not paraphrase; INV-C6)
+  'contraction.disclaimer': 'This app only records and displays your contraction entries. It is not a medical diagnosis or medical advice and does not assess whether you are in labour. If you have any questions or concerns, please consult your doctor or healthcare provider.',
+  // Home/Calendar entry row
+  'contraction.homeRowTitle': 'Contractions',
+  /** template: {n} = count logged today */
+  'contraction.homeRowSubtitle': '{n} logged today',
+  'contraction.homeRowEmpty': 'Nothing logged today yet',
 
   // ── Consent (PDPA) ───────────────────────────────────────────────────────────
   // English translations of Thai consent copy (consent-copy.md v1.0 DRAFT).
@@ -3024,6 +3202,8 @@ const en: MsgShape = {
   'home.feedingLog': 'Log feeding ›',
   // Kick-count card (pregnant wk≥32, spec §4.2)
   'kick.countCard': 'Time to count kicks ›',
+  // Contraction card (pregnant wk≥36, TASK #135)
+  'home.contractionCard': 'Contractions',
 
   // ── Mother's Room re-skin (mother-room-build-spec.md §4.1) ──────────────────
   'home.greeting': 'Hello, Khun Mae',

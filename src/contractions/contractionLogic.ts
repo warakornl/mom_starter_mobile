@@ -94,6 +94,17 @@ function parseCivilDateTimeMs(civil: string): number {
  * in-memory counter.
  *
  * Floors at 0 for defensive clock-skew edge cases (never negative).
+ *
+ * M2 DST note (non-blocking, behavior spec §2.4 AC-M2-3): this civil
+ * subtraction (Date.UTC-based, floating-civil — never applies device tz
+ * offset) is DST-safe for Thailand's ICT locale specifically BECAUSE
+ * Thailand observes NO daylight-saving time (fixed UTC+7 year-round, no
+ * fold/gap). A naive civil subtraction like this one would mis-measure
+ * duration across a real DST boundary in a DST-observing locale; the
+ * behavior spec's recommended fix (an internal-absolute-instant captured at
+ * start/stop, kept separate from the floating-civil bucket keys) is
+ * deferred — not needed for the ICT-only MVP, but required before this
+ * function is reused for any DST-observing locale.
  */
 export function computeWallClockDurationSeconds(startedAtCivil: string, endedAtCivil: string): number {
   const startMs = parseCivilDateTimeMs(startedAtCivil);

@@ -147,6 +147,14 @@ jest.mock('../kickCount/KickCountCountingScreen', () => ({ KickCountCountingScre
 jest.mock('../kickCount/KickCountSummaryScreen', () => ({ KickCountSummaryScreen: jest.fn(() => null) }));
 jest.mock('../kickCount/KickCountHistoryScreen', () => ({ KickCountHistoryScreen: jest.fn(() => null) }));
 jest.mock('../kickCount/KickCountDetailScreen', () => ({ KickCountDetailScreen: jest.fn(() => null) }));
+// TASK #135: ContractionManualEntryScreen imports @react-native-community/datetimepicker
+// (ESM, untransformed under the "logic" jest project) — mock the whole
+// contraction screen family, mirroring the kick-count mocks above.
+jest.mock('../contractions/ContractionTimerScreen', () => ({ ContractionTimerScreen: jest.fn(() => null) }));
+jest.mock('../contractions/ContractionManualEntryScreen', () => ({ ContractionManualEntryScreen: jest.fn(() => null) }));
+jest.mock('../contractions/ContractionHistoryScreen', () => ({ ContractionHistoryScreen: jest.fn(() => null) }));
+jest.mock('../contractions/ContractionDetailScreen', () => ({ ContractionDetailScreen: jest.fn(() => null) }));
+jest.mock('../contractions/ContractionConfirmationScreen', () => ({ ContractionConfirmationScreen: jest.fn(() => null) }));
 jest.mock('../deepLink/resetDeepLink', () => ({
   resetTokenStore: { current: null },
   clearResetToken: jest.fn(),

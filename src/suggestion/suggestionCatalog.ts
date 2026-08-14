@@ -50,18 +50,19 @@ export const SUGGESTION_CATALOG: readonly SuggestionCatalogEntry[] = [
 
   /**
    * Kick counting — fetal movement tracking (HIGH evidence, [KICK]).
-   * startWeek aligned to 32 to match shouldShowModule (kickCountLogic.ts) and
-   * HomeScreen's wk≥32 gate (spec §4 / D6 / SC-K6a). Routing the suggestion to
-   * a module that the app treats as not-yet-available before wk 32 would produce
-   * a dead action. Note: กรมอนามัย recommends monitoring from wk 28 — if the spec
-   * is later updated to show the module from wk 28, lower this gate to match.
+   * startWeek aligned to 28 (task #122, 2026-08-15) to match shouldShowModule
+   * AND isStartAllowedByWeek (kickCountLogic.ts KICK_COUNT_MIN_WEEK) and
+   * HomeScreen's wk≥28 gate (spec §4 / D6 / SC-K6a, as revised by task #122).
+   * Routing the suggestion to a module that the app treats as not-yet-available
+   * would produce a dead action, so this must stay aligned with the module gate.
+   * กรมอนามัย recommends monitoring from wk 28 — this matches that guidance.
    */
   {
     key: 'kick_count_start',
     captureTarget: 'kick_count',
     applicableLifecycles: ['pregnant'],
     applicableStages: ['T3'],
-    startWeek: 32,
+    startWeek: 28,
     evidenceStrength: 'HIGH',
     source: 'กรมอนามัย',
   },

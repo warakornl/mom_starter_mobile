@@ -4,7 +4,7 @@
  * Tests for KickCountHomeScreen loss state (GAP-1):
  *   - loss render branch mounts directly (never enters loading) when lifecycle='ended'
  *   - 'เริ่มนับ' CTA absent from DOM (not disabled/opacity-0) when ended
- *   - wk-32 forward-looking copy absent when ended
+ *   - wk-28 forward-looking copy absent when ended
  *   - history link + safety strip retained when ended
  *   - GAP-2 fail-safe: undefined lifecycle → loading state (never CTA)
  *   - fail-on-revert: CTA absent when ended, loading when undefined

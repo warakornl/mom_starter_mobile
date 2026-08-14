@@ -11,7 +11,7 @@
  *  - consent gate: no draft created without general_health
  *  - INV-K2 (no valence): getSessionRenderData count=3 vs count=10 identical except number
  *  - INV-K3: no conditional UI by count (always-on end session)
- *  - SC-K6a: module visibility gate (gestationalWeek < 32 → not visible)
+ *  - SC-K6a: module visibility gate (gestationalWeek < 28 → not visible)
  *  - Terminal-status guard: only completed in queue
  */
 
@@ -114,8 +114,9 @@ describe('computeGestationalWeekAtStart() — golden vectors (data-model §3.1)'
     { today: '2026-07-10', edd: '2026-10-08', expectedWeek: 27, label: 'wk 27 (T2 top)' },
     // wk 28 (T3 start): daysPregnant=196
     { today: '2026-07-17', edd: '2026-10-08', expectedWeek: 28, label: 'wk 28 (T3 start)' },
-    // wk 32 (kick-count gate): daysPregnant=224
-    { today: '2026-08-14', edd: '2026-10-08', expectedWeek: 32, label: 'wk 32 (kick gate)' },
+    // wk 28 (kick-count gate, T3 start): daysPregnant=196 — see wk 28 (T3 start) row above
+    // wk 32 (legacy kick-count gate value, pre-#122): daysPregnant=224
+    { today: '2026-08-14', edd: '2026-10-08', expectedWeek: 32, label: 'wk 32' },
     // wk 34 (example from spec): daysPregnant=238
     { today: '2026-08-28', edd: '2026-10-08', expectedWeek: 34, label: 'wk 34' },
     // wk 37 (delivery window): daysPregnant=259
@@ -249,19 +250,19 @@ describe('cancelSession()', () => {
 // ─── shouldShowModule() / isStartAllowedByWeek() — SC-K6a/D6 ─────────────────
 
 describe('shouldShowModule()', () => {
-  it('returns false when gestationalWeek < 32 (SC-K6a)', () => {
-    expect(shouldShowModule(31, 'pregnant')).toBe(false);
+  it('returns false when gestationalWeek = 27 (SC-K6a, gate edge — hidden)', () => {
+    expect(shouldShowModule(27, 'pregnant')).toBe(false);
   });
 
-  it('returns false when gestationalWeek = 0 (pre-wk32)', () => {
+  it('returns false when gestationalWeek = 0 (pre-wk28)', () => {
     expect(shouldShowModule(0, 'pregnant')).toBe(false);
   });
 
-  it('returns true when gestationalWeek = 32 (gate edge)', () => {
-    expect(shouldShowModule(32, 'pregnant')).toBe(true);
+  it('returns true when gestationalWeek = 28 (gate edge — shown, T3 start)', () => {
+    expect(shouldShowModule(28, 'pregnant')).toBe(true);
   });
 
-  it('returns true when gestationalWeek > 32 (e.g. 34)', () => {
+  it('returns true when gestationalWeek > 28 (e.g. 34)', () => {
     expect(shouldShowModule(34, 'pregnant')).toBe(true);
   });
 
@@ -271,12 +272,12 @@ describe('shouldShowModule()', () => {
 });
 
 describe('isStartAllowedByWeek()', () => {
-  it('returns false before wk32', () => {
-    expect(isStartAllowedByWeek(31, 'pregnant')).toBe(false);
+  it('returns false before wk28 (task #122: aligned with KICK_COUNT_MIN_WEEK)', () => {
+    expect(isStartAllowedByWeek(27, 'pregnant')).toBe(false);
   });
 
-  it('returns true at wk32', () => {
-    expect(isStartAllowedByWeek(32, 'pregnant')).toBe(true);
+  it('returns true at wk28 (task #122: aligned with KICK_COUNT_MIN_WEEK)', () => {
+    expect(isStartAllowedByWeek(28, 'pregnant')).toBe(true);
   });
 
   it('returns false for postpartum (read-only, no new sessions)', () => {

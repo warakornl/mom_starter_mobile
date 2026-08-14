@@ -4,12 +4,12 @@
  * Tests the pure function `resolveCalendarDashboardSections` that encapsulates
  * ALL conditional-visibility logic from design §3.3:
  *
- *   Pregnant wk<32  : stage banner + [consent nudge XOR suggestion] + progress + days-to-due
- *   Pregnant wk≥32  : stage banner + [consent nudge] + kick-count card + [suggestion] + progress + days-to-due
+ *   Pregnant wk<28  : stage banner + [consent nudge XOR suggestion] + progress + days-to-due
+ *   Pregnant wk≥28  : stage banner + [consent nudge] + kick-count card + [suggestion] + progress + days-to-due
  *   Postpartum       : postpartum banner + PostpartumDayCard + [consent nudge XOR suggestion] + history link
  *
  * Key invariants:
- *   1. Kick-count card: pregnant wk≥32 ONLY (no consent gate)
+ *   1. Kick-count card: pregnant wk≥28 ONLY (no consent gate) — lowered from wk32 (task #122)
  *   2. Postpartum history link: always visible postpartum (no gate)
  *   3. Consent-nudge / suggestion mutual exclusion (compliance-critical)
  *   4. PostpartumDayCard: before consent/suggestion zone in postpartum (spec §3.3 reorder)
@@ -17,9 +17,9 @@
 
 import { resolveCalendarDashboardSections } from './calendarDashboardSections';
 
-// ─── Pregnant, wk < 32 ────────────────────────────────────────────────────────
+// ─── Pregnant, wk < 28 ────────────────────────────────────────────────────────
 
-describe('resolveCalendarDashboardSections — pregnant wk < 32', () => {
+describe('resolveCalendarDashboardSections — pregnant wk < 28', () => {
   const base = {
     lifecycle: 'pregnant' as const,
     gestationalWeek: 20,
@@ -31,7 +31,7 @@ describe('resolveCalendarDashboardSections — pregnant wk < 32', () => {
     expect(resolveCalendarDashboardSections(base).showStageBanner).toBe(true);
   });
 
-  it('does NOT show kick-count card (wk < 32)', () => {
+  it('does NOT show kick-count card (wk < 28)', () => {
     expect(resolveCalendarDashboardSections(base).showKickCountCard).toBe(false);
   });
 
@@ -60,13 +60,13 @@ describe('resolveCalendarDashboardSections — pregnant wk < 32', () => {
   });
 });
 
-// ─── Pregnant, wk >= 32 ───────────────────────────────────────────────────────
+// ─── Pregnant, wk >= 28 ───────────────────────────────────────────────────────
 
-describe('resolveCalendarDashboardSections — pregnant wk >= 32', () => {
-  it('shows kick-count card at exactly wk 32', () => {
+describe('resolveCalendarDashboardSections — pregnant wk >= 28', () => {
+  it('shows kick-count card at exactly wk 28 (gate edge — shown, T3 start)', () => {
     const s = resolveCalendarDashboardSections({
       lifecycle: 'pregnant',
-      gestationalWeek: 32,
+      gestationalWeek: 28,
       generalHealthGranted: false,
       hasOfferableSuggestion: false,
     });
@@ -83,10 +83,10 @@ describe('resolveCalendarDashboardSections — pregnant wk >= 32', () => {
     expect(s.showKickCountCard).toBe(true);
   });
 
-  it('does NOT show kick-count card at wk 31', () => {
+  it('does NOT show kick-count card at wk 27 (gate edge — hidden)', () => {
     const s = resolveCalendarDashboardSections({
       lifecycle: 'pregnant',
-      gestationalWeek: 31,
+      gestationalWeek: 27,
       generalHealthGranted: false,
       hasOfferableSuggestion: false,
     });

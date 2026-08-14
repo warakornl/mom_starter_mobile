@@ -41,17 +41,18 @@ describe('isLossState() — canonical §1 predicate', () => {
 describe('shouldShowModule() — explicit ended branch (GAP-1)', () => {
   it('returns true for lifecycle="ended" regardless of gestationalWeek (renders loss layout)', () => {
     // GAP-1: ended MUST deterministically render the module (loss layout branch).
-    // The old fallback (gestationalWeek >= 32) was unreliable — an ended profile
-    // keeps its last week, which may or may not be >= 32.
+    // The old fallback (gestationalWeek >= KICK_COUNT_MIN_WEEK, 28 as of task #122,
+    // was 32 previously) was unreliable — an ended profile keeps its last week,
+    // which may or may not clear the threshold.
     expect(shouldShowModule(0, 'ended')).toBe(true);
     expect(shouldShowModule(15, 'ended')).toBe(true);
-    expect(shouldShowModule(32, 'ended')).toBe(true);
+    expect(shouldShowModule(28, 'ended')).toBe(true);
     expect(shouldShowModule(40, 'ended')).toBe(true);
   });
 
   it('FAIL-ON-REVERT: removing "ended" branch makes shouldShowModule(0, "ended") false', () => {
     // Without the explicit branch, wk=0 & ended → shouldShowModule returns false
-    // (the old fallback: 0 >= 32 = false). This test STAYS GREEN when the branch exists
+    // (the old fallback: 0 >= 28 = false). This test STAYS GREEN when the branch exists
     // and GOES RED if the branch is removed — proving fail-on-revert.
     expect(shouldShowModule(0, 'ended')).toBe(true); // only passes with the explicit branch
   });
@@ -61,13 +62,13 @@ describe('shouldShowModule() — explicit ended branch (GAP-1)', () => {
     expect(shouldShowModule(28, 'postpartum')).toBe(true);
   });
 
-  it('returns false for pregnant at wk < 32 (D6/SC-K6a)', () => {
+  it('returns false for pregnant at wk = 27 (D6/SC-K6a, gate edge — hidden)', () => {
     expect(shouldShowModule(0, 'pregnant')).toBe(false);
-    expect(shouldShowModule(31, 'pregnant')).toBe(false);
+    expect(shouldShowModule(27, 'pregnant')).toBe(false);
   });
 
-  it('returns true for pregnant at wk >= 32 (full access)', () => {
-    expect(shouldShowModule(32, 'pregnant')).toBe(true);
+  it('returns true for pregnant at wk >= 28 (full access, task #122)', () => {
+    expect(shouldShowModule(28, 'pregnant')).toBe(true);
     expect(shouldShowModule(38, 'pregnant')).toBe(true);
   });
 });

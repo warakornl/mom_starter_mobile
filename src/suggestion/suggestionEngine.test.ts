@@ -94,19 +94,19 @@ describe('getOfferable — stage gate', () => {
     expect(keys).not.toContain('anc_t3_checkup');
   });
 
-  it('returns T3-specific suggestions (anc + supplies) when in T3 and week ≥ 28', () => {
-    // kick_count_start requires wk≥32 (aligned with shouldShowModule gate)
+  it('returns T3-specific suggestions (anc + supplies + kick_count) when in T3 and week ≥ 28', () => {
+    // task #122: kick_count_start requires wk≥28 (aligned with shouldShowModule gate)
     const result = getOfferable(mkCtx({ stage: 'T3', gestationalWeek: 30 }), {});
     const keys = result.map((s) => s.key);
     expect(keys).toContain('anc_t3_checkup');
     expect(keys).toContain('supplies_checklist');
-    expect(keys).not.toContain('kick_count_start'); // not yet — wk<32
+    expect(keys).toContain('kick_count_start'); // wk≥28 now offerable (task #122)
     expect(keys).not.toContain('anc_t1_checkup');
     expect(keys).not.toContain('anc_t2_checkup');
   });
 
-  it('returns kick_count_start when in T3 and week ≥ 32 (module gate alignment)', () => {
-    const result = getOfferable(mkCtx({ stage: 'T3', gestationalWeek: 32 }), {});
+  it('returns kick_count_start when in T3 and week ≥ 28 (module gate alignment, task #122)', () => {
+    const result = getOfferable(mkCtx({ stage: 'T3', gestationalWeek: 28 }), {});
     const keys = result.map((s) => s.key);
     expect(keys).toContain('kick_count_start');
   });
@@ -115,17 +115,17 @@ describe('getOfferable — stage gate', () => {
 // ─── week gate ────────────────────────────────────────────────────────────────
 
 describe('getOfferable — gestational week gate', () => {
-  it('does not return kick_count_start before week 32 (aligned with shouldShowModule gate)', () => {
+  it('does not return kick_count_start before week 28 (aligned with shouldShowModule gate)', () => {
     const result = getOfferable(
-      mkCtx({ stage: 'T3', gestationalWeek: 31 }),
+      mkCtx({ stage: 'T3', gestationalWeek: 27 }),
       {},
     );
     expect(result.map((s) => s.key)).not.toContain('kick_count_start');
   });
 
-  it('returns kick_count_start at exactly week 32', () => {
+  it('returns kick_count_start at exactly week 28', () => {
     const result = getOfferable(
-      mkCtx({ stage: 'T3', gestationalWeek: 32 }),
+      mkCtx({ stage: 'T3', gestationalWeek: 28 }),
       {},
     );
     expect(result.map((s) => s.key)).toContain('kick_count_start');

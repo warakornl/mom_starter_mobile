@@ -11,6 +11,9 @@
  *   api-contract.md §"Gestational-age & stage computation" (golden algorithm)
  *   kick-count.md (frontend-spec rev 4) — K-5b, K-5c, K-5d, INV-K2/K3/K6
  *
+ * Module visibility threshold (KICK_COUNT_MIN_WEEK): 28 weeks (task #122,
+ *   lowered from 32 — clinical third-trimester start). See shouldShowModule.
+ *
  * Safety invariants (all are testable):
  *   INV-K2: no verdict/valence — count=3 and count=10 produce identical shape
  *            from getSessionRenderData(); only the count number differs.
@@ -187,15 +190,31 @@ export function isLossState(lifecycle: Lifecycle | null | undefined): boolean {
 // ─── Module visibility gate (SC-K6a / D6) ────────────────────────────────────
 
 /**
+ * Minimum gestational week (completed weeks, pregnant lifecycle) at which the
+ * kick-count MODULE becomes visible.
+ *
+ * task #122 (owner product decision, 2026-08-15): lowered 32 → 28 (clinical
+ * third-trimester start). Single source of truth for shouldShowModule() AND
+ * isStartAllowedByWeek() — do not inline this number elsewhere.
+ *
+ * task #122 follow-up: isStartAllowedByWeek() below was left at a separate
+ * literal (32) in the first pass, creating a half-fix (module visible but
+ * Start disabled at wk28-31). It now reuses this same constant — see
+ * isStartAllowedByWeek for the resolved audit note.
+ */
+export const KICK_COUNT_MIN_WEEK = 28;
+
+/**
  * Determine whether the kick-count MODULE should be visible at all.
  *
  * D6 / SC-K6a / SC-K6b:
  *   - lifecycle='ended' → module visible (renders loss layout — explicit branch, GAP-1)
- *     Previously this fell through to the gestationalWeek >= 32 check, which is
- *     unreliable because an ended profile keeps its last week (may be < 32).
- *     Explicit branch ensures deterministic rendering of the loss layout.
- *   - gestationalWeek < 32 (pregnant) → module NOT rendered (no entry, no teaser)
- *   - gestationalWeek ≥ 32 AND lifecycle=pregnant → full access
+ *     Previously this fell through to the gestationalWeek >= KICK_COUNT_MIN_WEEK check,
+ *     which is unreliable because an ended profile keeps its last week (may be
+ *     below the threshold). Explicit branch ensures deterministic rendering of
+ *     the loss layout.
+ *   - gestationalWeek < KICK_COUNT_MIN_WEEK (pregnant) → module NOT rendered (no entry, no teaser)
+ *   - gestationalWeek ≥ KICK_COUNT_MIN_WEEK AND lifecycle=pregnant → full access
  *   - lifecycle=postpartum → read-only history visible (SC-K6b)
  *
  * NOTE: this function returns a BOOLEAN only — it does NOT return a layout.
@@ -211,19 +230,26 @@ export function shouldShowModule(gestationalWeek: number, lifecycle: Lifecycle |
   // The component sets screenState='loss' — this boolean just says "render the module".
   if (lifecycle === 'ended') return true;
   if (lifecycle === 'postpartum') return true; // read-only history visible
-  return gestationalWeek >= 32;
+  return gestationalWeek >= KICK_COUNT_MIN_WEEK;
 }
 
 /**
  * Determine whether "Start Session" is allowed.
  *
- * Starting is only allowed for wk ≥ 32 and lifecycle = pregnant.
+ * Starting is allowed for wk ≥ KICK_COUNT_MIN_WEEK (28) and lifecycle = pregnant.
  * Postpartum = read-only (no new sessions).
+ *
+ * AUDIT (task #122, resolved 2026-08-15): a prior pass lowered shouldShowModule's
+ * visibility gate 32→28 but left this gate at a separate literal 32, producing a
+ * half-fix — the module was visible-but-Start-disabled at wk28-31. Owner intent
+ * confirmed ("kick counting usable from wk28"): this gate now reuses
+ * KICK_COUNT_MIN_WEEK so module visibility and start-eligibility never drift
+ * apart again (single source of truth).
  */
 export function isStartAllowedByWeek(gestationalWeek: number, lifecycle: Lifecycle | undefined): boolean {
   // GAP-2: undefined lifecycle → no start allowed (never default to 'pregnant' capability).
   if (lifecycle === undefined) return false;
-  return lifecycle === 'pregnant' && gestationalWeek >= 32;
+  return lifecycle === 'pregnant' && gestationalWeek >= KICK_COUNT_MIN_WEEK;
 }
 
 // ─── Progress display — K-5b no-valence ──────────────────────────────────────

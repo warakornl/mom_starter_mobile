@@ -8,9 +8,9 @@
  * Design spec: bottom-tab-navigation-design.md §3.3 (canonical section order).
  *
  * Section order per §3.3:
- *   Pregnant wk<32:
+ *   Pregnant wk<28:
  *     stage banner → consent nudge* → suggestion banner† → progress bar → days-to-due
- *   Pregnant wk≥32:
+ *   Pregnant wk≥28:
  *     stage banner → consent nudge* → kick-count card → suggestion banner† → progress bar → days-to-due
  *   Postpartum:
  *     postpartum banner → PostpartumDayCard → consent nudge* → suggestion banner† → history link
@@ -19,8 +19,9 @@
  *   † suggestion banner = shown when generalHealthGranted && hasOfferableSuggestion
  *   These two are mutually exclusive (verified across §3.3, §4.2, §7.2).
  *
- * Kick-count gate (spec §4.2, verified from HomeScreen.tsx L1085):
- *   - pregnant + gestationalWeek >= 32: card shown (no consent gate)
+ * Kick-count gate (spec §4.2, originally verified from HomeScreen.tsx L1085;
+ * threshold lowered 32→28 by task #122, owner product decision 2026-08-15):
+ *   - pregnant + gestationalWeek >= 28 (KICK_COUNT_MIN_WEEK, kickCountLogic.ts): card shown (no consent gate)
  *   - all other cases: not shown
  *
  * Postpartum history link (spec §4.3):
@@ -44,7 +45,7 @@ export interface DashboardSections {
   showStageBanner: boolean;
   /**
    * Active kick-count card "ได้เวลานับลูกดิ้นแล้ว ›".
-   * Pregnant + gestationalWeek >= 32 ONLY. No consent gate.
+   * Pregnant + gestationalWeek >= 28 (KICK_COUNT_MIN_WEEK) ONLY. No consent gate.
    */
   showKickCountCard: boolean;
   /** Postpartum banner (sage tones, baby age + birthdate). Postpartum only. */
@@ -91,8 +92,9 @@ export function resolveCalendarDashboardSections(
   const isPregnant = lifecycle === 'pregnant';
   const isPostpartum = lifecycle === 'postpartum';
 
-  // Kick-count gate: pregnant + wk>=32 (reuses shouldShowModule from kickCountLogic,
-  // which was the gate in HomeScreen.tsx L1085 — preserving exact same gate logic).
+  // Kick-count gate: pregnant + wk>=28 (KICK_COUNT_MIN_WEEK; reuses shouldShowModule
+  // from kickCountLogic, which was the gate in HomeScreen.tsx L1085 — preserving
+  // exact same gate logic, threshold lowered 32→28 by task #122).
   const showKickCountCard = isPregnant && shouldShowModule(gestationalWeek, 'pregnant');
 
   // Consent/suggestion mutual exclusion (compliance-critical — PDPA §§ 19-20):
@@ -107,7 +109,7 @@ export function resolveCalendarDashboardSections(
     showProgressBar: isPregnant,
     showDaysToDue: isPregnant,
 
-    // Kick-count card (pregnant wk>=32, no consent gate)
+    // Kick-count card (pregnant wk>=28, no consent gate)
     showKickCountCard,
 
     // Postpartum-only sections

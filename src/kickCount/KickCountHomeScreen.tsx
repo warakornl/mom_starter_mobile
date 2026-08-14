@@ -2,7 +2,7 @@
  * SC-K0: KickCountHomeScreen — Module entry point.
  *
  * Rules from spec:
- *   - D6/SC-K6a: module NOT rendered before wk32 (shouldShowModule returns false → caller guards)
+ *   - D6/SC-K6a: module NOT rendered before wk28 (shouldShowModule returns false → caller guards; task #122)
  *   - SC-K6b: postpartum → no "เริ่มนับ" button; show link to history only
  *   - B.2/K-8: consent gate — general_health must be granted BEFORE creating draft
  *   - Y4: if draft exists → show SC-K2 draft resume sheet instead of home
@@ -52,7 +52,7 @@ type Nav = NativeStackNavigationProp<RootStackParamList, 'KickCountHome'>;
 interface KickCountHomeScreenProps {
   /**
    * Gestational week (client-derived living value from PregnancyProfile.edd).
-   * Used for the wk32 gate and display label.
+   * Used for the wk28 gate and display label (task #122).
    */
   gestationalWeek: number;
   /**
@@ -108,7 +108,9 @@ export function KickCountHomeScreen({
   // ever re-fires init() and the screen is stuck on the skeleton forever.
   const [retryCount, setRetryCount] = useState(0);
 
-  // D6 / SC-K6a: module must NOT render before wk32
+  // D6 / SC-K6a: module must NOT render before wk28 (task #122); Start follows
+  // the same gate (isStartAllowedByWeek reuses KICK_COUNT_MIN_WEEK) so a visible
+  // module is never Start-disabled.
   const moduleVisible = shouldShowModule(gestationalWeek, lifecycle);
   const canStart = isStartAllowedByWeek(gestationalWeek, lifecycle);
 
@@ -228,7 +230,7 @@ export function KickCountHomeScreen({
   }
 
   // ── Loss state layout ────────────────────────────────────────────────────────
-  // GAP-1: history link + safety strip only. No week label, no CTA, no wk-32 copy.
+  // GAP-1: history link + safety strip only. No week label, no CTA, no wk-28 gate copy.
   // Not opacity-0/disabled — the start CTA node is ABSENT from the render tree.
 
   if (screenState === 'loss') {

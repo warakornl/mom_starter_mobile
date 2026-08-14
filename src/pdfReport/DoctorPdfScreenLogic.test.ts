@@ -26,6 +26,10 @@ import {
   applyPreviewError,
   applyBackToBuilder,
   assembleReportIfGranted,
+  applyStepUpPrompting,
+  applyStepUpFloorShown,
+  applyFloorInputChanged,
+  applyStepUpCancelled,
   type BuilderPhaseState,
 } from './DoctorPdfScreenLogic';
 import type { DoctorReportInput } from './doctorReportAssembler';
@@ -84,6 +88,11 @@ describe('builderPhaseInitial — v2 month-from/to defaults', () => {
   it('has no generated HTML initially', () => {
     const state = builderPhaseInitial('2026-07-06');
     expect(state.generatedHtml).toBeNull();
+  });
+
+  it('Task #101: has no gated input initially', () => {
+    const state = builderPhaseInitial('2026-07-06');
+    expect(state.gatedInput).toBeNull();
   });
 
   it('default range is valid (monthFrom ≤ monthTo)', () => {
@@ -284,21 +293,39 @@ describe('applyGeneratingStarted', () => {
 describe('applyPreviewReady', () => {
   const today = '2026-07-15';
   const generating: BuilderPhaseState = { ...builderPhaseInitial(today), phase: 'generating' };
+  const fakeGatedInput: DoctorReportInput = {
+    profile: { edd: '2026-12-01', gestationalWeek: 20, lifecycle: 'pregnant' },
+    kickSessions: [],
+    appointments: [],
+    selfLogs: [],
+    medicationPlans: [],
+    medicationLogs: [],
+    dateFrom: generating.dateFrom,
+    dateTo: generating.dateTo,
+    reportDate: today,
+    locale: 'th',
+    includeSensitiveNotes: false,
+  };
 
   it('transitions from generating to preview phase', () => {
-    const next = applyPreviewReady(generating, '<html>report</html>');
+    const next = applyPreviewReady(generating, '<html>report</html>', fakeGatedInput);
     expect(next.phase).toBe('preview');
   });
 
   it('stores the generated HTML', () => {
     const html = '<html>report</html>';
-    const next = applyPreviewReady(generating, html);
+    const next = applyPreviewReady(generating, html, fakeGatedInput);
     expect(next.generatedHtml).toBe(html);
   });
 
   it('clears any error', () => {
-    const next = applyPreviewReady(generating, '<html/>');
+    const next = applyPreviewReady(generating, '<html/>', fakeGatedInput);
     expect(next.generationError).toBeNull();
+  });
+
+  it('Task #101: stores the gated DoctorReportInput alongside the HTML (single source of truth for the preview)', () => {
+    const next = applyPreviewReady(generating, '<html/>', fakeGatedInput);
+    expect(next.gatedInput).toBe(fakeGatedInput);
   });
 });
 
@@ -391,5 +418,57 @@ describe('assembleReportIfGranted', () => {
     expect(mockAssembler).toHaveBeenCalledTimes(1);
     expect(mockAssembler).toHaveBeenCalledWith(minimalInput);
     expect(result).toBe('<html>report</html>');
+  });
+});
+
+// ─── Step-up phase transitions (pdf-doctor-stepup-behavior.md §3) ─────────────
+
+describe('applyStepUpPrompting', () => {
+  it('transitions from builder to stepup_prompting', () => {
+    const initial = builderPhaseInitial('2026-07-15');
+    const next = applyStepUpPrompting(initial);
+    expect(next.phase).toBe('stepup_prompting');
+  });
+});
+
+describe('applyStepUpFloorShown', () => {
+  it('transitions to stepup_floor and binds the locale at render time (C-4/AC-20)', () => {
+    const initial = builderPhaseInitial('2026-07-15');
+    const next = applyStepUpFloorShown(initial, 'en');
+    expect(next.phase).toBe('stepup_floor');
+    expect(next.floorBoundLocale).toBe('en');
+    expect(next.floorConfirmInput).toBe('');
+  });
+});
+
+describe('applyFloorInputChanged', () => {
+  it('updates floorConfirmInput without touching floorBoundLocale', () => {
+    const initial = applyStepUpFloorShown(builderPhaseInitial('2026-07-15'), 'th');
+    const next = applyFloorInputChanged(initial, 'ยืนยัน');
+    expect(next.floorConfirmInput).toBe('ยืนยัน');
+    expect(next.floorBoundLocale).toBe('th');
+  });
+});
+
+describe('applyStepUpCancelled', () => {
+  it('returns to builder with Builder state otherwise unchanged (CANCELLED postcondition)', () => {
+    const withRange: BuilderPhaseState = {
+      ...applyStepUpFloorShown(builderPhaseInitial('2026-07-15'), 'en'),
+      monthFrom: '2026-05',
+      monthTo: '2026-06',
+    };
+    const next = applyStepUpCancelled(withRange);
+    expect(next.phase).toBe('builder');
+    expect(next.monthFrom).toBe('2026-05');
+    expect(next.monthTo).toBe('2026-06');
+    expect(next.floorConfirmInput).toBe('');
+    expect(next.floorBoundLocale).toBeNull();
+    expect(next.generationError).toBeNull();
+  });
+
+  it('is distinct from the error phase — never sets generationError', () => {
+    const next = applyStepUpCancelled(applyStepUpPrompting(builderPhaseInitial('2026-07-15')));
+    expect(next.phase).not.toBe('error');
+    expect(next.generationError).toBeNull();
   });
 });

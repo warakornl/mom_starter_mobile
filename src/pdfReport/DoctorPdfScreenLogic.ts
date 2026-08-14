@@ -32,8 +32,24 @@ import type { DoctorReportInput } from './doctorReportAssembler';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-/** The phase the Builder screen is currently in. */
-export type BuilderPhase = 'builder' | 'generating' | 'preview' | 'error';
+/**
+ * The phase the Builder screen is currently in.
+ *
+ * Step-up phases (pdf-doctor-stepup-behavior.md §3) sit BEFORE 'generating':
+ *   builder -> stepup_prompting (OS biometric/passcode sheet, dimmed Builder)
+ *           -> stepup_floor (type-to-confirm, NONE-device / THROW fail-open)
+ *           -> generating (first phase that touches health data)
+ * A step-up cancel returns directly to 'builder' (neutral, no error UI) —
+ * it is NOT modeled as 'error' (§5: step-up cancel is not a consent-decline
+ * and not an error, three-way distinction).
+ */
+export type BuilderPhase =
+  | 'builder'
+  | 'stepup_prompting'
+  | 'stepup_floor'
+  | 'generating'
+  | 'preview'
+  | 'error';
 
 /** Full state for the DoctorPdfScreen (v2: monthFrom/monthTo replace selectedPreset). */
 export interface BuilderPhaseState {
@@ -53,8 +69,29 @@ export interface BuilderPhaseState {
   includeSensitiveNotes: boolean;
   /** The assembled HTML (non-null in preview + post-generation phases). */
   generatedHtml: string | null;
+  /**
+   * Task #101 fix (preview == PDF, single source of truth): the SAME
+   * consent-scope-GATED DoctorReportInput that produced generatedHtml
+   * (buildGatedDoctorReportInput's output — already exclude-at-source
+   * filtered per the 5-scope gate). ReportPreview renders from THIS, never
+   * from a fresh direct store read, so a scope excluded from the PDF is
+   * also absent from the on-screen preview. Non-null exactly when
+   * generatedHtml is non-null (set together by applyPreviewReady).
+   */
+  gatedInput: DoctorReportInput | null;
   /** Non-null when phase === 'error'. */
   generationError: string | null;
+  /**
+   * The current value of the LOCKLESS_FLOOR type-to-confirm input.
+   * Only meaningful when phase === 'stepup_floor'. Reset to '' on any
+   * transition away from stepup_floor (§3: floor state is never persisted).
+   */
+  floorConfirmInput: string;
+  /**
+   * Locale bound at the moment the LOCKLESS_FLOOR sheet was rendered
+   * (frozen for that floor instance — C-4/AC-20). Null outside stepup_floor.
+   */
+  floorBoundLocale: 'th' | 'en' | null;
 }
 
 // ─── Internal date helpers ────────────────────────────────────────────────────
@@ -127,7 +164,10 @@ export function builderPhaseInitial(today: string): BuilderPhaseState {
     dateTo,
     includeSensitiveNotes: false,
     generatedHtml: null,
+    gatedInput: null,
     generationError: null,
+    floorConfirmInput: '',
+    floorBoundLocale: null,
   };
 }
 
@@ -147,6 +187,7 @@ export function applyMonthFromChanged(
     monthFrom,
     dateFrom,
     generatedHtml: null,
+    gatedInput: null,
   };
 }
 
@@ -165,6 +206,7 @@ export function applyMonthToChanged(
     monthTo,
     dateTo,
     generatedHtml: null,
+    gatedInput: null,
   };
 }
 
@@ -181,14 +223,72 @@ export function isDateRangeValid(state: BuilderPhaseState): boolean {
 }
 
 /**
- * applyGeneratingStarted — user tapped Preview; HTML assembly begins.
- * Clears any prior HTML + error; moves to 'generating' phase.
+ * applyGeneratingStarted — HTML assembly begins (called ONLY after step-up
+ * resolves 'authenticated' — see pdfStepUpOrdering.ts). Clears any prior
+ * HTML + error; moves to 'generating' phase.
  */
 export function applyGeneratingStarted(prev: BuilderPhaseState): BuilderPhaseState {
   return {
     ...prev,
     phase: 'generating',
     generatedHtml: null,
+    gatedInput: null,
+    generationError: null,
+    floorConfirmInput: '',
+    floorBoundLocale: null,
+  };
+}
+
+/**
+ * applyStepUpPrompting — user tapped Preview on a BIOMETRIC/SECRET device;
+ * the OS biometric/passcode sheet is up over a dimmed Builder (§4a.1).
+ */
+export function applyStepUpPrompting(prev: BuilderPhaseState): BuilderPhaseState {
+  return {
+    ...prev,
+    phase: 'stepup_prompting',
+    generationError: null,
+  };
+}
+
+/**
+ * applyStepUpFloorShown — the LOCKLESS_FLOOR sheet is now showing (NONE
+ * device, or a THROW that fail-opened). `boundLocale` is captured ONCE at
+ * this transition and frozen for the floor instance (C-4/AC-20) — later
+ * calls to applyFloorInputChanged must NOT alter it.
+ */
+export function applyStepUpFloorShown(
+  prev: BuilderPhaseState,
+  boundLocale: 'th' | 'en',
+): BuilderPhaseState {
+  return {
+    ...prev,
+    phase: 'stepup_floor',
+    floorConfirmInput: '',
+    floorBoundLocale: boundLocale,
+    generationError: null,
+  };
+}
+
+/**
+ * applyFloorInputChanged — user is typing into the LOCKLESS_FLOOR input.
+ * Does NOT change floorBoundLocale (frozen at render, AC-20).
+ */
+export function applyFloorInputChanged(prev: BuilderPhaseState, input: string): BuilderPhaseState {
+  return { ...prev, floorConfirmInput: input };
+}
+
+/**
+ * applyStepUpCancelled — step-up (OS prompt or floor) was cancelled/failed
+ * non-success. Neutral no-fault return to Builder — range + manifest are
+ * BYTE-FOR-BYTE unchanged (§3 CANCELLED postcondition); NOT the 'error' phase.
+ */
+export function applyStepUpCancelled(prev: BuilderPhaseState): BuilderPhaseState {
+  return {
+    ...prev,
+    phase: 'builder',
+    floorConfirmInput: '',
+    floorBoundLocale: null,
     generationError: null,
   };
 }
@@ -196,12 +296,23 @@ export function applyGeneratingStarted(prev: BuilderPhaseState): BuilderPhaseSta
 /**
  * applyPreviewReady — HTML assembly completed; move to preview.
  * The html is the output of buildDoctorReportHtml (pure assembler).
+ *
+ * Task #101 fix: also stores the GATED DoctorReportInput (the same input
+ * that produced `html`, from buildGatedDoctorReportInput) so ReportPreview
+ * can render from it directly instead of re-reading the raw sync stores —
+ * every scope excluded from the PDF is therefore also excluded from the
+ * on-screen preview (single source of truth, preview == PDF).
  */
-export function applyPreviewReady(prev: BuilderPhaseState, html: string): BuilderPhaseState {
+export function applyPreviewReady(
+  prev: BuilderPhaseState,
+  html: string,
+  gatedInput: DoctorReportInput,
+): BuilderPhaseState {
   return {
     ...prev,
     phase: 'preview',
     generatedHtml: html,
+    gatedInput,
     generationError: null,
   };
 }
@@ -216,6 +327,7 @@ export function applyPreviewError(prev: BuilderPhaseState, error: string): Build
     phase: 'error',
     generationError: error,
     generatedHtml: null,
+    gatedInput: null,
   };
 }
 

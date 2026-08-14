@@ -23,9 +23,21 @@
  *   iOS opens the native print dialog (faithful HTML preview). On Android, the share
  *   sheet provides the native PDF viewer.
  *
+ *   Task #101 fix (consent-scope consistency): the ONLY health-data source for
+ *   the preview is `builderState.gatedInput` — the SAME consent-scope-gated
+ *   DoctorReportInput (from buildGatedDoctorReportInput) that produced
+ *   `generatedHtml`. ReportPreview and its sub-sections never read a sync
+ *   store or decode base64 directly; they render verbatim from gatedInput.
+ *   This guarantees a scope excluded from the PDF (e.g. general_health
+ *   withdrawn) is also excluded from the on-screen preview — single source
+ *   of truth, preview == PDF.
+ *
  * PDPA / Security:
  *   - No health data in route params (PDPA SD-9).
- *   - Reads data from module-level sync stores (same session — safe).
+ *   - The health-data-reading assembler (assembleReportHtml) reads module-level
+ *     sync stores ONLY inside buildGatedDoctorReportInput, ONLY for scopes that
+ *     passed the 5-scope consent gate (exclude-at-source, C2) — see
+ *     gatedReportAssembly.ts. The preview never reads a store directly.
  *   - No auth tokens in the PDF or in any log call.
  *   - Share is explicit and per-act (not auto-upload).
  *
@@ -45,23 +57,26 @@
  *   pdf-screen-rearm-btn            — re-arm button in blocked state
  */
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   View,
   Text,
+  TextInput,
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
   StyleSheet,
   SafeAreaView,
   Modal,
+  AppState,
+  type AppStateStatus,
 } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { useT } from '../i18n/LanguageContext';
 import type { Locale } from '../auth/types';
 import type { TokenStorage } from '../auth/tokenStorage';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { JitConsentSheet } from '../consent/JitConsentSheet';
 import { useJitConsent } from '../consent/useJitConsent';
 import { localCivilToday } from '../pregnancy/gestationalAge';
@@ -71,17 +86,19 @@ import { selfLogSyncStore } from '../selfLog/selfLogSyncStore';
 import { medicationPlanSyncStore } from '../medication/medicationPlanSyncStore';
 import { medicationLogSyncStore } from '../medication/medicationLogSyncStore';
 import { computeAdherence } from './medicationAdherence';
+import { consentStore } from '../consent/consentStore';
+import type { ConsentType } from '../consent/types';
+import type { PdfConsentScope } from './consentScopeGate';
+import { buildGatedDoctorReportInput } from './gatedReportAssembly';
 import {
   buildDoctorReportHtml,
   LABELS,
   isWithinRange,
   formatDateTime,
-  type ReportSelfLog,
-  type ReportMedicationPlan,
-  type ReportMedicationLog,
+  type DoctorReportInput,
 } from './doctorReportAssembler';
 import { kickCountChartSvg } from './reportCharts';
-import { createProductionPdfService } from './pdfService';
+import { createProductionPdfFileService } from './pdfFileService';
 import {
   decidePdfEgressAction,
   applyRearm as applyGateRearm,
@@ -97,19 +114,49 @@ import {
   applyPreviewReady,
   applyPreviewError,
   applyBackToBuilder,
+  applyStepUpPrompting,
+  applyStepUpFloorShown,
+  applyFloorInputChanged,
+  applyStepUpCancelled,
   type BuilderPhaseState,
 } from './DoctorPdfScreenLogic';
-import { decodeFieldFromBase64 } from '../capture/captureScreenLogic';
 import type { ReportProfile } from './doctorReportAssembler';
 import { formatYearMonth } from './monthYearFormatter';
 import { TH_MONTHS_SHORT, EN_MONTHS_SHORT } from '../i18n/thaiDate';
+import { runGatedPdfBuild, type GatedBuildState } from './pdfStepUpOrdering';
+import { createRealDeviceAuthAdapter } from '../accountRights/deviceAuthAdapter';
+import { matchesPdfStepUpConfirmWord } from './pdfStepUpConfirmWord';
+import { pdfGenerationAuditStore } from './pdfGenerationAudit';
+import {
+  createStepUpAuthorization,
+  consumeAuthorization,
+  invalidateAuthorization,
+  type StepUpAuthorization,
+} from './pdfStepUpSession';
 
-// ─── Lazy production PDF service singleton ────────────────────────────────────
+// ─── Lazy production PDF file service singleton ───────────────────────────────
 
-let _svc: ReturnType<typeof createProductionPdfService> | null = null;
-function getPdfService() {
-  if (!_svc) _svc = createProductionPdfService();
-  return _svc;
+let _fileSvc: ReturnType<typeof createProductionPdfFileService> | null = null;
+function getPdfFileService() {
+  if (!_fileSvc) _fileSvc = createProductionPdfFileService();
+  return _fileSvc;
+}
+
+let _deviceAuth: ReturnType<typeof createRealDeviceAuthAdapter> | null = null;
+function getDeviceAuth() {
+  if (!_deviceAuth) _deviceAuth = createRealDeviceAuthAdapter();
+  return _deviceAuth;
+}
+
+/**
+ * Metadata-only telemetry sink for the THROW-degrade signal (§2.3). No
+ * analytics wiring exists yet in this codebase for step-up events — this is
+ * a safe no-op boundary the caller can later route to a real sink without
+ * touching pdfStepUpGate.ts. NEVER logs error message content, PII, or
+ * health data (payload shape is enforced by PdfStepUpDegradeTelemetryData).
+ */
+function pdfStepUpTelemetry(): void {
+  // Intentionally a no-op today — see doc comment above.
 }
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -134,6 +181,8 @@ export function DoctorPdfScreen({
   onBack,
 }: DoctorPdfScreenProps): React.JSX.Element {
   const { t, locale } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
   const today = localCivilToday();
 
   // ── Builder state ──────────────────────────────────────────────────────────
@@ -184,100 +233,334 @@ export function DoctorPdfScreen({
   };
   const gateAction = decidePdfEgressAction(currentGateState);
 
-  // ── Preview / generate handler ─────────────────────────────────────────────
-  const handlePreviewTap = useCallback(async () => {
-    // Only call the assembler if consent is granted
-    if (gateAction !== 'generate') return;
+  // ── Step-up: single-flight guard + AUTHENTICATED invalidation (S-5/S-6) ────
+  // A monotonically-increasing "attempt token": each tap of Preview starts a
+  // new attempt; a stale attempt (superseded by background/nav-away/a newer
+  // tap) checks its own token before committing state so it can never clobber
+  // a later attempt (F-1/F-3 anti double-fire + S-6 background invalidation).
+  const stepUpAttemptRef = useRef(0);
+  const stepUpInFlightRef = useRef(false);
 
-    setBuilderState((prev) => applyGeneratingStarted(prev));
+  // Task #94 item 4 (appsec F-1): the purpose-built pdfStepUpSession
+  // StepUpAuthorization record (consume-once + timeout-invalidate,
+  // pdfStepUpSession.ts) is now the SOURCE OF TRUTH for whether an
+  // AUTHENTICATED authorization is still valid — it was previously fully
+  // unit-tested in isolation but never wired into this screen (dead code).
+  // Wiring it here means the tested single-use/invalidation semantics (S-6)
+  // govern the real flow instead of being re-derived ad hoc by the
+  // attempt-token counter alone; the attempt-token remains as the
+  // superseded-resolution guard (F-1/F-3 double-fire protection), while
+  // stepUpAuthRef tracks the AUTHENTICATED record itself.
+  const stepUpAuthRef = useRef<StepUpAuthorization | null>(null);
+
+  /**
+   * readStepUpAuthRef — reads stepUpAuthRef.current through a function-call
+   * boundary (TS narrowing workaround — see the call site in
+   * runStepUpAttempt for the full explanation of why a plain property
+   * access or local-variable copy is not sufficient here).
+   */
+  function readStepUpAuthRef(): StepUpAuthorization | null {
+    return stepUpAuthRef.current;
+  }
+
+  // AC-7/AC-7b/AC-8 — background during PROMPTING/THROW-backoff/GENERATING
+  // invalidates the in-flight attempt and returns to Builder (neutral cancel).
+  //
+  // AppState.currentState is typed as AppStateStatus but real RN test
+  // environments (jest-expo's AppState mock — see
+  // node_modules/react-native/jest/mocks/AppState.js) expose `currentState`
+  // as a bare jest.fn(), not a string — calling .match() on it throws
+  // (TypeError: appStateRef.current.match is not a function). This was
+  // caught by a REAL-hooks RNTL test (doctorPdfStepUpBackground.rntl.test.tsx)
+  // that this project's older useRef-stubbing motherRoom harness could never
+  // have exercised (it replaces useRef/useEffect with no-op shims). Coerce
+  // defensively with String(...) so this effect never throws regardless of
+  // what shape AppState.currentState happens to be in a given environment.
+  const appStateRef = useRef<string>(String(AppState.currentState ?? 'active'));
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (nextState: AppStateStatus) => {
+      const nextStr = String(nextState);
+      const wasBackground = /inactive|background/.test(appStateRef.current);
+      if (wasBackground && nextStr === 'active') {
+        // no-op on foreground — only backgrounding invalidates.
+      } else if (/inactive|background/.test(nextStr) && stepUpInFlightRef.current) {
+        // S-5/S-6: abandon the in-flight step-up/generate attempt.
+        stepUpAttemptRef.current += 1; // supersede any pending resolution
+        stepUpInFlightRef.current = false;
+        if (stepUpAuthRef.current) {
+          // Real StepUpAuthorization invalidation (F-1 wiring): a no-op if
+          // already consumed by a build that has since completed, but for
+          // the AC-8 window (background mid-GENERATING, authorization
+          // consumed but the assembler promise still in flight) this marks
+          // the record invalidated so any later code path that checks
+          // isAuthorizationValid() sees the true picture. The actual
+          // discard-the-result behavior is enforced by the attempt-token
+          // check in runStepUpAttempt's resolution handler below (the
+          // authorization record complements, not replaces, that guard).
+          stepUpAuthRef.current = invalidateAuthorization(stepUpAuthRef.current, 'background');
+        }
+        setBuilderState((prev) =>
+          prev.phase === 'stepup_prompting' || prev.phase === 'stepup_floor' || prev.phase === 'generating'
+            ? applyStepUpCancelled(prev)
+            : prev,
+        );
+      }
+      appStateRef.current = nextStr;
+    });
+    return () => { sub.remove(); };
+  }, []);
+
+  // ── Task #94 (compliance BLOCKER C1/C2) — real scope reader + audit bookkeeping ──
+  // consentStore.isGranted is ALREADY fail-closed (returns false for any
+  // unknown/absent type — see consentStore.ts), which satisfies the
+  // "absent/unreadable ⇒ exclude" half of C1. This thin wrapper additionally
+  // catches any THROW from the store itself (e.g. a corrupt in-memory
+  // record) so a read failure degrades to exclude rather than crashing the
+  // whole build — evaluateScopeGate in consentScopeGate.ts also has its own
+  // try/catch, so this is defense-in-depth, not the only guard.
+  const readPdfScopeConsent = useCallback((scope: PdfConsentScope): boolean => {
     try {
-      const { dateFrom, dateTo } = builderState;
-      // Read from stores — range filtering done inside assembler (data minimization)
-      const kickSessions = kickCountSyncStore.getActiveSessions().map((s) => ({
-        id: s.id,
-        startedAt: s.startedAt,
-        endedAt: s.endedAt ?? null,
-        movementCount: s.movementCount,
-        durationSeconds: s.durationSeconds ?? null,
-        gestationalWeekAtStart: s.gestationalWeekAtStart ?? null,
-        note: s.note ?? null,
-      }));
-      const appointments = calendarSyncStore.getActiveChecklistItems().map((c) => ({
-        id: c.id,
-        title: c.title,
-        scheduledAt: c.scheduledAt ?? null,
-        done: c.done,
-        category: c.category,
-        note: c.note ?? null,
-      }));
+      return consentStore.isGranted(scope as ConsentType);
+    } catch {
+      return false; // fail-CLOSED (C1) — unreadable ⇒ treated as not granted
+    }
+  }, []);
 
-      // Decode base64 self-log values before passing to the assembler (data minimization:
-      // assembler filters by range; we pass all live records and let it filter).
-      // Security: never log decoded values — MOTHER-health data (SD-5).
-      const selfLogs: ReportSelfLog[] = selfLogSyncStore.getSelfLogs().map((s) => ({
-        id: s.id,
-        loggedAt: s.loggedAt,
-        metricType: s.metricType,
-        valueNumeric: decodeFieldFromBase64(s.valueNumeric),
-        valueNumericSecondary: decodeFieldFromBase64(s.valueNumericSecondary),
-        valueText: decodeFieldFromBase64(s.valueText),
-        unit: s.unit ?? null,
-        note: decodeFieldFromBase64(s.note),
-      }));
+  // Populated synchronously by assembleReportHtml on every attempt (the ONLY
+  // writer); read by runStepUpAttempt right after the assembler settles to
+  // populate the REAL PdfGenerationAudit.includedScopes (task #94 item 3 —
+  // replaces the previous hardcoded `[]`). Never a health-VALUE — scope
+  // names only, safe to keep in a ref (mirrors §3.2 audit posture).
+  const lastIncludedScopesRef = useRef<PdfConsentScope[]>([]);
 
-      // Decode base64 medication plan name/dose before passing to the assembler.
-      // getPlans() returns only live (non-deleted) plans. Deleted plan logs are
-      // automatically routed to selfRecordedLogs by computeAdherence's orphan-routing
-      // rule (any log whose planId is not in the passed plan set → self-recorded).
-      // Security: NEVER log name or dose — SD-2/SD-5 drug-name health data.
-      const medicationPlans: ReportMedicationPlan[] = medicationPlanSyncStore.getPlans().map((p) => ({
-        id: p.id,
-        name: decodeFieldFromBase64(p.name) ?? '',
-        dose: decodeFieldFromBase64(p.dose) ?? null,
-        scheduleRule: p.scheduleRule ?? null,
-        active: p.active,
-        deletedAt: p.deletedAt ?? null,
-      }));
+  /**
+   * computeConsentSnapshotVersion — the REAL consent-text version used to
+   * decide this attempt (task #94 item 3; replaces the previous hardcoded
+   * 'v1'). Anchored to pdf_egress's latest known text version — pdf_egress
+   * is the master gate every build already requires to be granted (§5 E-8),
+   * so it is always present at the moment an audit row is written. Falls
+   * back to 'unknown' only in the theoretical case getLatestVersion can't
+   * resolve one (never blocks the build — the audit trail is a compliance
+   * safety net, not a user-facing gate, mirroring pdfGenerationAudit.ts's
+   * own best-effort posture).
+   */
+  const computeConsentSnapshotVersion = useCallback((): string => {
+    return consentStore.getLatestVersion('pdf_egress' as ConsentType) ?? 'unknown';
+  }, []);
 
-      // Decode medication log notes before passing to assembler.
-      // Assembler filters by range; we pass all live logs.
-      // Security: NEVER log occurrenceTime, note, or medicationPlanId — SD-5.
-      const medicationLogs: ReportMedicationLog[] = medicationLogSyncStore
-        .getLogs()
-        .map((l) => ({
-          id: l.id,
-          medicationPlanId: l.medicationPlanId ?? null,
-          occurrenceTime: l.occurrenceTime,
-          status: l.status,
-          note: decodeFieldFromBase64(l.note) ?? null,
-        }));
+  /**
+   * assembleReportHtml — invoked ONLY by runGatedPdfBuild, ONLY after step-up.
+   *
+   * Task #101 fix: returns BOTH the generated html AND the gated
+   * DoctorReportInput that produced it. The gated input is what
+   * ReportPreview renders from (single source of truth, preview == PDF) —
+   * it is stored in builderState.gatedInput by applyPreviewReady below.
+   */
+  const assembleReportHtml = useCallback((): Promise<{ html: string; input: DoctorReportInput }> => {
+    const { dateFrom, dateTo } = builderState;
 
-      const html = buildDoctorReportHtml({
-        profile,
-        kickSessions,
-        appointments,
-        selfLogs,
-        medicationPlans,
-        medicationLogs,
-        dateFrom,
-        dateTo,
-        reportDate: today,
-        locale,
-        includeSensitiveNotes: builderState.includeSensitiveNotes,
+    // Task #94 core fix: evaluate the 5-scope fail-CLOSED + exclude-at-source
+    // gate BEFORE any store is queried or any *_cipher/base64 field is
+    // decoded. buildGatedDoctorReportInput only calls a given store's
+    // getter when that store's gating scope resolved 'include' — an
+    // excluded scope's data is never queried, never decoded, never placed
+    // in the HTML (compliance ruling §2 C1/C2, ม.22 minimization).
+    const { input, includedScopes } = buildGatedDoctorReportInput({
+      readers: {
+        getKickSessions: () => kickCountSyncStore.getActiveSessions(),
+        getAppointments: () => calendarSyncStore.getActiveChecklistItems(),
+        getSelfLogs: () => selfLogSyncStore.getSelfLogs(),
+        getMedicationPlans: () => medicationPlanSyncStore.getPlans(),
+        getMedicationLogs: () => medicationLogSyncStore.getLogs(),
+      },
+      scopeReader: readPdfScopeConsent,
+      profile,
+      dateFrom,
+      dateTo,
+      reportDate: today,
+      locale,
+    });
+
+    lastIncludedScopesRef.current = includedScopes;
+
+    const html = buildDoctorReportHtml(input);
+    return Promise.resolve({ html, input });
+  }, [builderState, profile, today, locale, readPdfScopeConsent]);
+
+  /**
+   * runStepUpAttempt — the single choke-point that drives ONE step-up + build
+   * traversal (S-4: one call = one attempt). Called from the Preview tap AND
+   * re-called with updated floor input/cancel on each floor interaction —
+   * pdfStepUpGate.ts is stateless/pure, so this function re-invokes it fresh
+   * each time with the CURRENT builderState's floor fields.
+   *
+   * Ordering invariant (AC-2): health-data access happens ONLY inside
+   * assembleReportHtml, which is passed to runGatedPdfBuild as `assembler`
+   * and is invoked by that function ONLY after the gate resolves
+   * 'authenticated' — never called directly from this component.
+   */
+  const runStepUpAttempt = useCallback(
+    async (floorInput?: string, floorCancelled?: boolean) => {
+      if (stepUpInFlightRef.current) return; // F-1: single-flight guard
+      stepUpInFlightRef.current = true;
+      const myAttempt = ++stepUpAttemptRef.current;
+      // A fresh attempt starts with no authorization; one is created the
+      // instant the gate transitions to GENERATING (AUTHENTICATED consumed
+      // immediately, mirroring §3's "same tick, no user step between").
+      stepUpAuthRef.current = null;
+
+      const result = await runGatedPdfBuild({
+        deviceAuth: getDeviceAuth(),
+        telemetry: pdfStepUpTelemetry,
+        promptMessage: t('pdf.stepup.promptMessage'),
+        floorConfirmInput: floorInput,
+        floorLocale: builderState.floorBoundLocale ?? locale,
+        floorCancelled,
+        assembler: assembleReportHtml,
+        onStateChange: (state: GatedBuildState) => {
+          if (stepUpAttemptRef.current !== myAttempt) return; // superseded (background/new tap)
+          if (state === 'PROBING') return; // no dedicated UI state for PROBING (fast, no health read)
+          if (state === 'PROMPTING') {
+            setBuilderState((prev) => applyStepUpPrompting(prev));
+          } else if (state === 'LOCKLESS_FLOOR') {
+            setBuilderState((prev) =>
+              prev.phase === 'stepup_floor' ? prev : applyStepUpFloorShown(prev, locale),
+            );
+          } else if (state === 'GENERATING') {
+            // Task #94 item 4 (F-1): create + immediately consume the real
+            // StepUpAuthorization record (S-6 item 1 — consumption on entry
+            // to GENERATING, same tick as AUTHENTICATED). isAuthorizationValid
+            // is checked below when the result resolves; a background event
+            // in between (handled by the AppState effect above) calls
+            // invalidateAuthorization, which is a documented no-op on an
+            // already-consumed record (pdfStepUpSession.ts) — the actual
+            // discard-a-stale-result behavior is enforced by the myAttempt
+            // token check immediately below, which the authorization record
+            // corroborates rather than duplicates.
+            stepUpAuthRef.current = consumeAuthorization(createStepUpAuthorization());
+            setBuilderState((prev) => applyGeneratingStarted(prev));
+          }
+        },
       });
 
-      setBuilderState((prev) => applyPreviewReady(prev, html));
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'unknown_error';
-      setBuilderState((prev) => applyPreviewError(prev, msg));
-    }
-  }, [gateAction, builderState, profile, today, locale]);
+      if (stepUpAttemptRef.current !== myAttempt) return; // superseded — ignore stale resolution
+      stepUpInFlightRef.current = false;
 
-  // ── Share handler ──────────────────────────────────────────────────────────
+      // Task #94 item 4 (F-1): defense-in-depth alongside the myAttempt
+      // token check above — if somehow the token check passed but the
+      // wired StepUpAuthorization record was INVALIDATED (e.g. a future
+      // refactor adds another invalidation path), do not commit a result
+      // from an authorization that pdfStepUpSession.ts considers abandoned.
+      // Under the current wiring this is never independently reachable
+      // (the AppState handler already increments stepUpAttemptRef on
+      // background, which the check above already catches) — it exists so
+      // the tested single-use semantics are the SOURCE OF TRUTH per S-6,
+      // not merely mirrored by the ad hoc counter.
+      //
+      // Task #101 fix (found while wiring the preview-render test): this
+      // guard previously called isAuthorizationValid(), which is false for
+      // BOTH "invalidated" (abandoned mid-flight — the case this guard is
+      // meant to catch) AND "consumed" (the NORMAL state of every authRef
+      // by the time this line runs — see consumeAuthorization() at
+      // GENERATING entry above, a few lines up). Because every successful
+      // attempt's authRef is always consumed by this point, the old
+      // `!isAuthorizationValid(...)` check was TRUE on every 'generated'
+      // outcome, so this guard silently discarded EVERY successful build
+      // back to Builder — the on-screen preview was unreachable in the real
+      // app (masked because no prior test exercised the real success path
+      // through this component; only the background-abandons-the-attempt
+      // paths were covered). Narrowed to check invalidatedReason
+      // specifically — the actual "was this abandoned" signal — so a
+      // normal consumed-but-not-invalidated authorization is treated as
+      // valid for committing the result.
+      //
+      // Read `.current` through a function-call boundary before narrowing:
+      // TS's control-flow analysis sees the `stepUpAuthRef.current = null`
+      // assignment above (line ~400) and — unable to see through the async
+      // onStateChange closure that reassigns it — narrows
+      // `stepUpAuthRef.current` to the literal `null` at this point,
+      // collapsing `null && x.invalidatedReason` to `never` at the type
+      // level (TS2339) even though at runtime the ref has since been
+      // reassigned. A function call is a CFA boundary that discards this
+      // stale narrowing (a plain local-variable copy does NOT — TS still
+      // narrows the initializer expression first).
+      const authAtResolution = readStepUpAuthRef();
+      if (authAtResolution && authAtResolution.invalidatedReason !== null && result.outcome === 'generated') {
+        setBuilderState((prev) => applyStepUpCancelled(prev));
+        return;
+      }
+
+      if (result.outcome === 'cancelled') {
+        setBuilderState((prev) => applyStepUpCancelled(prev));
+        return;
+      }
+      if (result.outcome === 'floor_required') {
+        // Floor stays open (inert submit, F-2) — nothing else to do; the
+        // screen re-invokes runStepUpAttempt on the next keystroke/tap.
+        return;
+      }
+      if (result.outcome === 'error') {
+        // E-6/E-7: post-auth failure — audit a failed attempt (C-5 boundary:
+        // GENERATING was entered + reached assembly before failing).
+        // Task #94 item 3: record the REAL scopes that passed the gate on
+        // this attempt (lastIncludedScopesRef is populated iff assembleReportHtml
+        // ran — a timeout/error before assembly leaves it at its prior value,
+        // which is the correct "assembly never reached content" signal for
+        // this attempt too, since the C-5 boundary only writes this row when
+        // GENERATING *did* reach assembly).
+        void pdfGenerationAuditStore.appendRecord({
+          generatedAt: new Date().toISOString(),
+          rangeFrom: builderState.dateFrom,
+          rangeTo: builderState.dateTo,
+          status: 'failed',
+          includedScopes: lastIncludedScopesRef.current,
+          consentSnapshotVersion: computeConsentSnapshotVersion(),
+        });
+        setBuilderState((prev) => applyPreviewError(prev, result.reason));
+        return;
+      }
+      // 'generated'
+      void pdfGenerationAuditStore.appendRecord({
+        generatedAt: new Date().toISOString(),
+        rangeFrom: builderState.dateFrom,
+        rangeTo: builderState.dateTo,
+        status: result.value.html.length > 0 ? 'generated' : 'empty',
+        includedScopes: lastIncludedScopesRef.current,
+        consentSnapshotVersion: computeConsentSnapshotVersion(),
+      });
+      setBuilderState((prev) => applyPreviewReady(prev, result.value.html, result.value.input));
+    },
+    [builderState, locale, t, assembleReportHtml, computeConsentSnapshotVersion],
+  );
+
+  // ── Preview / generate handler — tap entry point (S-3) ─────────────────────
+  const handlePreviewTap = useCallback(async () => {
+    // Only start step-up if consent is granted (pdf_egress gate, §5 step (2)
+    // still applies — step-up is layered BEFORE it, not instead of it: the
+    // Preview button itself is disabled via isPreviewEnabled below whenever
+    // gateAction !== 'generate', so this guard is a defensive double-check).
+    if (gateAction !== 'generate') return;
+    await runStepUpAttempt();
+  }, [gateAction, runStepUpAttempt]);
+
+  // ── Floor input / confirm / cancel handlers (LOCKLESS_FLOOR sheet) ─────────
+  const handleFloorInputChange = useCallback((text: string) => {
+    setBuilderState((prev) => applyFloorInputChanged(prev, text));
+  }, []);
+
+  const handleFloorConfirm = useCallback(async () => {
+    await runStepUpAttempt(builderState.floorConfirmInput, false);
+  }, [runStepUpAttempt, builderState.floorConfirmInput]);
+
+  const handleFloorCancel = useCallback(async () => {
+    await runStepUpAttempt(builderState.floorConfirmInput, true);
+  }, [runStepUpAttempt, builderState.floorConfirmInput]);
+
+  // ── Share handler — C-PDF-3 race-safe delete-after-share (E2) ──────────────
   const handleShare = useCallback(async () => {
     if (!builderState.generatedHtml) return;
     try {
-      const result = await getPdfService().generateAndShare(builderState.generatedHtml);
+      const result = await getPdfFileService().generateSharePrint(builderState.generatedHtml);
       if (!result.ok) {
         setBuilderState((prev) => applyPreviewError(prev, result.error));
       }
@@ -362,12 +645,76 @@ export function DoctorPdfScreen({
   // ── JIT consent sheet (pdf_egress not yet granted) ────────────────────────
   const showJitSheet = jit.gate === 'show_jit' && builderState.phase === 'builder';
 
+  // ── Step-up: PROMPTING (OS biometric/passcode sheet is native — dim only) ──
+  // pdf-doctor-stepup-behavior.md §3: "App renders no custom prompt UI."
+  if (builderState.phase === 'stepup_prompting') {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View testID="pdf-screen-stepup-prompting" style={styles.generatingContainer}>
+          <ActivityIndicator color={theme.color.accent.interactive} size="large" />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // ── Step-up: LOCKLESS_FLOOR (type-to-confirm; NONE device or THROW fail-open) ──
+  if (builderState.phase === 'stepup_floor') {
+    const floorLocale = builderState.floorBoundLocale ?? locale;
+    const floorMatches = matchesPdfStepUpConfirmWord(builderState.floorConfirmInput, floorLocale);
+    return (
+      <SafeAreaView style={styles.container}>
+        <View testID="pdf-screen-stepup-floor" style={styles.blockedContainer}>
+          <Text
+            accessibilityRole="header"
+            style={styles.errorTitle}
+          >
+            {t('pdf.stepup.floorTitle')}
+          </Text>
+          <Text style={styles.blockedText}>
+            {t('pdf.stepup.floorBody')}
+          </Text>
+          <TextInput
+            testID="pdf-screen-stepup-floor-input"
+            style={styles.floorInput}
+            value={builderState.floorConfirmInput}
+            onChangeText={handleFloorInputChange}
+            accessibilityLabel={t('pdf.stepup.floorInputLabel')}
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          <TouchableOpacity
+            testID="pdf-screen-stepup-floor-confirm-btn"
+            style={[styles.primaryBtn, !floorMatches && styles.primaryBtnDisabled]}
+            onPress={() => void handleFloorConfirm()}
+            disabled={!floorMatches}
+            accessibilityRole="button"
+            accessibilityLabel={t('pdf.stepup.floorConfirmBtn')}
+            accessibilityState={{ disabled: !floorMatches }}
+          >
+            <Text style={[styles.primaryBtnText, !floorMatches && styles.primaryBtnTextDisabled]}>
+              {t('pdf.stepup.floorConfirmBtn')}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            testID="pdf-screen-stepup-floor-cancel-btn"
+            style={styles.rearmBtn}
+            onPress={() => void handleFloorCancel()}
+            accessibilityRole="button"
+            accessibilityLabel={t('pdf.stepup.floorCancelBtn')}
+          >
+            <Text style={styles.rearmBtnText}>{t('pdf.stepup.floorCancelBtn')}</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   // ── Generating spinner ─────────────────────────────────────────────────────
   if (builderState.phase === 'generating') {
     return (
       <SafeAreaView style={styles.container}>
         <View testID="pdf-screen-generating" style={styles.generatingContainer}>
-          <ActivityIndicator color={T.color.accent.interactive} size="large" />
+          <ActivityIndicator color={theme.color.accent.interactive} size="large" />
           <Text style={styles.generatingText}>{t('pdf.screen.generating')}</Text>
         </View>
       </SafeAreaView>
@@ -408,7 +755,11 @@ export function DoctorPdfScreen({
   }
 
   // ── Preview phase ──────────────────────────────────────────────────────────
-  if (builderState.phase === 'preview' && builderState.generatedHtml) {
+  // Task #101 fix: also require gatedInput — the preview renders EXCLUSIVELY
+  // from the gated DoctorReportInput (never a fresh direct store read), so
+  // it can only be shown once that gated input exists (set together with
+  // generatedHtml by applyPreviewReady after an authorized build).
+  if (builderState.phase === 'preview' && builderState.generatedHtml && builderState.gatedInput) {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.headerRow}>
@@ -436,12 +787,8 @@ export function DoctorPdfScreen({
           accessibilityLabel={t('pdf.screen.previewA11yLabel')}
         >
           <ReportPreview
-            html={builderState.generatedHtml}
-            dateFrom={builderState.dateFrom}
-            dateTo={builderState.dateTo}
-            profile={profile}
+            input={builderState.gatedInput}
             locale={locale}
-            includeSensitiveNotes={builderState.includeSensitiveNotes}
           />
         </ScrollView>
 
@@ -723,6 +1070,8 @@ interface ManifestRowProps {
 }
 
 function ManifestRow({ icon, label, badge }: ManifestRowProps): React.JSX.Element {
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
   return (
     <View style={styles.manifestRow}>
       <Text style={styles.manifestIcon} accessibilityElementsHidden>{icon}</Text>
@@ -739,41 +1088,34 @@ function ManifestRow({ icon, label, badge }: ManifestRowProps): React.JSX.Elemen
 /**
  * ReportPreview — native React Native render of the PDF sections.
  *
- * Mirrors the HTML structure from doctorReportAssembler so what the mother sees
- * is faithful to what will be in the PDF (spec §3 anti-surprise guarantee).
- * Renders verbatim values — no grading, no colour-coding, no interpretation.
- *
- * This uses React Native components so no WebView is needed.
- */
-interface ReportPreviewProps {
-  html: string;    // kept for potential future WebView upgrade
-  dateFrom: string;
-  dateTo: string;
-  profile: ReportProfile;
-  locale: Locale;
-  includeSensitiveNotes: boolean;
-}
-
-/**
- * ReportPreview — faithful native React Native render of the PDF sections.
+ * Task #101 fix (compliance): renders EXCLUSIVELY from the gated
+ * DoctorReportInput (`input` — the SAME value returned by
+ * buildGatedDoctorReportInput that produced the PDF's HTML). This module
+ * NEVER reads a sync store or decodes base64 directly — a scope excluded
+ * from the PDF (general_health / sensitive_lab_results) is therefore also
+ * absent from this on-screen preview, closing the consent-inconsistency
+ * gap (single source of truth, preview == PDF, spec §3 anti-surprise
+ * guarantee).
  *
  * Section labels, placeholder text, and the §7 disclaimer are derived from
- * the same LABELS map used by doctorReportAssembler, so the preview and the
- * actual PDF output can never drift apart (spec §3 anti-surprise guarantee).
+ * the same LABELS map used by doctorReportAssembler.
  *
  * Range filtering in KickCountPreviewSection and AppointmentPreviewSection
  * uses the exported isWithinRange helper from doctorReportAssembler — same
  * logic as the assembler's own filtering.
  */
-function ReportPreview({
-  dateFrom,
-  dateTo,
-  profile,
-  locale,
-  includeSensitiveNotes,
-}: ReportPreviewProps): React.JSX.Element {
+interface ReportPreviewProps {
+  /** The gated DoctorReportInput — same input that produced the PDF HTML. */
+  input: DoctorReportInput;
+  locale: Locale;
+}
+
+function ReportPreview({ input, locale }: ReportPreviewProps): React.JSX.Element {
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
   // Use locale directly — never infer language from translated string content.
   const L = LABELS[locale];
+  const { profile, dateFrom, dateTo, includeSensitiveNotes = false } = input;
 
   const lifecycleLabel =
     profile.lifecycle === 'postpartum' ? L.lifecyclePostpartum
@@ -801,9 +1143,11 @@ function ReportPreview({
       <Text style={styles.previewBody}>{L.edd}: {profile.edd}</Text>
       <Text style={styles.previewBody}>{L.gestationalWeek}: {profile.gestationalWeek} {L.weekUnit}</Text>
 
-      {/* Medication — real data from stores, adherence computed on-device (RULING 7.3) */}
+      {/* Medication — from the GATED input (empty array when general_health excluded) */}
       <Text style={styles.previewH2}>{L.medTitle}</Text>
       <MedicationPreviewSection
+        medicationPlans={input.medicationPlans ?? []}
+        medicationLogs={input.medicationLogs ?? []}
         dateFrom={dateFrom}
         dateTo={dateTo}
         locale={locale}
@@ -814,6 +1158,7 @@ function ReportPreview({
           as the PDF assembler: preview == PDF (single source of truth). */}
       <Text style={styles.previewH2}>{L.kickTitle}</Text>
       <KickCountPreviewSection
+        kickSessions={input.kickSessions}
         dateFrom={dateFrom}
         dateTo={dateTo}
         noDataLabel={L.noData}
@@ -821,9 +1166,10 @@ function ReportPreview({
         locale={locale}
       />
 
-      {/* Self-logs — real data from selfLogSyncStore, decoded and filtered (spec §3) */}
+      {/* Self-logs — from the GATED input (empty array when general_health excluded) */}
       <Text style={styles.previewH2}>{L.selfLogTitle}</Text>
       <SelfLogPreviewSection
+        selfLogs={input.selfLogs ?? []}
         dateFrom={dateFrom}
         dateTo={dateTo}
         locale={locale}
@@ -833,6 +1179,7 @@ function ReportPreview({
       {/* Appointments — filtered by isWithinRange from assembler (same logic) */}
       <Text style={styles.previewH2}>{L.apptTitle}</Text>
       <AppointmentPreviewSection
+        appointments={input.appointments}
         dateFrom={dateFrom}
         dateTo={dateTo}
         noDataLabel={L.noData}
@@ -857,32 +1204,38 @@ function ReportPreview({
  * KickCountPreviewSection — renders the kick-count bar chart SVG in the
  * native preview using react-native-svg's SvgXml.
  *
+ * Task #101 fix: `kickSessions` is passed in from the gated
+ * DoctorReportInput (already exclude-at-source filtered by general_health —
+ * an empty array when that scope is excluded) — this component no longer
+ * reads kickCountSyncStore directly.
+ *
  * SINGLE SOURCE OF TRUTH: calls the SAME kickCountChartSvg function used by
  * doctorReportAssembler, so the preview and PDF are guaranteed to show the
  * same chart (spec §3 anti-surprise guarantee).
  *
- * CONSENT: only rendered when gateAction === 'generate' (post-consent path).
- *   The chart SVG is built from live store data only after pdf_egress is granted.
- *
  * K-5b: neutral ink — no valence coloring (enforced in reportCharts.ts).
  */
 function KickCountPreviewSection({
+  kickSessions,
   dateFrom,
   dateTo,
   noDataLabel,
   chartTitle,
   locale,
 }: {
+  kickSessions: DoctorReportInput['kickSessions'];
   dateFrom: string;
   dateTo: string;
   noDataLabel: string;
   chartTitle: string;
   locale: Locale;
 }): React.JSX.Element {
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
   const L = LABELS[locale];
 
   // Apply the same filter / sort / cap as the PDF assembler (single source of truth)
-  const inRange = kickCountSyncStore.getActiveSessions()
+  const inRange = kickSessions
     .filter((s) => isWithinRange(s.startedAt, dateFrom, dateTo))
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
     .slice(0, 10);
@@ -935,8 +1288,11 @@ function KickCountPreviewSection({
 /**
  * SelfLogPreviewSection — native React Native preview of the self-log section.
  *
- * Reads from selfLogSyncStore, decodes base64 values, filters by range using
- * the same isWithinRange helper as the PDF assembler (single source of truth).
+ * Task #101 fix: `selfLogs` is passed in from the gated DoctorReportInput —
+ * already exclude-at-source filtered by general_health (empty array when
+ * excluded) and already DECODED (valueText/note are null when
+ * sensitive_lab_results is excluded — decoded by buildGatedDoctorReportInput,
+ * never here). This component performs NO store reads and NO base64 decode.
  *
  * Always rendered (numeric):  weight, blood_pressure — verbatim, no grading (INV-S1 / AC-20).
  * Gated (includeSensitiveNotes): swelling/lochia/symptom valueText; note (any type).
@@ -944,21 +1300,24 @@ function KickCountPreviewSection({
  * Security: NEVER log decoded values (SD-5).
  */
 function SelfLogPreviewSection({
+  selfLogs,
   dateFrom,
   dateTo,
   locale,
   includeSensitiveNotes,
 }: {
+  selfLogs: NonNullable<DoctorReportInput['selfLogs']>;
   dateFrom: string;
   dateTo: string;
   locale: Locale;
   includeSensitiveNotes: boolean;
 }): React.JSX.Element {
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
   const L = LABELS[locale];
 
-  // Decode + filter — same logic as handlePreviewTap / assembler (data minimization)
-  const inRange = selfLogSyncStore
-    .getSelfLogs()
+  // Filter by range only — values are ALREADY decoded by buildGatedDoctorReportInput.
+  const inRange = selfLogs
     .filter((s) => isWithinRange(s.loggedAt, dateFrom, dateTo))
     .sort((a, b) => a.loggedAt.localeCompare(b.loggedAt));
 
@@ -973,28 +1332,30 @@ function SelfLogPreviewSection({
 
         let line: string;
         if (s.metricType === 'weight') {
-          const val = decodeFieldFromBase64(s.valueNumeric) ?? '';
+          const val = s.valueNumeric ?? '';
           const unit = L.selfLogUnitKg;
           line = `${L.selfLogWeight} ${val} ${unit}`;
         } else if (s.metricType === 'blood_pressure') {
-          const sys = decodeFieldFromBase64(s.valueNumeric) ?? '';
-          const dia = decodeFieldFromBase64(s.valueNumericSecondary) ?? '';
+          const sys = s.valueNumeric ?? '';
+          const dia = s.valueNumericSecondary ?? '';
           line = `${L.selfLogBP} ${sys}/${dia} ${L.selfLogUnitMmhg}`;
         } else {
-          // swelling / lochia / symptom — valueText gated
+          // swelling / lochia / symptom — valueText already gated to null by
+          // buildGatedDoctorReportInput when sensitive_lab_results is excluded.
           const metricLabel =
             s.metricType === 'swelling' ? L.selfLogSwelling
               : s.metricType === 'lochia' ? L.selfLogLochia
                 : L.selfLogSymptom;
           if (includeSensitiveNotes) {
-            const val = decodeFieldFromBase64(s.valueText) ?? '';
+            const val = s.valueText ?? '';
             line = `${metricLabel} ${val}`;
           } else {
             line = `${metricLabel} · ${L.selfLogValueHidden}`;
           }
         }
 
-        const decodedNote = includeSensitiveNotes ? decodeFieldFromBase64(s.note) : null;
+        // note is already gated to null by buildGatedDoctorReportInput when excluded.
+        const decodedNote = includeSensitiveNotes ? (s.note ?? null) : null;
 
         return (
           <React.Fragment key={s.id}>
@@ -1012,49 +1373,45 @@ function SelfLogPreviewSection({
 /**
  * MedicationPreviewSection — native React Native preview of the medication section.
  *
- * Reads from medicationPlanSyncStore + medicationLogSyncStore, decodes base64 fields,
- * runs computeAdherence (same formula as PDF assembler — single source of truth).
+ * Task #101 fix: `medicationPlans`/`medicationLogs` come from the gated
+ * DoctorReportInput — already exclude-at-source filtered by general_health
+ * (empty arrays when excluded) and already DECODED (log note is null when
+ * sensitive_lab_results is excluded). This component performs NO store
+ * reads and NO base64 decode; it only runs computeAdherence (same formula
+ * as the PDF assembler — single source of truth).
  *
  * Adherence: plain count only — no grade, no colour (AC-20/INV-M1).
  * Note: gated on includeSensitiveNotes (§A.6).
  * Security: NEVER log name, dose, note, or occurrenceTime — SD-2/SD-5.
  */
 function MedicationPreviewSection({
+  medicationPlans,
+  medicationLogs,
   dateFrom,
   dateTo,
   locale,
   includeSensitiveNotes,
 }: {
+  medicationPlans: NonNullable<DoctorReportInput['medicationPlans']>;
+  medicationLogs: NonNullable<DoctorReportInput['medicationLogs']>;
   dateFrom: string;
   dateTo: string;
   locale: Locale;
   includeSensitiveNotes: boolean;
 }): React.JSX.Element {
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
   const L = LABELS[locale];
 
-  // Decode plans (live only) — deleted plan logs routed by orphan rule in computeAdherence
-  const plans: ReportMedicationPlan[] = medicationPlanSyncStore.getPlans().map((p) => ({
-    id: p.id,
-    name: decodeFieldFromBase64(p.name) ?? '',
-    dose: decodeFieldFromBase64(p.dose) ?? null,
-    scheduleRule: p.scheduleRule ?? null,
-    active: p.active,
-    deletedAt: p.deletedAt ?? null,
-  }));
-
-  // Decode logs (all live — computeAdherence filters by range internally)
-  const logs: ReportMedicationLog[] = medicationLogSyncStore.getLogs().map((l) => ({
-    id: l.id,
-    medicationPlanId: l.medicationPlanId ?? null,
-    occurrenceTime: l.occurrenceTime,
-    status: l.status,
-    note: decodeFieldFromBase64(l.note) ?? null,
-  }));
-
-  const { planAdherences, selfRecordedLogs } = computeAdherence(plans, logs, dateFrom, dateTo);
+  const { planAdherences, selfRecordedLogs } = computeAdherence(
+    medicationPlans,
+    medicationLogs,
+    dateFrom,
+    dateTo,
+  );
 
   // Filter to logs in range for per-dose display
-  const logsInRange = logs.filter((log) => {
+  const logsInRange = medicationLogs.filter((log) => {
     const d = log.occurrenceTime.substring(0, 10);
     return d >= dateFrom && d <= dateTo;
   });
@@ -1118,22 +1475,31 @@ function MedicationPreviewSection({
   );
 }
 
-/** Reads appointments in range from calendarSyncStore and renders them. */
+/**
+ * AppointmentPreviewSection — renders appointments passed in from the gated
+ * DoctorReportInput (Task #101 fix: no longer reads calendarSyncStore
+ * directly — already exclude-at-source filtered by general_health, empty
+ * array when excluded).
+ */
 function AppointmentPreviewSection({
+  appointments,
   dateFrom,
   dateTo,
   noDataLabel,
   doneLabel,
   pendingLabel,
 }: {
+  appointments: DoctorReportInput['appointments'];
   dateFrom: string;
   dateTo: string;
   noDataLabel: string;
   doneLabel: string;
   pendingLabel: string;
 }): React.JSX.Element {
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
   // Uses isWithinRange from doctorReportAssembler — same filtering as the PDF assembler.
-  const appts = calendarSyncStore.getActiveChecklistItems()
+  const appts = appointments
     .filter((c) => {
       if (!c.scheduledAt) return true; // undated — always include (mirrors assembler)
       return isWithinRange(c.scheduledAt, dateFrom, dateTo);
@@ -1161,8 +1527,9 @@ function AppointmentPreviewSection({
 
 // ─── Styles — ห้องแม่ Phase 2 B4: full semantic T.* migration ────────────────
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: T.color.surface.base },
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
+  container: { flex: 1, backgroundColor: t.color.surface.base },
 
   // Header row
   headerRow: {
@@ -1171,37 +1538,37 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: T.color.surface.divider,
+    borderBottomColor: t.color.surface.divider,
   },
   backBtn: { minWidth: 44, minHeight: 44, justifyContent: 'center' },
-  backBtnText: { fontSize: 22, color: T.color.text.primary },
+  backBtnText: { fontSize: 22, color: t.color.text.primary },
   backBtnSpacer: { minWidth: 44 },
   navTitle: {
     flex: 1,
     textAlign: 'center',
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.bodyLarge.size,
-    lineHeight: T.type.bodyLarge.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.bodyLarge.size,
+    lineHeight: t.type.bodyLarge.lineHeight,
+    color: t.color.text.heading,
   },
 
   // Builder
   builderContent: { paddingHorizontal: 20, paddingBottom: 32 },
   sectionLabel: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.label.size,
-    lineHeight: T.type.label.lineHeight,
-    letterSpacing: T.type.label.letterSpacing,
-    color: T.color.text.botanical,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.label.size,
+    lineHeight: t.type.label.lineHeight,
+    letterSpacing: t.type.label.letterSpacing,
+    color: t.color.text.botanical,
     marginTop: 20,
     marginBottom: 8,
   },
 
   // Month picker fields (v2 §8A.2 — replace preset chips)
   pickerFieldLabel: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
     marginTop: 12,
     marginBottom: 4,
   },
@@ -1211,199 +1578,214 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderRadius: T.radius.md,
+    borderRadius: t.radius.md,
     borderWidth: 1.5,
-    borderColor: T.color.surface.divider,
-    backgroundColor: T.color.surface.base,
+    borderColor: t.color.surface.divider,
+    backgroundColor: t.color.surface.base,
     minHeight: 48,
   },
   pickerFieldError: {
-    borderColor: T.input.border.error,
+    borderColor: t.input.border.error,
   },
   pickerFieldValue: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.heading,
   },
   pickerFieldChevron: {
     fontSize: 18,
-    color: T.color.text.primary,
+    color: t.color.text.primary,
   },
   rangeError: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.input.border.error,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.input.border.error,
     marginTop: 6,
   },
 
   // Manifest card
   manifestCard: {
-    backgroundColor: T.color.surface.subtle,
-    borderRadius: T.radius.md,
+    backgroundColor: t.color.surface.subtle,
+    borderRadius: t.radius.md,
     padding: 16,
     gap: 10,
   },
   manifestRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  manifestIcon: { fontSize: 16, color: T.color.text.primary, marginTop: 1, minWidth: 20 },
+  manifestIcon: { fontSize: 16, color: t.color.text.primary, marginTop: 1, minWidth: 20 },
   manifestLabel: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.heading,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.heading,
     flex: 1,
   },
   // mobile-reviewer fix (cluster 6 review): plain-text badge replacing the
   // tappable-looking "☐" glyph on the lab-notes row.
   manifestBadge: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
   },
 
   // Where card
   whereCard: {
-    backgroundColor: T.color.surface.subtle,
-    borderRadius: T.radius.md,
+    backgroundColor: t.color.surface.subtle,
+    borderRadius: t.radius.md,
     padding: 16,
     gap: 6,
   },
   whereText: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
   },
 
   // Buttons
   primaryBtn: {
-    backgroundColor: T.button.primary.bg,
-    borderRadius: T.radius.md,
-    minHeight: T.button.primary.height,
+    backgroundColor: t.button.primary.bg,
+    borderRadius: t.radius.md,
+    minHeight: t.button.primary.height,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 24,
   },
-  primaryBtnDisabled: { backgroundColor: T.scrim.amber },
+  primaryBtnDisabled: { backgroundColor: t.scrim.amber },
   primaryBtnText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.text.onDark,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.text.onDark,
   },
   primaryBtnTextDisabled: { opacity: 0.7 },
   previewBtnMt: { marginTop: 24 },
 
   secondaryBtn: {
-    borderRadius: T.radius.md,
-    minHeight: T.button.primary.height,
+    borderRadius: t.radius.md,
+    minHeight: t.button.primary.height,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 24,
     borderWidth: 1.5,
-    borderColor: T.color.accent.identity,
+    borderColor: t.color.accent.identity,
     flex: 1,
   },
   secondaryBtnText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.text.primary,
   },
 
   // Generating
   generatingContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 },
   generatingText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.text.primary,
   },
 
   // Error
   errorContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 },
   errorTitle: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.text.heading,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.text.heading,
     textAlign: 'center',
   },
 
   // Consent blocked
   blockedContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
   blockedText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.text.primary,
     textAlign: 'center',
   },
   rearmBtn: {
     paddingVertical: 10,
     paddingHorizontal: 20,
-    borderRadius: T.radius.sm,
+    borderRadius: t.radius.sm,
     borderWidth: 1.5,
-    borderColor: T.color.accent.identity,
+    borderColor: t.color.accent.identity,
   },
   rearmBtnText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
+  },
+
+  // Step-up LOCKLESS_FLOOR type-to-confirm input (mirrors DeleteAccountSheet's confirmInput)
+  floorInput: {
+    minHeight: t.input.height,
+    backgroundColor: t.input.bg,
+    borderWidth: 1.5,
+    borderColor: t.input.border.default,
+    borderRadius: t.radius.md,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.input.text,
+    width: '100%',
   },
 
   // Preview
   previewScroll: { flex: 1 },
   previewContent: { paddingHorizontal: 16, paddingVertical: 20 },
   previewPage: {
-    backgroundColor: T.color.surface.subtle,
-    borderRadius: T.radius.sm,
+    backgroundColor: t.color.surface.subtle,
+    borderRadius: t.radius.sm,
     padding: 20,
-    ...T.elev[1],
+    ...t.elev[1],
   },
   previewH1: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.heading2.size,
-    color: T.color.text.heading,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.heading2.size,
+    color: t.color.text.heading,
     marginBottom: 4,
   },
   previewRange: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
     marginBottom: 4,
   },
   previewH2: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.text.primary,
     marginTop: 14,
     marginBottom: 4,
   },
   previewBody: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.heading,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.heading,
     marginBottom: 2,
   },
   previewPlaceholder: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.micro.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.micro.size,
+    color: t.color.text.primary,
     fontStyle: 'italic',
   },
   previewLabHidden: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.micro.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.micro.size,
+    color: t.color.text.primary,
     marginTop: 12,
     fontStyle: 'italic',
   },
   previewDisclaimer: {
-    fontFamily: T.type.micro.fontFamily,
-    fontSize: T.type.micro.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.micro.fontFamily,
+    fontSize: t.type.micro.size,
+    color: t.color.text.primary,
     marginTop: 12,
   },
-  divider: { height: 1, backgroundColor: T.color.surface.divider, marginVertical: 12 },
+  divider: { height: 1, backgroundColor: t.color.surface.divider, marginVertical: 12 },
   chartContainer: { marginVertical: 8 },
   previewChartCaption: {
-    fontFamily: T.type.micro.fontFamily,
-    fontSize: T.type.micro.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.micro.fontFamily,
+    fontSize: t.type.micro.size,
+    color: t.color.text.primary,
     textAlign: 'center',
     marginTop: 2,
   },
@@ -1415,20 +1797,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderTopWidth: 1,
-    borderTopColor: T.color.surface.divider,
-    backgroundColor: T.color.surface.base,
+    borderTopColor: t.color.surface.divider,
+    backgroundColor: t.color.surface.base,
   },
 
   // ── Month/year picker modal styles (FIX 3, §8A.2) ───────────────────────────
   pickerOverlay: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: T.scrim.color,
+    backgroundColor: t.scrim.color,
   },
   pickerCard: {
-    backgroundColor: T.color.surface.base,
-    borderTopLeftRadius: T.radius.lg,
-    borderTopRightRadius: T.radius.lg,
+    backgroundColor: t.color.surface.base,
+    borderTopLeftRadius: t.radius.lg,
+    borderTopRightRadius: t.radius.lg,
     paddingHorizontal: 16,
     paddingBottom: 32,
     paddingTop: 4,
@@ -1439,27 +1821,27 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: T.color.surface.divider,
+    borderBottomColor: t.color.surface.divider,
     marginBottom: 12,
   },
   pickerCancelBtn: { minWidth: 56, paddingVertical: 4 },
   pickerCancelText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.text.primary,
   },
   pickerTitle: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.text.heading,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.text.heading,
     textAlign: 'center',
     flex: 1,
   },
   pickerDoneBtn: { minWidth: 56, paddingVertical: 4, alignItems: 'flex-end' },
   pickerDoneText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.text.primary,
   },
 
   // Year stepper row
@@ -1476,11 +1858,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pickerStepText: { fontSize: 22, color: T.color.text.primary },
+  pickerStepText: { fontSize: 22, color: t.color.text.primary },
   pickerYearLabel: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.bodyLarge.size,
-    color: T.color.text.heading,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.bodyLarge.size,
+    color: t.color.text.heading,
     minWidth: 100,
     textAlign: 'center',
   },
@@ -1497,23 +1879,24 @@ const styles = StyleSheet.create({
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: T.radius.md,
+    borderRadius: t.radius.md,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    backgroundColor: T.color.surface.base,
+    borderColor: t.color.surface.divider,
+    backgroundColor: t.color.surface.base,
   },
   pickerMonthCellSelected: {
-    backgroundColor: T.color.surface.wash.roselle,
-    borderColor: T.color.accent.identity,
+    backgroundColor: t.color.surface.wash.roselle,
+    borderColor: t.color.accent.identity,
   },
   pickerMonthLabel: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.heading,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.heading,
     textAlign: 'center',
   },
   pickerMonthLabelSelected: {
-    fontFamily: T.type.label.fontFamily,
-    color: T.color.text.heading,
+    fontFamily: t.type.label.fontFamily,
+    color: t.color.text.heading,
   },
 });
+}

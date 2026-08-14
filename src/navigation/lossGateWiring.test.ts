@@ -91,6 +91,14 @@ jest.mock('../pregnancy/PregnancyProfileContext', () => ({
 jest.mock('../i18n/LanguageContext', () => ({
   useT: () => ({ t: (k: string) => k, locale: 'th' }),
 }));
+jest.mock('../theme/ThemeContext', () => ({
+  useTheme: jest.fn(() => ({
+    mode: 'light',
+    setMode: jest.fn(),
+    resolvedScheme: 'light',
+    t: jest.requireActual('../theme/tokens').tokens.light,
+  })),
+}));
 
 // Icons: SVG imports must not fail in Node.
 jest.mock('../icons', () => ({
@@ -187,6 +195,17 @@ jest.mock('../screens/ManageConsentsScreen', () => ({ ManageConsentsScreen: jest
 jest.mock('../suggestion/SuggestionFlowScreen', () => ({ SuggestionFlowScreen: jest.fn(() => null) }));
 jest.mock('../capture/CaptureScreen', () => ({ CaptureScreen: jest.fn(() => null) }));
 jest.mock('../pdfReport/DoctorPdfScreen', () => ({ DoctorPdfScreen: jest.fn(() => null) }));
+// task #81 Part B — RootNavigator now imports pdfFileService (dynamic-require
+// wraps expo-print/expo-sharing/expo-file-system) for the C-PDF-4
+// stop-tracking sweep trigger. Mirrors the DoctorPdfScreen mock above — the
+// real module's dynamic require() crashes Jest if actually invoked (ESM-only
+// compiled native modules), so tests never exercise the real singleton.
+jest.mock('../pdfReport/pdfFileService', () => ({
+  createProductionPdfFileService: jest.fn(() => ({
+    sweepStrayPdfFiles: jest.fn(() => Promise.resolve({ sweptCount: 0 })),
+    generateSharePrint: jest.fn(() => Promise.resolve({ ok: true, fileUri: '' })),
+  })),
+}));
 jest.mock('../pregnancy/PregnancySummaryScreen', () => ({ PregnancySummaryScreen: jest.fn(() => null) }));
 jest.mock('./doctorReportRouteOptions', () => ({ DOCTOR_REPORT_ROUTE_OPTIONS: {} }));
 jest.mock('../pregnancy/pregnancyApiClient', () => ({ createPregnancyClient: jest.fn(() => ({})) }));

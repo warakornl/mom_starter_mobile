@@ -9,10 +9,11 @@
  */
 
 jest.mock('react-native', () => ({
-  View: 'View', Text: 'Text', TouchableOpacity: 'TouchableOpacity',
+  View: 'View', Text: 'Text', TouchableOpacity: 'TouchableOpacity', TextInput: 'TextInput',
   ScrollView: 'ScrollView', StyleSheet: { create: (o: unknown) => o },
   ActivityIndicator: 'ActivityIndicator', Modal: 'Modal', SafeAreaView: 'SafeAreaView',
   Platform: { OS: 'ios' },
+  AppState: { currentState: 'active', addEventListener: jest.fn(() => ({ remove: jest.fn() })) },
 }));
 jest.mock('react', () => {
   const r = jest.requireActual('react') as typeof import('react');
@@ -20,10 +21,28 @@ jest.mock('react', () => {
     ...r,
     useState: jest.fn((i: unknown) => [i, jest.fn()]),
     useCallback: jest.fn((fn: unknown) => fn),
+    // Step-up wiring (task #81) added useRef/useEffect to DoctorPdfScreen.
+    // This harness calls the component as a PLAIN FUNCTION (not via React's
+    // reconciler/dispatcher), so real useRef/useEffect would throw ("Cannot
+    // read properties of null"). Mirror the useState/useCallback treatment:
+    // useRef returns a fresh { current: initial } object per call (adequate
+    // for these structural/style-shape assertions, which never re-render or
+    // inspect ref identity across renders); useEffect is a no-op (the
+    // AppState subscription effect never needs to run for these tests).
+    useRef: jest.fn((i: unknown) => ({ current: i })),
+    useEffect: jest.fn(() => {}),
   };
 });
 jest.mock('../i18n/LanguageContext', () => ({
   useT: () => ({ t: (k: string) => k, locale: 'th' }),
+}));
+jest.mock('../theme/ThemeContext', () => ({
+  useTheme: jest.fn(() => ({
+    mode: 'light',
+    setMode: jest.fn(),
+    resolvedScheme: 'light',
+    t: jest.requireActual('../theme/tokens').tokens.light,
+  })),
 }));
 jest.mock('../consent/JitConsentSheet', () => ({ JitConsentSheet: () => null }));
 jest.mock('../consent/useJitConsent', () => ({
@@ -62,14 +81,23 @@ jest.mock('./doctorReportAssembler', () => ({
   formatDateTime: jest.fn((d: string) => d),
 }));
 jest.mock('./reportCharts', () => ({ kickCountChartSvg: jest.fn(() => '') }));
-jest.mock('./pdfService', () => ({ createProductionPdfService: jest.fn(() => ({})) }));
+jest.mock('./pdfFileService', () => ({ createProductionPdfFileService: jest.fn(() => ({})) }));
+jest.mock('./pdfStepUpOrdering', () => ({ runGatedPdfBuild: jest.fn() }));
+jest.mock('../accountRights/deviceAuthAdapter', () => ({ createRealDeviceAuthAdapter: jest.fn(() => ({})) }));
+jest.mock('./pdfStepUpConfirmWord', () => ({ matchesPdfStepUpConfirmWord: jest.fn(() => false) }));
+jest.mock('./pdfGenerationAudit', () => ({
+  pdfGenerationAuditStore: { appendRecord: jest.fn(() => Promise.resolve()) },
+}));
 jest.mock('./consentGate', () => ({
   decidePdfEgressAction: jest.fn(() => 'generate'),
   applyRearm: jest.fn((s: unknown) => s),
   initialPdfEgressGateState: { status: 'open' },
 }));
 jest.mock('./DoctorPdfScreenLogic', () => ({
-  builderPhaseInitial: jest.fn(() => ({ phase: 'builder', monthFrom: null, monthTo: null })),
+  builderPhaseInitial: jest.fn(() => ({
+    phase: 'builder', monthFrom: null, monthTo: null,
+    floorConfirmInput: '', floorBoundLocale: null,
+  })),
   applyMonthFromChanged: jest.fn((s: unknown) => s),
   applyMonthToChanged: jest.fn((s: unknown) => s),
   isDateRangeValid: jest.fn(() => true),
@@ -77,6 +105,10 @@ jest.mock('./DoctorPdfScreenLogic', () => ({
   applyPreviewReady: jest.fn((s: unknown) => s),
   applyPreviewError: jest.fn((s: unknown) => s),
   applyBackToBuilder: jest.fn((s: unknown) => s),
+  applyStepUpPrompting: jest.fn((s: unknown) => s),
+  applyStepUpFloorShown: jest.fn((s: unknown) => s),
+  applyFloorInputChanged: jest.fn((s: unknown) => s),
+  applyStepUpCancelled: jest.fn((s: unknown) => s),
 }));
 jest.mock('./monthYearFormatter', () => ({
   formatYearMonth: jest.fn((d: string | null | undefined) => d ?? ''),
@@ -229,6 +261,44 @@ describe('DoctorPdfScreen — ห้องแม่ Phase 2 B4 reskin', () => {
       expect(source).not.toContain('พ.ศ. ถัดไป ${');
       expect(source).not.toMatch(/`Previous year, \$\{/);
       expect(source).not.toMatch(/`Next year, \$\{/);
+    });
+  });
+
+  // ─── Task #94 (compliance BLOCKER, C1/C2 fail-closed + exclude-at-source; ──
+  // appsec F-1 pdfStepUpSession wiring) — FAIL-ON-REVERT source-level guards.
+  // The gate/audit logic is behaviorally proven in consentScopeGate.test.ts,
+  // gatedReportAssembly.test.ts, and doctorPdfStepUpBackground.rntl.test.tsx
+  // (real render/real hooks); this file's useState/useRef-stubbing harness
+  // cannot reach that logic at all (mirrors the convention above), so these
+  // guards only prevent a SILENT unwiring regression (e.g. someone
+  // reintroducing the old unconditional-store-read shape or hardcoding
+  // includedScopes/consentSnapshotVersion again) — they do not replace the
+  // behavioral tests.
+  describe('FAIL-ON-REVERT: task #94 compliance gate wiring stays wired', () => {
+    const fs = jest.requireActual('fs') as typeof import('fs');
+    const path = jest.requireActual('path') as typeof import('path');
+    const source = fs.readFileSync(path.join(__dirname, 'DoctorPdfScreen.tsx'), 'utf8');
+
+    it('assembleReportHtml routes through buildGatedDoctorReportInput (the exclude-at-source choke-point), not a raw store read', () => {
+      expect(source).toContain('buildGatedDoctorReportInput(');
+      // The old shape queried every store unconditionally before mapping —
+      // if this reappears without the gated wrapper, the C1/C2 fix regressed.
+      expect(source).not.toMatch(/kickCountSyncStore\.getActiveSessions\(\)\.map/);
+    });
+
+    it('the audit record uses the real computed scopes/version, not the old hardcoded [] / "v1"', () => {
+      expect(source).not.toMatch(/includedScopes:\s*\[\]/);
+      expect(source).not.toMatch(/consentSnapshotVersion:\s*'v1'/);
+      expect(source).toContain('lastIncludedScopesRef.current');
+      expect(source).toContain('computeConsentSnapshotVersion()');
+    });
+
+    it('the pdfStepUpSession StepUpAuthorization record is imported and actually used (F-1: was dead code)', () => {
+      expect(source).toContain("from './pdfStepUpSession'");
+      expect(source).toContain('createStepUpAuthorization()');
+      expect(source).toContain('consumeAuthorization(');
+      expect(source).toContain('invalidateAuthorization(');
+      expect(source).toContain('isAuthorizationValid(');
     });
   });
 });

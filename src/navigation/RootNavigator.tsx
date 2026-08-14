@@ -46,7 +46,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { RootStackParamList } from './types';
 import type { TokenStorage } from '../auth/tokenStorage';
 import type { Lifecycle } from '../pregnancy/types';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { localCivilToday } from '../pregnancy/gestationalAge';
 import { PregnancyProfileProvider, useProfileSnapshot, useProfileSnapshotSetter } from '../pregnancy/PregnancyProfileContext';
 import { runLossOfflineApply } from '../pregnancy/lossOfflineApplyWiring';
@@ -106,7 +106,8 @@ import {
 
 // ── Logout deps for SD-5 teardown (used by ProfileEditScreen) ─────────────────
 import { performLogout } from '../auth/performLogout';
-import { buildCommonLogoutDeps } from '../auth/buildLogoutDeps';
+import { buildCommonLogoutDeps, buildRevokeServerSide } from '../auth/buildLogoutDeps';
+import { createAuthClient } from '../auth/authApiClient';
 import { createPregnancyClient } from '../pregnancy/pregnancyApiClient';
 import { decodeDateFromWire } from '../pregnancy/hospitalStayCipher';
 import { supplySyncStore } from '../sync/supplySyncStore';
@@ -122,8 +123,19 @@ import { medicationPlanSyncStore } from '../medication/medicationPlanSyncStore';
 import { medicationLogSyncStore } from '../medication/medicationLogSyncStore';
 import { consumptionMappingStore } from '../autoStockDecrement/consumptionMappingStore';
 import { stockDecrementMarkerStore } from '../autoStockDecrement/stockDecrementMarkerStore';
+import { createProductionPdfFileService } from '../pdfReport/pdfFileService';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+
+// task #81 Part B — lazy production PDF file service singleton for the
+// C-PDF-4 stop-tracking sweep trigger (mirrors DoctorPdfScreen.tsx's own
+// lazy singleton — dynamic-require-backed, must not construct at module-eval
+// time).
+let _pdfFileSvcForStopTracking: ReturnType<typeof createProductionPdfFileService> | null = null;
+function getPdfFileServiceForStopTracking() {
+  if (!_pdfFileSvcForStopTracking) _pdfFileSvcForStopTracking = createProductionPdfFileService();
+  return _pdfFileSvcForStopTracking;
+}
 
 // ─── PregnancySummaryWrapper — SD-9-safe GET-on-mount container ───────────────
 //
@@ -182,6 +194,8 @@ function PregnancySummaryWrapper({
   lifecycle,
 }: PregnancySummaryWrapperProps): React.JSX.Element {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const pregnancySummaryWrapperStyles = makePregnancySummaryWrapperStyles(theme);
   const [loadState, setLoadState] = useState<PregnancySummaryLoadState>({ mode: 'loading' });
 
   useEffect(() => {
@@ -232,7 +246,7 @@ function PregnancySummaryWrapper({
   if (loadState.mode === 'loading') {
     return (
       <View style={pregnancySummaryWrapperStyles.center}>
-        <ActivityIndicator size="small" color={T.color.accent.interactive} />
+        <ActivityIndicator size="small" color={theme.color.accent.interactive} />
         <Text style={pregnancySummaryWrapperStyles.loadingText}>{t('home.loading')}</Text>
       </View>
     );
@@ -264,27 +278,29 @@ function PregnancySummaryWrapper({
   );
 }
 
-const pregnancySummaryWrapperStyles = StyleSheet.create({
+function makePregnancySummaryWrapperStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   center: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: T.color.surface.base,
+    backgroundColor: t.color.surface.base,
     gap: 12,
   },
   loadingText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.text.primary,
   },
   errorText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
     textAlign: 'center',
     paddingHorizontal: 24,
   },
 });
+}
 
 interface RootNavigatorProps {
   /** Secure token storage shared across all auth screens. */
@@ -301,6 +317,16 @@ interface RootNavigatorProps {
  */
 function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React.JSX.Element {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const doctorReportGuardStyles = makeDoctorReportGuardStyles(theme);
+
+  // 2.2 — server-side session revocation (POST /auth/logout). Shared across
+  // every performLogout() call site below via revokeServerSide.
+  const authClient = React.useMemo(() => createAuthClient(apiBaseUrl), [apiBaseUrl]);
+  const revokeServerSide = React.useMemo(
+    () => buildRevokeServerSide(authClient, tokenStorage),
+    [authClient, tokenStorage],
+  );
 
   // Read profile snapshot from context (updated by HomeTabScreen after GET profile, v2).
   // Safe defaults before the profile loads (same as old kickProps pattern).
@@ -429,10 +455,10 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
     <Stack.Navigator
       initialRouteName="Welcome"
       screenOptions={{
-        headerStyle: { backgroundColor: T.color.surface.base },
-        headerTintColor: T.color.text.heading,
+        headerStyle: { backgroundColor: theme.color.surface.base },
+        headerTintColor: theme.color.text.heading,
         headerTitleStyle: { fontFamily: 'Sarabun-SemiBold' },
-        contentStyle: { backgroundColor: T.color.surface.base },
+        contentStyle: { backgroundColor: theme.color.surface.base },
       }}
     >
       {/* Welcome / Landing */}
@@ -519,6 +545,7 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
               // SecureStore and ALL health stores are wiped (not just the
               // refresh token). Then navigate to Login + show successToast.
               void performLogout({
+                revokeServerSide,
                 clearTokens: () => tokenStorage.clear(),
                 ...buildCommonLogoutDeps(),
                 onComplete: () => {
@@ -773,6 +800,7 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
             onEditComplete={() => navigation.goBack()}
             onSessionExpired={() => {
               void performLogout({
+                revokeServerSide,
                 clearTokens: () => tokenStorage.clear(),
                 ...buildCommonLogoutDeps(),
                 onComplete: () =>
@@ -824,11 +852,15 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
                 generalHealthConsented: consentStore.isGranted('general_health'),
                 reanchor: (reminders, occurrences) => notificationsReanchor(reminders, occurrences),
               });
+              // task #81 Part B — C-PDF-4 cache sweep, trigger (c):
+              // stop-tracking. Best-effort — never blocks navigation.
+              void getPdfFileServiceForStopTracking().sweepStrayPdfFiles();
               navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
             }}
             onGoBack={() => navigation.goBack()}
             onSessionExpired={() => {
               void performLogout({
+                revokeServerSide,
                 clearTokens: () => tokenStorage.clear(),
                 ...buildCommonLogoutDeps(),
                 onComplete: () =>
@@ -861,6 +893,9 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
                     generalHealthConsented: consentStore.isGranted('general_health'),
                     reanchor: (reminders, occurrences) => notificationsReanchor(reminders, occurrences),
                   });
+                  // task #81 Part B — C-PDF-4 sweep, trigger (c): stop-tracking
+                  // (offline-apply path). Best-effort — never blocks navigation.
+                  void getPdfFileServiceForStopTracking().sweepStrayPdfFiles();
                   navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
                 },
               });
@@ -900,6 +935,7 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
             onGoBack={() => navigation.goBack()}
             onSessionExpired={() => {
               void performLogout({
+                revokeServerSide,
                 clearTokens: () => tokenStorage.clear(),
                 ...buildCommonLogoutDeps(),
                 onComplete: () =>
@@ -927,6 +963,7 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
             onSaveComplete={() => navigation.goBack()}
             onSessionExpired={() => {
               void performLogout({
+                revokeServerSide,
                 clearTokens: () => tokenStorage.clear(),
                 ...buildCommonLogoutDeps(),
                 onComplete: () =>
@@ -961,6 +998,7 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
             }
             onSessionExpired={() => {
               void performLogout({
+                revokeServerSide,
                 clearTokens: () => tokenStorage.clear(),
                 ...buildCommonLogoutDeps(),
                 onComplete: () =>
@@ -1468,19 +1506,21 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
 
 // ─── §report-edd-guard loading placeholder styles ─────────────────────────────
 
-const doctorReportGuardStyles = StyleSheet.create({
+function makeDoctorReportGuardStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   container: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: T.color.surface.base,
+    backgroundColor: t.color.surface.base,
   },
   text: {
     fontFamily: 'Sarabun-Regular',
     fontSize: 16,
-    color: T.color.text.primary,
+    color: t.color.text.primary,
   },
 });
+}
 
 // ─── Public export ────────────────────────────────────────────────────────────
 

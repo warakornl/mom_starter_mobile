@@ -47,9 +47,10 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from './types';
 import type { TokenStorage } from '../auth/tokenStorage';
 import { useProfileSnapshot } from '../pregnancy/PregnancyProfileContext';
-import { TAB_CONFIGS, TAB_BAR_TOKENS, INITIAL_TAB } from './tabNavigatorConfig';
+import { TAB_CONFIGS, TAB_BAR_TOKENS, makeTabBarTokens, INITIAL_TAB } from './tabNavigatorConfig';
 import type { TabConfig } from './tabNavigatorConfig';
 import { useT } from '../i18n/LanguageContext';
+import { useTheme } from '../theme/ThemeContext';
 import {
   TabChecklistIcon,
   TabCoinsIcon,
@@ -72,7 +73,8 @@ import { calendarSyncStore } from '../sync/calendarSyncStore';
 import {
   performLogout,
 } from '../auth/performLogout';
-import { buildCommonLogoutDeps } from '../auth/buildLogoutDeps';
+import { buildCommonLogoutDeps, buildRevokeServerSide } from '../auth/buildLogoutDeps';
+import { createAuthClient } from '../auth/authApiClient';
 import { supplySyncStore } from '../sync/supplySyncStore';
 import { kickCountSyncStore } from '../kickCount/kickCountSyncStore';
 import { clearDraft } from '../kickCount/kickCountDraftStore';
@@ -141,9 +143,12 @@ export interface BottomTabNavigatorProps {
  */
 function CustomTabBar({ state, navigation: tabNav }: BottomTabBarProps): React.JSX.Element {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const tabBarTokens = makeTabBarTokens(theme);
+  const tabBarStyles = makeTabBarStyles(tabBarTokens);
 
   // §8.5 focus ring: track keyboard/switch-control focused tab index.
-  // Uses TAB_BAR_TOKENS.focusRingColor (amber-600 #B8720E) for the ring border.
+  // Uses tabBarTokens.focusRingColor (amber-600 #B8720E) for the ring border.
   const [keyboardFocusedIndex, setKeyboardFocusedIndex] = useState<number | null>(null);
 
   return (
@@ -176,12 +181,12 @@ function CustomTabBar({ state, navigation: tabNav }: BottomTabBarProps): React.J
           // v3 Mother's Room: icon color = roselle-900 (active) or roselle-700 (inactive)
           // NO disc — icon sits directly on ivory-100 background
           const iconColor = isFocused
-            ? TAB_BAR_TOKENS.activeIconColor   // roselle-900 #4A2230
-            : TAB_BAR_TOKENS.inactiveColor;    // roselle-700 #7A3A52
+            ? tabBarTokens.activeIconColor   // roselle-900 #4A2230 (dark: darkTextH)
+            : tabBarTokens.inactiveColor;    // roselle-700 #7A3A52 (dark: darkTextP)
 
           const labelColor = isFocused
-            ? TAB_BAR_TOKENS.activeLabelColor  // roselle-900 #4A2230
-            : TAB_BAR_TOKENS.inactiveColor;    // roselle-700 #7A3A52
+            ? tabBarTokens.activeLabelColor  // roselle-900 #4A2230 (dark: darkTextH)
+            : tabBarTokens.inactiveColor;    // roselle-700 #7A3A52 (dark: darkTextP)
 
           return (
             <TouchableOpacity
@@ -230,19 +235,24 @@ function CustomTabBar({ state, navigation: tabNav }: BottomTabBarProps): React.J
   );
 }
 
-const tabBarStyles = StyleSheet.create({
+// Task #67: converted to a makeTabBarStyles(tabBarTokens) factory called
+// inside CustomTabBar with the LIVE theme-resolved tokens (makeTabBarTokens),
+// not the frozen light-only TAB_BAR_TOKENS — the tab bar is on every screen
+// and was the highest-priority DoD-3 dark-mode gap (see tabNavigatorConfig.ts).
+function makeTabBarStyles(tabBarTokens: ReturnType<typeof makeTabBarTokens>) {
+  return StyleSheet.create({
   safeArea: {
-    backgroundColor: TAB_BAR_TOKENS.background,  // ivory-100 #FBF6F1 (§4.1)
+    backgroundColor: tabBarTokens.background,  // ivory-100 #FBF6F1 (light) / darkBase (dark) §4.1
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: TAB_BAR_TOKENS.borderColor,   // #E8DDD5 (§1.3 divider)
+    borderTopColor: tabBarTokens.borderColor,   // #E8DDD5 (§1.3 divider)
   },
   container: {
     flexDirection: 'row',
     // §8.7 Dynamic Type: paddingVertical replaces fixed height: 56 so the bar
     // can grow when the OS text size is increased. minHeight preserves 56dp floor.
-    minHeight: TAB_BAR_TOKENS.contentHeight,
+    minHeight: tabBarTokens.contentHeight,
     paddingVertical: 4,
-    backgroundColor: TAB_BAR_TOKENS.background,  // ivory-100 #FBF6F1
+    backgroundColor: tabBarTokens.background,  // ivory-100 #FBF6F1
   },
   tabItem: {
     flex: 1,
@@ -253,10 +263,10 @@ const tabBarStyles = StyleSheet.create({
     paddingTop: 0,                 // underline at very top of tab zone
   },
   // §8.5: visible focus ring for keyboard / switch-control navigation.
-  // v3: uses TAB_BAR_TOKENS.focusRingColor (amber-600 #B8720E; was honey/700).
+  // v3: uses tabBarTokens.focusRingColor (amber-600 #B8720E; was honey/700).
   tabItemFocused: {
     borderWidth: 2,
-    borderColor: TAB_BAR_TOKENS.focusRingColor,  // amber-600 #B8720E
+    borderColor: tabBarTokens.focusRingColor,  // amber-600 #B8720E
     borderRadius: 10,
   },
   label: {
@@ -274,19 +284,20 @@ const tabBarStyles = StyleSheet.create({
   // §3.4: amber-700 2dp underline below icon — REPLACES disc
   activeUnderline: {
     width: '80%',                                      // covers most of tab column width
-    height: TAB_BAR_TOKENS.activeUnderlineHeight,      // 2dp
-    backgroundColor: TAB_BAR_TOKENS.activeUnderlineColor, // amber-700 #9A5F0A
+    height: tabBarTokens.activeUnderlineHeight,      // 2dp
+    backgroundColor: tabBarTokens.activeUnderlineColor, // amber-700 #9A5F0A
     borderRadius: 1,                                   // slight rounding
     marginBottom: 4,                                   // 4dp gap between underline and icon
   },
   // Placeholder for inactive tabs (same height as underline to keep icon positions aligned)
   underlinePlaceholder: {
     width: '80%',
-    height: TAB_BAR_TOKENS.activeUnderlineHeight,      // 2dp — same as underline
+    height: tabBarTokens.activeUnderlineHeight,      // 2dp — same as underline
     backgroundColor: 'transparent',
     marginBottom: 4,
   },
 });
+}
 
 // ─── Navigator component ──────────────────────────────────────────────────────
 
@@ -307,8 +318,11 @@ export function BottomTabNavigator({
   };
 
   // ── Shared logout runner (PDPA SD-5 cross-account-leak guard) ───────────────
+  // 2.2 — server-side session revocation (POST /auth/logout), best-effort.
   function handleLogout(): void {
+    const authClient = createAuthClient(apiBaseUrl);
     void performLogout({
+      revokeServerSide: buildRevokeServerSide(authClient, tokenStorage),
       clearTokens: () => tokenStorage.clear(),
       ...buildCommonLogoutDeps(),
       onComplete: () =>

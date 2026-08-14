@@ -34,7 +34,7 @@
 // it on Hermes, which silently broke every create handler). See src/polyfills/crypto.ts.
 import './src/polyfills/crypto';
 
-import React, { useMemo, useEffect, useCallback, useRef } from 'react';
+import React, { useMemo, useEffect, useCallback, useRef, useState } from 'react';
 import { Linking, AppState, type AppStateStatus } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNavigationContainerRef } from '@react-navigation/core';
@@ -62,10 +62,11 @@ import {
   attachExpensesSqlitePersistence,
   hydrateExpensesFromSqlite,
 } from './src/sync/expensesSqlitePersistence';
-import { T } from './src/theme/tokens';
 import { LanguageProvider } from './src/i18n/LanguageContext';
+import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { consentStore } from './src/consent/consentStore';
 import { lifecycleSnapshotStore } from './src/pregnancy/lifecycleSnapshotStore';
+import { configureLogoutBlockPersistence, loadLogoutBlockFromStorage } from './src/auth/performLogout';
 import { configureConsentQueueStorage, restoreConsentQueue } from './src/consent/consentSync';
 import {
   configureProfileVerbQueueStorage,
@@ -82,6 +83,8 @@ import {
   initCalendarPersistenceFromStorage,
 } from './src/deviceCalendar/deviceCalendarSingleton';
 import { createConsentApiClient } from './src/consent/consentApiClient';
+import { pdfGenerationAuditStore } from './src/pdfReport/pdfGenerationAudit';
+import { createProductionPdfFileService } from './src/pdfReport/pdfFileService';
 
 // ─── Splash screen — prevent auto-hide until fonts are ready (§2.2) ───────────
 // Must be called before any component renders.
@@ -123,6 +126,8 @@ const CONSENT_QUEUE_KEY = 'consent_queue_v1';
 const SUGGESTION_STATE_KEY = 'suggestion_state_v1';
 const PROFILE_VERB_QUEUE_KEY = 'profile_verb_queue_v1';
 const LIFECYCLE_SNAPSHOT_KEY = 'lifecycle_snapshot_v1';
+const LOGOUT_BLOCK_KEY = 'logout_block_v1';
+const PDF_GENERATION_AUDIT_KEY = 'pdf_generation_audit_v1';
 
 // F-2 (DR-4 item 3): all SecureStore.setItemAsync calls in this file pass
 // keychainAccessible: WHEN_UNLOCKED_THIS_DEVICE_ONLY as their 3rd argument —
@@ -153,6 +158,36 @@ lifecycleSnapshotStore.configurePersistence({
 });
 
 void lifecycleSnapshotStore.loadFromStorage();
+
+// 2.3 (security gate #71 item 2.3, PDPA ม.26/ม.37): the fail-closed
+// logout-teardown latch (performLogout.ts) MUST survive an app restart — an
+// in-memory-only latch resets on relaunch, which would let User B log in
+// over User A's un-wiped SQLite rows/consent/lifecycle state if teardown
+// failed and the app was killed before a successful retry. Configure the
+// durable binding and restore the latch BEFORE the login screen can be
+// reached (mirrors lifecycleSnapshotStore's loadFromStorage() call above).
+configureLogoutBlockPersistence({
+  save: (json: string) => SecureStore.setItemAsync(LOGOUT_BLOCK_KEY, json, SECURE_STORE_DEVICE_ONLY_OPTIONS),
+  load: () => SecureStore.getItemAsync(LOGOUT_BLOCK_KEY),
+  remove: () => SecureStore.deleteItemAsync(LOGOUT_BLOCK_KEY),
+});
+
+void loadLogoutBlockFromStorage();
+
+// task #81 Part C — mobile-local-only, metadata-only Doctor-PDF generation
+// audit (compliance on-device-pdf-doctor-pdpa.md §3.2): device-only
+// SecureStore, mirrors lifecycleSnapshotStore/consentStore wiring exactly.
+// No health payload is ever stored here — see pdfGenerationAudit.ts header.
+pdfGenerationAuditStore.configurePersistence({
+  save: (json: string) => SecureStore.setItemAsync(PDF_GENERATION_AUDIT_KEY, json, SECURE_STORE_DEVICE_ONLY_OPTIONS),
+  load: () => SecureStore.getItemAsync(PDF_GENERATION_AUDIT_KEY),
+  remove: () => SecureStore.deleteItemAsync(PDF_GENERATION_AUDIT_KEY),
+});
+
+// task #81 Part B — C-PDF-4 cache sweep, trigger (a): app STARTUP. Runs once
+// at module-eval time, before any screen mounts. Best-effort — a sweep
+// failure must never block app startup (sweepStrayPdfFiles() never throws).
+void createProductionPdfFileService().sweepStrayPdfFiles();
 
 suggestionStore.configurePersistence({
   save: (json: string) => SecureStore.setItemAsync(SUGGESTION_STATE_KEY, json, SECURE_STORE_DEVICE_ONLY_OPTIONS),
@@ -208,7 +243,61 @@ void consentStore.loadFromStorage().then(() => {
   syncCalendarBridgeConsentFromStore();
 });
 
-export default function App(): React.JSX.Element | null {
+/**
+ * App — thin root wrapper.
+ *
+ * ThemeProvider is mounted HERE, unconditionally, OUTSIDE the font/theme
+ * splash gate (which lives in AppInner). This is required for cold-start
+ * correctness (C-2..C-4): ThemeProvider's own useEffect performs the
+ * SecureStore read and fires onLoaded when it settles — if ThemeProvider
+ * were mounted only AFTER the gate released, that effect could never run
+ * and the gate would hang forever (chicken-and-egg). Same altitude as
+ * LanguageProvider (R-5), outside NavigationContainer.
+ */
+export default function App(): React.JSX.Element {
+  return (
+    <ThemeProviderWithGate>
+      {(themeLoaded) => <AppInner themeLoaded={themeLoaded} />}
+    </ThemeProviderWithGate>
+  );
+}
+
+/**
+ * ThemeProviderWithGate — mounts ThemeProvider unconditionally and exposes
+ * (themeLoaded, onLoaded) to its render-prop child via a stable closure, so
+ * AppInner's splash gate can read themeLoaded while ThemeProvider itself
+ * still renders (and its children — including AppInner via useTheme() —
+ * receive the live resolvedScheme/t on every change, gate or no gate).
+ */
+function ThemeProviderWithGate({
+  children,
+}: {
+  children: (themeLoaded: boolean, onLoaded: () => void) => React.ReactNode;
+}): React.JSX.Element {
+  const [themeLoaded, setThemeLoaded] = useState(false);
+  const handleThemeLoaded = useCallback(() => setThemeLoaded(true), []);
+
+  // C-4: bounded 400ms fallback — if the SecureStore read stalls, release the
+  // gate anyway (ThemeProvider's own mode state still starts at 'system' and
+  // will update independently the instant the real value arrives — spec #68
+  // fold-in: nothing here suppresses that later update).
+  useEffect(() => {
+    const timer = setTimeout(() => setThemeLoaded(true), 400);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <ThemeProvider onLoaded={handleThemeLoaded}>
+      {children(themeLoaded, handleThemeLoaded)}
+    </ThemeProvider>
+  );
+}
+
+function AppInner({
+  themeLoaded,
+}: {
+  themeLoaded: boolean;
+}): React.JSX.Element | null {
   const tokenStorage = useMemo(() => new SecureTokenStorage(), []);
 
   // ─── Calendar bridge: configure postConsent fn (BLOCKER 1 fix) ───────────────
@@ -259,6 +348,11 @@ export default function App(): React.JSX.Element | null {
         // Also re-sync consent snapshot in case a background push updated the
         // local consentStore (e.g. after a silent consent refresh).
         syncCalendarBridgeConsentFromStore();
+        // task #81 Part B — C-PDF-4 cache sweep, trigger (a) continued: also
+        // sweep on every FOREGROUND (not just cold-start module-eval), so a
+        // stray Doctor-PDF temp file left by a mid-share crash/kill is
+        // cleaned up promptly. Best-effort — never throws.
+        void createProductionPdfFileService().sweepStrayPdfFiles();
       }
       appState.current = nextState;
     });
@@ -292,15 +386,27 @@ export default function App(): React.JSX.Element | null {
     }
   }, [fontError]);
 
-  // ─── Splash gate — hide when fonts are ready ─────────────────────────────────
-  // §2.2: "Gate the root navigator render on fontsLoaded."
+  // ─── Theme cold-start gate (Task #67, theme-toggle-behavior.md §4 C-2..C-4) ──
+  //
+  // themeLoaded is owned by ThemeProviderWithGate (above) and threaded in as a
+  // prop — ThemeProvider itself performs the actual SecureStore read and
+  // updates its OWN internal mode state independently of this gate. Because
+  // that state update is independent of the gate, spec #68 fold-in is
+  // satisfied for free: if the real persisted value resolves AFTER the 400ms
+  // fallback has already released the gate, ThemeProvider still applies it
+  // and the app re-renders with the correct scheme — nothing here suppresses
+  // that later update.
+
+  // ─── Splash gate — hide when fonts AND theme are ready (C-2) ─────────────────
+  // §2.2 / C-2: "Gate the root navigator render on fontsLoaded" — extended to
+  // also wait on themeLoaded so the native splash covers the theme-mode read.
   const onLayoutRootView = useCallback(async () => {
-    if (fontsLoaded || fontError) {
+    if ((fontsLoaded || fontError) && themeLoaded) {
       await SplashScreen.hideAsync().catch(() => {
         // hideAsync may fail on hot-reload — non-fatal.
       });
     }
-  }, [fontsLoaded, fontError]);
+  }, [fontsLoaded, fontError, themeLoaded]);
 
   useEffect(() => {
     void onLayoutRootView();
@@ -329,22 +435,41 @@ export default function App(): React.JSX.Element | null {
     return () => { subscription.remove(); };
   }, []);
 
-  // §2.2: Gate render on font ready. null = splash visible (native gate).
+  // §2.2 / C-2..C-4: Gate render on BOTH font ready AND theme-mode loaded.
+  // null = splash visible (native gate). No visible frame paints until the
+  // resolved scheme is known — this is what prevents the light-flash.
   // fontError: if Sarabun failed we still render (system fallback covers).
   // fontsLoaded: both Sarabun + Fraunces loaded (or fontError = Fraunces-only failure).
-  if (!fontsLoaded && !fontError) {
+  if ((!fontsLoaded && !fontError) || !themeLoaded) {
     return null;
   }
 
   return (
     <LanguageProvider>
       <NavigationContainer ref={navigationRef}>
-        <StatusBar style="dark" backgroundColor={T.color.surface.base} />
+        <ThemedStatusBar />
         <RootNavigator
           tokenStorage={tokenStorage}
           apiBaseUrl={API_BASE_URL}
         />
       </NavigationContainer>
     </LanguageProvider>
+  );
+}
+
+/**
+ * ThemedStatusBar — C-5: the status bar content colour MUST track
+ * resolvedScheme (dark content on light backgrounds, light content on dark
+ * backgrounds), and its backgroundColor MUST use the active surface.base.
+ * Previously hardcoded `style="dark"` — the status bar text was invisible
+ * in dark mode before this fix.
+ */
+function ThemedStatusBar(): React.JSX.Element {
+  const { resolvedScheme, t } = useTheme();
+  return (
+    <StatusBar
+      style={resolvedScheme === 'dark' ? 'light' : 'dark'}
+      backgroundColor={t.color.surface.base}
+    />
   );
 }

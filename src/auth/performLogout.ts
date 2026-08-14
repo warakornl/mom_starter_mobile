@@ -20,6 +20,18 @@
  * this whole sequence is FAIL-CLOSED — see runLogoutTeardown() below.
  */
 export interface LogoutDeps {
+  /**
+   * BEST-EFFORT server-side session revocation (2.2 — POST /auth/logout via
+   * authApiClient.logout()). Called as the very FIRST step, before
+   * clearTokens/teardown, so the request still carries the (still-valid)
+   * refresh/access tokens. A network failure, timeout, or non-2xx response
+   * here MUST NEVER block or fail the local logout — this is a best-effort
+   * courtesy call to revoke the refresh-token family server-side; the local
+   * teardown proceeds unconditionally either way (performLogout catches any
+   * rejection). Optional (backward-compat) — omitted call sites/tests keep
+   * working as pure local-only logout.
+   */
+  revokeServerSide?: () => Promise<void>;
   /** Clear the secure token storage (access + refresh). */
   clearTokens: () => Promise<void>;
   /**
@@ -120,6 +132,21 @@ export interface LogoutDeps {
    * Optional (backward-compat) — added alongside auto-stock-decrement feature.
    */
   resetStockDecrementMarkerStore?: () => void;
+  /**
+   * Wipe the mobile-local-only Doctor-PDF generation audit trail
+   * (pdfGenerationAuditStore.reset()). Compliance on-device-pdf-doctor-pdpa.md
+   * §3.2 posture: "โดน logout-wipe" — this metadata-only history must not
+   * survive across accounts on the same device. Optional (backward-compat) —
+   * added alongside the task #81 step-up/audit/file-cleanup hardening.
+   */
+  resetPdfGenerationAuditStore?: () => Promise<void>;
+  /**
+   * Best-effort sweep of any leftover Doctor-PDF temp files in the cache
+   * directory (compliance §4.2, C-PDF-4 — rn-mobile-dev OWNED). Logout is
+   * one of the three required sweep trigger points (startup/foreground,
+   * logout, stop-tracking). Optional (backward-compat).
+   */
+  sweepPdfFiles?: () => Promise<void>;
   /** Clear the in-progress kick-count draft from secure store (best-effort). */
   clearKickCountDraft: () => Promise<void>;
   /** Runs LAST — navigate to the unauthenticated entry (e.g. Welcome). */
@@ -139,8 +166,86 @@ export interface LogoutDeps {
  * the login screen/flow calls isLoginBlockedByFailedLogout() independently.
  * clearLogoutBlock() is for the retry path (§6.3: "block the next login" —
  * not "block forever"): call it once a retried teardown succeeds.
+ *
+ * 2.3 PDPA ม.26/ม.37 FIX: this in-memory flag alone RESETS on app restart —
+ * if teardown fails and the user kills/restarts the app, the latch would
+ * silently clear while User A's data still sits un-wiped in SQLite, letting
+ * User B log in over it (cross-account leak). The flag is now backed by
+ * durable storage (see LogoutBlockStorage below): every write to
+ * `logoutBlocked` also persists (or clears) a durable marker, and
+ * `loadLogoutBlockFromStorage()` restores this in-memory flag from that
+ * durable marker.
+ *
+ * F-1 (appsec #86, restart race) FIX: App.tsx kicks
+ * `loadLogoutBlockFromStorage()` off at startup but deliberately does NOT
+ * await it (`void ...` — it must not block the splash screen), so the
+ * restore can still be in flight when the login screen is reachable. The
+ * ACTUAL fail-closed guarantee is therefore NOT "loaded before the login
+ * screen can be reached" — it is enforced at the single point every sign-in
+ * attempt passes through: `handleSignIn()` (loginScreenLogic.ts) `await`s
+ * `ensureLogoutBlockLoaded()` (a memoized wrapper around this same
+ * `loadLogoutBlockFromStorage()` call, see below) as its FIRST step, before
+ * ever reading `isLoginBlockedByFailedLogout()`. That await joins the
+ * still-in-flight startup load (or resolves immediately once it has already
+ * settled), so a fast login on a slow device can no longer read the
+ * pre-restore default of `false`.
  */
 let logoutBlocked = false;
+
+/**
+ * Durable storage seam for the fail-closed latch (2.3). Same shape as
+ * ConsentPersistStorage/LifecycleSnapshotStorage — production binding is
+ * expo-secure-store with WHEN_UNLOCKED_THIS_DEVICE_ONLY (device-only, no
+ * iCloud/Google backup), configured once at app startup via
+ * `configureLogoutBlockPersistence()`. Tests inject an in-memory double.
+ */
+export interface LogoutBlockStorage {
+  save(json: string): Promise<void>;
+  load(): Promise<string | null>;
+  /** Deletes the key entirely — used when the latch clears. */
+  remove(): Promise<void>;
+}
+
+let _logoutBlockStorage: LogoutBlockStorage | undefined;
+
+/** Inject durable storage for the fail-closed latch (call once at app startup). */
+export function configureLogoutBlockPersistence(storage: LogoutBlockStorage): void {
+  _logoutBlockStorage = storage;
+}
+
+/**
+ * Marker value persisted when the latch is set. Not sensitive (no tokens/PII)
+ * — just a boolean-ish flag — but namespaced/versioned like the other
+ * SecureStore-backed stores for forward compatibility.
+ */
+const LOGOUT_BLOCK_MARKER = JSON.stringify({ blocked: true, v: 1 });
+
+/**
+ * Fire-and-forget persist of the latch's CURRENT value to durable storage.
+ * Never throws — a failed persist here must not crash the caller; the
+ * in-memory latch is still correct for the rest of this JS session, and
+ * loadLogoutBlockFromStorage() only matters across a genuine restart (best
+ * effort, same posture as consentStore.saveToStorage()).
+ */
+function persistLogoutBlock(blocked: boolean): void {
+  if (!_logoutBlockStorage) return;
+  const storage = _logoutBlockStorage;
+  if (blocked) {
+    void storage.save(LOGOUT_BLOCK_MARKER).catch(() => {
+      // best-effort — see doc comment above
+    });
+  } else {
+    void storage.remove().catch(() => {
+      // best-effort — see doc comment above
+    });
+  }
+}
+
+/** Sets the in-memory latch AND (fire-and-forget) persists the change. */
+function setLogoutBlocked(blocked: boolean): void {
+  logoutBlocked = blocked;
+  persistLogoutBlock(blocked);
+}
 
 /** True if the last logout's critical teardown (SQLite + consent + lifecycle) failed. */
 export function isLoginBlockedByFailedLogout(): boolean {
@@ -149,7 +254,81 @@ export function isLoginBlockedByFailedLogout(): boolean {
 
 /** Clears the fail-closed latch — call after a retried teardown succeeds. */
 export function clearLogoutBlock(): void {
-  logoutBlocked = false;
+  setLogoutBlocked(false);
+}
+
+/**
+ * Restores the in-memory latch from durable storage (2.3). Call ONCE at app
+ * startup, BEFORE the login screen can be reached — mirrors
+ * lifecycleSnapshotStore.loadFromStorage() / consentStore.loadFromStorage().
+ *
+ * This is what makes the block survive a genuine app restart: a fresh JS
+ * module evaluation always starts with `logoutBlocked = false` in memory,
+ * but if a PRIOR session persisted a block (teardown failed and the app was
+ * killed before a successful retry), this restores it before handleSignIn's
+ * isLoginBlockedByFailedLogout() check can ever run.
+ *
+ * No-op (leaves the in-memory value as-is) if no storage has been configured,
+ * or if reading storage throws (fail-open on read error is intentional here —
+ * loadLogoutBlockFromStorage() enhances the safety net across restarts; it is
+ * not the ONLY gate. The synchronous in-memory check inside the same session
+ * still catches same-session failures regardless of storage availability).
+ */
+export async function loadLogoutBlockFromStorage(): Promise<void> {
+  if (!_logoutBlockStorage) return;
+  try {
+    const raw = await _logoutBlockStorage.load();
+    logoutBlocked = Boolean(raw);
+  } catch {
+    // Unreadable storage — leave the in-memory value unchanged.
+  }
+}
+
+/**
+ * Memoized in-flight/settled loadLogoutBlockFromStorage() promise (F-1,
+ * appsec option B — closes the "restart race" gap left by App.tsx's
+ * fire-and-forget `void loadLogoutBlockFromStorage()` call).
+ *
+ * App.tsx kicks the load off at startup but does NOT await it (by design —
+ * it must not block the splash screen). That leaves a window on a slow
+ * device/cold start where the login screen is reachable and
+ * isLoginBlockedByFailedLogout() still synchronously reads the pre-load
+ * default (`false`) even though a PRIOR session persisted a block — a fast
+ * login can slip through before the restore finishes (cross-account leak,
+ * PDPA ม.26/ม.37).
+ *
+ * ensureLogoutBlockLoaded() closes that window at the single point every
+ * sign-in attempt already passes through: handleSignIn() in
+ * loginScreenLogic.ts awaits this FIRST, before calling
+ * isLoginBlockedByFailedLogout(). The promise is memoized module-level so:
+ *  - the FIRST call (whether from App.tsx's fire-and-forget kickoff or from
+ *    handleSignIn) starts loadLogoutBlockFromStorage() exactly once;
+ *  - every subsequent call (including a concurrent one from a fast tap)
+ *    returns the SAME promise — awaiting it either joins the still-in-flight
+ *    load or resolves immediately if it already settled;
+ *  - no double-load, no lost update, no possibility of handleSignIn racing
+ *    ahead of the restore.
+ *
+ * Deliberately does not reset the memo on failure — loadLogoutBlockFromStorage()
+ * itself never rejects (it catches internally and leaves the in-memory value
+ * unchanged on an unreadable store), so "settled" and "successfully
+ * attempted" are the same event here.
+ */
+let _logoutBlockLoadPromise: Promise<void> | undefined;
+
+/**
+ * Ensures loadLogoutBlockFromStorage() has been kicked off and returns the
+ * SAME promise on every call (memoized) — see doc comment above.
+ *
+ * Callers that need to be certain the restart-restored latch is in memory
+ * before checking isLoginBlockedByFailedLogout() (currently: handleSignIn())
+ * MUST `await` this — the fail-closed guarantee depends on it.
+ */
+export function ensureLogoutBlockLoaded(): Promise<void> {
+  if (!_logoutBlockLoadPromise) {
+    _logoutBlockLoadPromise = loadLogoutBlockFromStorage();
+  }
+  return _logoutBlockLoadPromise;
 }
 
 /**
@@ -176,15 +355,28 @@ export async function retryFailedLogoutTeardown(
     await deps.wipeSqliteTables();
     deps.resetConsentStore();
     await deps.resetLifecycleSnapshot();
-    logoutBlocked = false;
+    setLogoutBlocked(false);
     return true;
   } catch {
-    logoutBlocked = true;
+    setLogoutBlocked(true);
     return false;
   }
 }
 
 export async function performLogout(deps: LogoutDeps): Promise<void> {
+  // ── 2.2: server-side revocation — BEST-EFFORT, FIRST step ──────────────
+  //
+  // Must run BEFORE clearTokens() so the request still carries the
+  // (still-valid) refresh/access tokens. A network/HTTP failure here must
+  // NEVER block or fail the local logout — catch and proceed unconditionally.
+  if (deps.revokeServerSide) {
+    try {
+      await deps.revokeServerSide();
+    } catch {
+      // Best-effort — server-side revocation failure never blocks local logout.
+    }
+  }
+
   try {
     await deps.clearTokens();
   } catch {
@@ -202,9 +394,9 @@ export async function performLogout(deps: LogoutDeps): Promise<void> {
     await deps.wipeSqliteTables();
     deps.resetConsentStore();
     await deps.resetLifecycleSnapshot();
-    logoutBlocked = false;
+    setLogoutBlocked(false);
   } catch {
-    logoutBlocked = true;
+    setLogoutBlocked(true);
   }
 
   // Health-store isolation (order irrelevant — independent singletons). Each is
@@ -228,6 +420,17 @@ export async function performLogout(deps: LogoutDeps): Promise<void> {
   if (deps.resetProfileVerbQueue) {
     await deps.resetProfileVerbQueue().catch(() => {
       // Queue clear is best-effort; never blocks logout.
+    });
+  }
+  if (deps.resetPdfGenerationAuditStore) {
+    await deps.resetPdfGenerationAuditStore().catch(() => {
+      // Best-effort — a failed audit wipe must never block logout.
+    });
+  }
+  if (deps.sweepPdfFiles) {
+    await deps.sweepPdfFiles().catch(() => {
+      // Best-effort — a failed sweep must never block logout; the next
+      // startup/foreground sweep (C-PDF-4) is the safety net.
     });
   }
   deps.onComplete();

@@ -36,7 +36,22 @@ import { stockDecrementMarkerStore } from '../autoStockDecrement/stockDecrementM
 import { lifecycleSnapshotStore } from '../pregnancy/lifecycleSnapshotStore';
 import { bootstrapDatabase } from '../db/dbBootstrap';
 import { wipeAllSqliteTables } from '../db/sqliteTeardown';
+import { pdfGenerationAuditStore } from '../pdfReport/pdfGenerationAudit';
+import { createProductionPdfFileService } from '../pdfReport/pdfFileService';
 import type { LogoutDeps } from './performLogout';
+import type { AuthClient } from './authApiClient';
+import type { TokenStorage } from './tokenStorage';
+
+/**
+ * Lazy production PDF file service singleton — mirrors DoctorPdfScreen.tsx's
+ * own lazy singleton (dynamic-require-backed; must not be constructed at
+ * module-eval time, which would crash Jest on the native module import).
+ */
+let _pdfFileSvc: ReturnType<typeof createProductionPdfFileService> | null = null;
+function getPdfFileServiceForLogout() {
+  if (!_pdfFileSvc) _pdfFileSvc = createProductionPdfFileService();
+  return _pdfFileSvc;
+}
 
 /**
  * Every LogoutDeps field EXCEPT `clearTokens` and `onComplete` — the two
@@ -67,5 +82,39 @@ export function buildCommonLogoutDeps(): CommonLogoutDeps {
     resetSuggestionStore: () => suggestionStore.reset(),
     resetExpensesStore: () => expensesSyncStore.reset(),
     clearKickCountDraft: () => clearDraft(),
+    // task #81 Part B/C — compliance §3.2 (audit logout-wipe) + §4.2 (C-PDF-4
+    // sweep, logout is one of the 3 required trigger points).
+    resetPdfGenerationAuditStore: () => pdfGenerationAuditStore.reset(),
+    sweepPdfFiles: async () => {
+      await getPdfFileServiceForLogout().sweepStrayPdfFiles();
+    },
+  };
+}
+
+/**
+ * Builds the `revokeServerSide` LogoutDeps fn (2.2 — POST /auth/logout via
+ * authApiClient.logout()).
+ *
+ * Reads the CURRENT refresh token from `tokenStorage` (must be called BEFORE
+ * clearTokens() clears it — performLogout.ts already sequences this: the
+ * revokeServerSide dep runs as the very first step). If there is no stored
+ * refresh token (e.g. already-cleared / never-logged-in edge cases), this is
+ * a no-op — nothing to revoke.
+ *
+ * This function does NOT itself catch/swallow errors — performLogout.ts is
+ * the single best-effort boundary (network/HTTP failures there never block
+ * local logout). Keeping the try/catch centralized there (not duplicated in
+ * every builder) avoids two different "best-effort" implementations drifting.
+ *
+ * NEVER logs the access/refresh token (matches authApiClient.ts's posture).
+ */
+export function buildRevokeServerSide(
+  client: Pick<AuthClient, 'logout'>,
+  tokenStorage: Pick<TokenStorage, 'load'>,
+): () => Promise<void> {
+  return async () => {
+    const tokens = await tokenStorage.load();
+    if (!tokens) return;
+    await client.logout({ refreshToken: tokens.refreshToken }, tokens.accessToken);
   };
 }

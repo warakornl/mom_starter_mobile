@@ -16,7 +16,11 @@ import {
   isLoginBlockedByFailedLogout,
   clearLogoutBlock,
   retryFailedLogoutTeardown,
+  configureLogoutBlockPersistence,
+  loadLogoutBlockFromStorage,
+  ensureLogoutBlockLoaded,
   type LogoutDeps,
+  type LogoutBlockStorage,
 } from './performLogout';
 
 function makeDeps(overrides: Partial<LogoutDeps> = {}): {
@@ -41,6 +45,43 @@ function makeDeps(overrides: Partial<LogoutDeps> = {}): {
   };
   return { deps, calls };
 }
+
+// ─── revokeServerSide — item 2.2: server-side session revocation on logout ────
+//
+// Logout previously only cleared LOCAL tokens/state — the server-side refresh-
+// token family was never revoked (POST /auth/logout, authApiClient.logout()).
+// A stolen/leaked refresh token therefore stayed valid after the user "logged
+// out" on their own device. `revokeServerSide` is a BEST-EFFORT dep called
+// FIRST (before clearTokens/teardown) — a network/HTTP failure must NEVER
+// block or fail the local logout.
+
+describe('performLogout — revokeServerSide (2.2: server-side session revocation)', () => {
+  it('calls revokeServerSide as the FIRST step, before clearTokens', async () => {
+    const { deps, calls } = makeDeps({
+      revokeServerSide: async () => { calls.push('revokeServerSide'); },
+    });
+    await performLogout(deps);
+    expect(calls[0]).toBe('revokeServerSide');
+    expect(calls.indexOf('revokeServerSide')).toBeLessThan(calls.indexOf('clearTokens'));
+  });
+
+  it('still completes local logout (clearTokens, teardown, onComplete) when revokeServerSide rejects (network/HTTP failure is non-fatal)', async () => {
+    const { deps, calls } = makeDeps({
+      revokeServerSide: async () => { throw new Error('network error / 401 / 500'); },
+    });
+    await performLogout(deps);
+    expect(calls).toEqual(
+      expect.arrayContaining(['clearTokens', 'wipeSqliteTables', 'onComplete']),
+    );
+    expect(calls[calls.length - 1]).toBe('onComplete');
+  });
+
+  it('still completes local logout when revokeServerSide is omitted (backward-compat, optional dep)', async () => {
+    const { deps, calls } = makeDeps(); // no revokeServerSide
+    await performLogout(deps);
+    expect(calls[calls.length - 1]).toBe('onComplete');
+  });
+});
 
 describe('performLogout — clears tokens + all health stores, then navigates', () => {
   it('calls every clear/reset step and onComplete', async () => {
@@ -197,6 +238,61 @@ describe('performLogout — resetExpensesStore (PDPA: no cross-account expense l
   it('still navigates + continues even if resetExpensesStore throws synchronously', async () => {
     const { deps, calls } = makeDeps({
       resetExpensesStore: () => { throw new Error('expenses store reset failure'); },
+    });
+    await performLogout(deps);
+    expect(calls[calls.length - 1]).toBe('onComplete');
+  });
+});
+
+// ─── resetPdfGenerationAuditStore + sweepPdfFiles — task #81 Part B/C ─────────
+// Compliance on-device-pdf-doctor-pdpa.md §3.2 (audit logout-wipe posture)
+// + §4.2 (C-PDF-4 sweep OWNED by rn-mobile-dev, "logout" is one of the 3
+// required sweep trigger points).
+
+describe('performLogout — resetPdfGenerationAuditStore (compliance §3.2 logout-wipe)', () => {
+  it('calls resetPdfGenerationAuditStore when provided', async () => {
+    const { deps, calls } = makeDeps({
+      resetPdfGenerationAuditStore: async () => { calls.push('resetPdfGenerationAuditStore'); },
+    });
+    await performLogout(deps);
+    expect(calls).toContain('resetPdfGenerationAuditStore');
+    expect(calls[calls.length - 1]).toBe('onComplete');
+  });
+
+  it('still navigates when resetPdfGenerationAuditStore is omitted (backward-compat, optional dep)', async () => {
+    const { deps, calls } = makeDeps();
+    await performLogout(deps);
+    expect(calls[calls.length - 1]).toBe('onComplete');
+  });
+
+  it('still navigates + continues even if resetPdfGenerationAuditStore rejects', async () => {
+    const { deps, calls } = makeDeps({
+      resetPdfGenerationAuditStore: async () => { throw new Error('wipe failed'); },
+    });
+    await performLogout(deps);
+    expect(calls[calls.length - 1]).toBe('onComplete');
+  });
+});
+
+describe('performLogout — sweepPdfFiles (compliance §4.2 C-PDF-4, logout is a required trigger)', () => {
+  it('calls sweepPdfFiles when provided', async () => {
+    const { deps, calls } = makeDeps({
+      sweepPdfFiles: async () => { calls.push('sweepPdfFiles'); },
+    });
+    await performLogout(deps);
+    expect(calls).toContain('sweepPdfFiles');
+    expect(calls[calls.length - 1]).toBe('onComplete');
+  });
+
+  it('still navigates when sweepPdfFiles is omitted (backward-compat, optional dep)', async () => {
+    const { deps, calls } = makeDeps();
+    await performLogout(deps);
+    expect(calls[calls.length - 1]).toBe('onComplete');
+  });
+
+  it('still navigates + continues even if sweepPdfFiles rejects', async () => {
+    const { deps, calls } = makeDeps({
+      sweepPdfFiles: async () => { throw new Error('sweep failed'); },
     });
     await performLogout(deps);
     expect(calls[calls.length - 1]).toBe('onComplete');
@@ -401,6 +497,182 @@ describe('performLogout — F1 fail-closed CRITICAL teardown', () => {
     const succeeding = makeDeps();
     await performLogout(succeeding.deps);
     expect(isLoginBlockedByFailedLogout()).toBe(false);
+  });
+});
+
+// ─── 2.3: persisted fail-closed latch (SecureStore) — survives app restart ────
+//
+// PDPA ม.26/ม.37: the in-memory `logoutBlocked` latch RESETS on app restart —
+// if teardown fails and the user restarts the app, the latch clears while
+// User A's data still sits in SQLite, so User B can log in over it
+// (cross-account leak). Fix: persist the block to durable storage (device-only,
+// same posture as consentStore/lifecycleSnapshotStore) the moment teardown
+// fails; restore it into the in-memory latch on the NEXT app startup via
+// loadLogoutBlockFromStorage(); clear the persisted value on a successful retry.
+
+function makeInMemoryLogoutBlockStorage(): LogoutBlockStorage & { calls: string[] } {
+  let stored: string | null = null;
+  const calls: string[] = [];
+  return {
+    calls,
+    save: async (json: string) => { calls.push(`save:${json}`); stored = json; },
+    load: async () => { calls.push('load'); return stored; },
+    remove: async () => { calls.push('remove'); stored = null; },
+  };
+}
+
+describe('performLogout — persisted fail-closed latch (2.3)', () => {
+  afterEach(() => {
+    clearLogoutBlock();
+    // Reset persistence wiring between tests so suites don't leak storage.
+    configureLogoutBlockPersistence(makeInMemoryLogoutBlockStorage());
+  });
+
+  it('persists the block to storage the moment critical teardown fails', async () => {
+    const storage = makeInMemoryLogoutBlockStorage();
+    configureLogoutBlockPersistence(storage);
+
+    const { deps } = makeDeps({
+      wipeSqliteTables: async () => { throw new Error('sqlite wipe failed'); },
+    });
+    await performLogout(deps);
+
+    expect(isLoginBlockedByFailedLogout()).toBe(true);
+    // The persisted value must reflect the block (some truthy marker).
+    const persisted = await storage.load();
+    expect(persisted).toBeTruthy();
+  });
+
+  it('clears the persisted block when a retry succeeds', async () => {
+    const storage = makeInMemoryLogoutBlockStorage();
+    configureLogoutBlockPersistence(storage);
+
+    const failing = makeDeps({
+      wipeSqliteTables: async () => { throw new Error('sqlite wipe failed'); },
+    });
+    await performLogout(failing.deps);
+    expect(await storage.load()).toBeTruthy();
+
+    const succeeding = makeDeps();
+    const ok = await retryFailedLogoutTeardown(succeeding.deps);
+    expect(ok).toBe(true);
+    expect(await storage.load()).toBeFalsy();
+  });
+
+  it('loadLogoutBlockFromStorage() restores the in-memory latch from a persisted block (simulates app restart reading disk)', async () => {
+    const storage = makeInMemoryLogoutBlockStorage();
+    // Seed storage as if a PRIOR app session had failed teardown and persisted it.
+    await storage.save('blocked');
+    configureLogoutBlockPersistence(storage);
+
+    // Before loading, a truly fresh module would have logoutBlocked=false —
+    // loadLogoutBlockFromStorage() is the startup call that restores it.
+    await loadLogoutBlockFromStorage();
+
+    expect(isLoginBlockedByFailedLogout()).toBe(true);
+  });
+
+  it('loadLogoutBlockFromStorage() leaves the latch false when storage has no persisted block', async () => {
+    const storage = makeInMemoryLogoutBlockStorage();
+    configureLogoutBlockPersistence(storage);
+
+    await loadLogoutBlockFromStorage();
+
+    expect(isLoginBlockedByFailedLogout()).toBe(false);
+  });
+
+  it('a successful (non-retry) performLogout clears any persisted block', async () => {
+    const storage = makeInMemoryLogoutBlockStorage();
+    configureLogoutBlockPersistence(storage);
+
+    const failing = makeDeps({
+      wipeSqliteTables: async () => { throw new Error('sqlite wipe failed'); },
+    });
+    await performLogout(failing.deps);
+    expect(await storage.load()).toBeTruthy();
+
+    const succeeding = makeDeps();
+    await performLogout(succeeding.deps);
+    expect(await storage.load()).toBeFalsy();
+  });
+});
+
+// ─── ensureLogoutBlockLoaded — memoized loader (F-1 restart-race fix) ─────────
+//
+// appsec #86 finding F-1: App.tsx's startup call is `void
+// loadLogoutBlockFromStorage()` — fire-and-forget. ensureLogoutBlockLoaded()
+// gives handleSignIn() a single point to `await` the SAME load (whether it
+// was already kicked off by App.tsx or is being triggered for the first time
+// by this call), closing the restart-race window without touching App.tsx's
+// splash gate.
+
+describe('ensureLogoutBlockLoaded (F-1 restart-race fix — memoized loader)', () => {
+  afterEach(() => {
+    jest.resetModules();
+  });
+
+  it('starts loadLogoutBlockFromStorage() and resolves once storage has been read', async () => {
+    jest.resetModules();
+    const mod: typeof import('./performLogout') = require('./performLogout');
+    let stored: string | null = 'blocked-marker';
+    const storage: LogoutBlockStorage = {
+      save: async (json: string) => { stored = json; },
+      load: async () => stored,
+      remove: async () => { stored = null; },
+    };
+    mod.configureLogoutBlockPersistence(storage);
+
+    expect(mod.isLoginBlockedByFailedLogout()).toBe(false); // pre-load default
+
+    await mod.ensureLogoutBlockLoaded();
+
+    expect(mod.isLoginBlockedByFailedLogout()).toBe(true); // restored
+  });
+
+  it('returns the SAME promise on repeated calls (memoized, not a fresh load each time)', async () => {
+    jest.resetModules();
+    const mod: typeof import('./performLogout') = require('./performLogout');
+    let loadCount = 0;
+    const storage: LogoutBlockStorage = {
+      save: async () => {},
+      load: async () => { loadCount += 1; return null; },
+      remove: async () => {},
+    };
+    mod.configureLogoutBlockPersistence(storage);
+
+    const p1 = mod.ensureLogoutBlockLoaded();
+    const p2 = mod.ensureLogoutBlockLoaded();
+    expect(p1).toBe(p2);
+
+    await p1;
+    await mod.ensureLogoutBlockLoaded(); // called again after settling
+
+    expect(loadCount).toBe(1); // storage.load() was only ever hit once
+  });
+
+  it('a call that starts WHILE the load is still in flight joins the same in-flight load (no lost restore)', async () => {
+    jest.resetModules();
+    const mod: typeof import('./performLogout') = require('./performLogout');
+    let resolveLoad: (value: string | null) => void;
+    const loadPromise = new Promise<string | null>((resolve) => { resolveLoad = resolve; });
+    const storage: LogoutBlockStorage = {
+      save: async () => {},
+      load: () => loadPromise,
+      remove: async () => {},
+    };
+    mod.configureLogoutBlockPersistence(storage);
+
+    // Simulates App.tsx's fire-and-forget kickoff — NOT awaited here.
+    void mod.ensureLogoutBlockLoaded();
+
+    // A "fast tap" caller joins the still-in-flight load.
+    const joined = mod.ensureLogoutBlockLoaded();
+
+    // Resolve the underlying storage read AFTER both calls have been made.
+    resolveLoad!('blocked-marker');
+    await joined;
+
+    expect(mod.isLoginBlockedByFailedLogout()).toBe(true);
   });
 });
 

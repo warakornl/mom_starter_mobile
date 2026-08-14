@@ -43,7 +43,8 @@ import { medicationLogSyncStore } from '../medication/medicationLogSyncStore';
 import { consumptionMappingStore } from '../autoStockDecrement/consumptionMappingStore';
 import { stockDecrementMarkerStore } from '../autoStockDecrement/stockDecrementMarkerStore';
 import { performLogout } from '../auth/performLogout';
-import { buildCommonLogoutDeps } from '../auth/buildLogoutDeps';
+import { buildCommonLogoutDeps, buildRevokeServerSide } from '../auth/buildLogoutDeps';
+import { createAuthClient } from '../auth/authApiClient';
 
 // ── Account Rights imports ────────────────────────────────────────────────────
 import { runExport, type ExportPhase } from './exportOrchestration';
@@ -176,13 +177,17 @@ export function useAccountRights({
   // ── Effective session-expired handler (SD-5 fix) ──────────────────────────────
   // ALWAYS runs the full performLogout teardown (clearTokens + ALL health stores)
   // THEN calls onSessionExpired (navigate) or falls back to onLogout.
+  // 2.2 — server-side session revocation (POST /auth/logout), best-effort.
   const handleSessionExpired = useCallback(() => {
     void buildSessionExpiredRunner({
+      revokeServerSide: apiBaseUrl
+        ? buildRevokeServerSide(createAuthClient(apiBaseUrl), tokenStorage)
+        : undefined,
       clearTokens: () => tokenStorage.clear(),
       ...buildCommonLogoutDeps(),
       onComplete: onSessionExpired ?? onLogout,
     })();
-  }, [onSessionExpired, tokenStorage, onLogout]);
+  }, [onSessionExpired, tokenStorage, onLogout, apiBaseUrl]);
 
   // ─── Export orchestration ────────────────────────────────────────────────────
 

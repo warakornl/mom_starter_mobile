@@ -13,7 +13,10 @@
 // mock used by RootNavigator/BottomTabNavigator/useAccountRights tests).
 jest.mock('../kickCount/kickCountDraftStore', () => ({ clearDraft: jest.fn() }));
 
-import { buildCommonLogoutDeps } from './buildLogoutDeps';
+import { buildCommonLogoutDeps, buildRevokeServerSide } from './buildLogoutDeps';
+import type { AuthClient } from './authApiClient';
+import type { TokenStorage } from './tokenStorage';
+import type { AuthTokens } from './types';
 
 describe('buildCommonLogoutDeps()', () => {
   it('includes every REQUIRED LogoutDeps field as a function', () => {
@@ -40,6 +43,14 @@ describe('buildCommonLogoutDeps()', () => {
     expect(typeof deps.resetStockDecrementMarkerStore).toBe('function');
   });
 
+  // task #81 Part B/C — compliance §3.2 (audit logout-wipe) + §4.2 (C-PDF-4
+  // sweep; logout is one of the 3 required sweep trigger points).
+  it('includes resetPdfGenerationAuditStore and sweepPdfFiles as functions', () => {
+    const deps = buildCommonLogoutDeps();
+    expect(typeof deps.resetPdfGenerationAuditStore).toBe('function');
+    expect(typeof deps.sweepPdfFiles).toBe('function');
+  });
+
   it('a fresh call returns fresh function references each time (no accidental sharing across calls)', () => {
     const first = buildCommonLogoutDeps();
     const second = buildCommonLogoutDeps();
@@ -47,5 +58,62 @@ describe('buildCommonLogoutDeps()', () => {
     // closure style) — asserting both objects are independently well-formed.
     expect(typeof first.wipeSqliteTables).toBe('function');
     expect(typeof second.wipeSqliteTables).toBe('function');
+  });
+});
+
+// ─── buildRevokeServerSide — item 2.2: server-side session revocation ─────────
+//
+// Builds the `revokeServerSide` LogoutDeps fn: loads the current refresh
+// token from TokenStorage and calls authApiClient.logout() with it + the
+// access token. Real call sites (RootNavigator/BottomTabNavigator/
+// useAccountRights/sessionExpiredRunner) already have both `client` and
+// `tokenStorage` in scope.
+
+const TOKENS: AuthTokens = {
+  accessToken: 'at.eyJ',
+  refreshToken: 'rt.opaque',
+  accessTokenExpiresIn: 900,
+  refreshTokenExpiresIn: 1_209_600,
+};
+
+function makeTokenStorage(tokens: AuthTokens | null): TokenStorage {
+  return {
+    save: jest.fn(async () => {}),
+    load: jest.fn(async () => tokens),
+    clear: jest.fn(async () => {}),
+  };
+}
+
+describe('buildRevokeServerSide(client, tokenStorage)', () => {
+  it('calls client.logout() with the stored refreshToken + accessToken', async () => {
+    const logoutMock = jest.fn(async () => ({ ok: true as const }));
+    const client = { logout: logoutMock } as unknown as Pick<AuthClient, 'logout'>;
+    const tokenStorage = makeTokenStorage(TOKENS);
+
+    const revoke = buildRevokeServerSide(client as AuthClient, tokenStorage);
+    await revoke();
+
+    expect(logoutMock).toHaveBeenCalledWith({ refreshToken: 'rt.opaque' }, 'at.eyJ');
+  });
+
+  it('is a no-op when there are no stored tokens (nothing to revoke)', async () => {
+    const logoutMock = jest.fn(async () => ({ ok: true as const }));
+    const client = { logout: logoutMock } as unknown as Pick<AuthClient, 'logout'>;
+    const tokenStorage = makeTokenStorage(null);
+
+    const revoke = buildRevokeServerSide(client as AuthClient, tokenStorage);
+    await revoke();
+
+    expect(logoutMock).not.toHaveBeenCalled();
+  });
+
+  it('propagates a network/HTTP failure to the caller (performLogout itself is the best-effort boundary, not this builder)', async () => {
+    const client = {
+      logout: jest.fn(async () => { throw new Error('network down'); }),
+    } as unknown as Pick<AuthClient, 'logout'>;
+    const tokenStorage = makeTokenStorage(TOKENS);
+
+    const revoke = buildRevokeServerSide(client as AuthClient, tokenStorage);
+    await expect(revoke()).rejects.toThrow('network down');
   });
 });

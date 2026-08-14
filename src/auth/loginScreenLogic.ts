@@ -22,7 +22,11 @@ import type { TokenStorage } from './tokenStorage';
 import type { AuthClient } from './authApiClient';
 import type { Locale } from './types';
 import { catalog } from '../i18n/messages';
-import { isLoginBlockedByFailedLogout, retryFailedLogoutTeardown } from './performLogout';
+import {
+  isLoginBlockedByFailedLogout,
+  retryFailedLogoutTeardown,
+  ensureLogoutBlockLoaded,
+} from './performLogout';
 
 // ─── i18n strings ─────────────────────────────────────────────────────────────
 
@@ -153,6 +157,15 @@ export type SignInOutcome =
  * the retry fails again, sign-in is refused — no API call, no tokens stored
  * — and the screen should show a calm "clearing previous account data,
  * please try again" message (kind: 'logout_teardown_blocked').
+ *
+ * F-1 restart-race FIX (appsec #86, option B): App.tsx's startup restore of
+ * the persisted latch (`loadLogoutBlockFromStorage()`) is fire-and-forget
+ * (`void ...`) by design — it must not block the splash screen — so on a
+ * slow device the restore can still be in flight when this handler runs. To
+ * close that window, `ensureLogoutBlockLoaded()` (a memoized wrapper around
+ * that same load) is awaited FIRST, before the isLoginBlockedByFailedLogout()
+ * check below, so every handleSignIn caller (whichever screen/entrypoint)
+ * always sees the restart-restored latch rather than the pre-load default.
  */
 export async function handleSignIn(params: {
   email: string;
@@ -183,6 +196,11 @@ export async function handleSignIn(params: {
       const { buildCommonLogoutDeps } = await import('./buildLogoutDeps');
       return retryFailedLogoutTeardown(buildCommonLogoutDeps());
     });
+
+  // F-1 restart-race FIX — MUST be the first step, before isLoginBlocked():
+  // joins App.tsx's fire-and-forget startup restore (or resolves immediately
+  // if it already settled) so this check never reads the pre-load default.
+  await ensureLogoutBlockLoaded();
 
   if (isLoginBlocked()) {
     const recovered = await retryLogoutTeardown();

@@ -33,7 +33,7 @@ import {
 import { InMemoryTokenStorage } from './tokenStorage';
 import type { AuthClient } from './authApiClient';
 import type { AuthTokens } from './types';
-import { clearLogoutBlock } from './performLogout';
+import { clearLogoutBlock, type LogoutBlockStorage } from './performLogout';
 
 // ─── Fixture ─────────────────────────────────────────────────────────────────
 
@@ -338,5 +338,336 @@ describe('handleSignIn — fail-closed logout-teardown gate (BLOCKER-B / F-1)', 
     });
     expect(outcome).toEqual({ kind: 'logout_teardown_blocked' });
     expect(loginMock).not.toHaveBeenCalled();
+  });
+});
+
+// ─── 2.3 LOAD-BEARING: persisted fail-closed latch survives an app restart ────
+//
+// PDPA ม.26/ม.37: the in-memory-only latch from BLOCKER-B/F-1 resets on app
+// restart. This test PROVES the fix end-to-end using jest.resetModules() to
+// simulate a genuine app restart (fresh module state — a brand-new
+// `logoutBlocked = false` in every re-imported module, exactly like a real
+// process restart) while a durable-storage double still holds the persisted
+// block from the PRIOR "session". It then re-imports performLogout.ts AND
+// loginScreenLogic.ts fresh, runs the real startup sequence
+// (configureLogoutBlockPersistence + loadLogoutBlockFromStorage — the same
+// calls App.tsx makes), and calls the REAL handleSignIn with NO injected
+// isLoginBlocked/retryLogoutTeardown seams — proving production call sites,
+// not test doubles, are protected across a restart.
+describe('2.3 — persisted logout-block latch survives app restart (LOAD-BEARING)', () => {
+  afterEach(() => {
+    jest.resetModules();
+  });
+
+  it('teardown fails -> simulated app restart (fresh module state, persisted value present) -> handleSignIn STILL blocks/retries teardown before calling the API', async () => {
+    // ── "Session 1": teardown fails and gets persisted ─────────────────────
+    jest.resetModules();
+    let mod1: typeof import('./performLogout') = require('./performLogout');
+
+    let stored: string | null = null;
+    const storage: LogoutBlockStorage = {
+      save: async (json: string) => { stored = json; },
+      load: async () => stored,
+      remove: async () => { stored = null; },
+    };
+    mod1.configureLogoutBlockPersistence(storage);
+
+    await mod1.performLogout({
+      clearTokens: async () => {},
+      wipeSqliteTables: async () => { throw new Error('sqlite wipe failed'); },
+      resetSupplyStore: () => {},
+      resetKickCountStore: () => {},
+      resetCalendarStore: () => {},
+      resetConsentStore: () => {},
+      resetLifecycleSnapshot: async () => {},
+      resetSelfLogStore: () => {},
+      resetMedicationPlanStore: () => {},
+      resetMedicationLogStore: () => {},
+      clearKickCountDraft: async () => {},
+      onComplete: () => {},
+    });
+    expect(mod1.isLoginBlockedByFailedLogout()).toBe(true);
+    // Sanity: the block really was written to "disk" (our storage double),
+    // not just held in the module's in-memory variable.
+    expect(stored).toBeTruthy();
+
+    // ── Simulate an app restart: fresh module registry ─────────────────────
+    // jest.resetModules() clears Jest's module cache, so the NEXT require()
+    // re-evaluates performLogout.ts from scratch — a brand-new
+    // `let logoutBlocked = false` module-level binding, exactly like a real
+    // OS process restart. `storage`/`stored` (this test's closures) stand in
+    // for the physical SecureStore keychain entry, which genuinely does
+    // survive an app restart.
+    jest.resetModules();
+    const mod2: typeof import('./performLogout') = require('./performLogout');
+    const loginLogic2: typeof import('./loginScreenLogic') = require('./loginScreenLogic');
+
+    // Fresh module state really did reset the in-memory flag (this is the
+    // exact bug this test guards against if loadLogoutBlockFromStorage()
+    // were never called or wired wrong).
+    expect(mod2.isLoginBlockedByFailedLogout()).toBe(false);
+
+    // App.tsx startup sequence: configure persistence, THEN restore from it —
+    // BEFORE the login screen can be reached.
+    mod2.configureLogoutBlockPersistence(storage);
+    await mod2.loadLogoutBlockFromStorage();
+
+    // The restart-restore actually worked.
+    expect(mod2.isLoginBlockedByFailedLogout()).toBe(true);
+
+    // ── The real sign-in entrypoint, NO injected test seams ────────────────
+    // This proves handleSignIn's PRODUCTION default (isLoginBlockedByFailedLogout
+    // + retryFailedLogoutTeardown, lazily loaded via buildLogoutDeps) picks up
+    // the RESTORED module-level latch — not a mock, not a re-implementation.
+    const storage2 = new InMemoryTokenStorage();
+    const loginMock = jest.fn(() => Promise.resolve({ ok: true, tokens: TOKENS } as const));
+
+    const outcome = await loginLogic2.handleSignIn({
+      email: 'a@b.com',
+      password: 'Str0ng!',
+      client: { login: loginMock },
+      storage: storage2,
+    });
+
+    // Still blocked: the default retry path uses buildCommonLogoutDeps(),
+    // whose wipeSqliteTables hits the REAL SQLite bootstrap — which throws in
+    // this Node/no-native-modules test environment, so the retry fails again
+    // (same as the existing "wires to the REAL performLogout module" test
+    // above). The critical assertion is that sign-in is REFUSED — proving the
+    // restored latch was actually consulted, not silently bypassed.
+    expect(outcome).toEqual({ kind: 'logout_teardown_blocked' });
+    expect(loginMock).not.toHaveBeenCalled();
+    expect(await storage2.load()).toBeNull();
+  });
+
+  it('FAIL-ON-REVERT sanity: without loadLogoutBlockFromStorage(), a fresh module state does NOT block sign-in (proves the restore step is load-bearing, not a no-op)', async () => {
+    // Same "session 1 fails + persists" setup as above.
+    jest.resetModules();
+    const mod1: typeof import('./performLogout') = require('./performLogout');
+    let stored: string | null = null;
+    const storage: LogoutBlockStorage = {
+      save: async (json: string) => { stored = json; },
+      load: async () => stored,
+      remove: async () => { stored = null; },
+    };
+    mod1.configureLogoutBlockPersistence(storage);
+    await mod1.performLogout({
+      clearTokens: async () => {},
+      wipeSqliteTables: async () => { throw new Error('sqlite wipe failed'); },
+      resetSupplyStore: () => {},
+      resetKickCountStore: () => {},
+      resetCalendarStore: () => {},
+      resetConsentStore: () => {},
+      resetLifecycleSnapshot: async () => {},
+      resetSelfLogStore: () => {},
+      resetMedicationPlanStore: () => {},
+      resetMedicationLogStore: () => {},
+      clearKickCountDraft: async () => {},
+      onComplete: () => {},
+    });
+    expect(stored).toBeTruthy();
+
+    // Restart, but this time DELIBERATELY skip loadLogoutBlockFromStorage() —
+    // simulates the pre-2.3 bug (or a regression that removes the startup call).
+    jest.resetModules();
+    const loginLogic2: typeof import('./loginScreenLogic') = require('./loginScreenLogic');
+
+    const storage2 = new InMemoryTokenStorage();
+    const loginMock = jest.fn(() => Promise.resolve({ ok: true, tokens: TOKENS } as const));
+    const outcome = await loginLogic2.handleSignIn({
+      email: 'a@b.com',
+      password: 'Str0ng!',
+      client: { login: loginMock },
+      storage: storage2,
+    });
+
+    // Without the restore step, the fresh module's latch is false — sign-in
+    // proceeds. This confirms the PRIOR test's block is really caused by
+    // loadLogoutBlockFromStorage(), not some other side effect.
+    expect(outcome).toEqual({ kind: 'success' });
+    expect(loginMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+// ─── F-1 (appsec #86): logout-latch RESTART RACE — the loader is still ────────
+// PENDING when handleSignIn is called (LOAD-BEARING)
+//
+// App.tsx's real startup call is `void loadLogoutBlockFromStorage()` —
+// fire-and-forget, never awaited (by design — must not block the splash
+// screen). isLoginBlockedByFailedLogout() reads a SYNCHRONOUS in-memory var
+// that defaults to `false` on a fresh module. On a slow device, a fast login
+// can therefore reach handleSignIn BEFORE the fire-and-forget restore has
+// resolved, reading the pre-load `false` default even though a PRIOR session
+// persisted a block — a cross-account leak window (PDPA ม.26/ม.37).
+//
+// This suite proves the fix (ensureLogoutBlockLoaded(), awaited FIRST inside
+// handleSignIn) actually closes that window: with the underlying storage
+// read DELIBERATELY left pending at the moment handleSignIn is invoked,
+// handleSignIn must still block sign-in — because it awaits the loader
+// itself rather than racing past it.
+describe('F-1 — logout-latch restart race: handleSignIn must await the STILL-PENDING loader (LOAD-BEARING)', () => {
+  afterEach(() => {
+    jest.resetModules();
+  });
+
+  it('block persisted + fresh module + loader promise still PENDING at handleSignIn call time -> handleSignIn awaits it and STILL refuses sign-in (no client.login, no token save)', async () => {
+    // ── "Session 1": teardown fails and gets persisted to durable storage ──
+    jest.resetModules();
+    const mod1: typeof import('./performLogout') = require('./performLogout');
+
+    let stored: string | null = null;
+    const storage: LogoutBlockStorage = {
+      save: async (json: string) => { stored = json; },
+      load: async () => stored,
+      remove: async () => { stored = null; },
+    };
+    mod1.configureLogoutBlockPersistence(storage);
+
+    await mod1.performLogout({
+      clearTokens: async () => {},
+      wipeSqliteTables: async () => { throw new Error('sqlite wipe failed'); },
+      resetSupplyStore: () => {},
+      resetKickCountStore: () => {},
+      resetCalendarStore: () => {},
+      resetConsentStore: () => {},
+      resetLifecycleSnapshot: async () => {},
+      resetSelfLogStore: () => {},
+      resetMedicationPlanStore: () => {},
+      resetMedicationLogStore: () => {},
+      clearKickCountDraft: async () => {},
+      onComplete: () => {},
+    });
+    expect(stored).toBeTruthy(); // really persisted, not just in-memory
+
+    // ── Simulate an app restart: fresh module registry ─────────────────────
+    // A brand-new `let logoutBlocked = false` module binding, exactly like a
+    // real OS process restart. `storage`/`stored` stand in for the physical
+    // SecureStore keychain entry, which genuinely survives a restart.
+    jest.resetModules();
+    const mod2: typeof import('./performLogout') = require('./performLogout');
+    const loginLogic2: typeof import('./loginScreenLogic') = require('./loginScreenLogic');
+
+    expect(mod2.isLoginBlockedByFailedLogout()).toBe(false); // fresh-module default
+
+    // Configure persistence with a storage.load() that we control the timing
+    // of — it does NOT resolve until we explicitly release it below. This
+    // simulates a slow device where the disk read genuinely takes a while.
+    let releaseLoad: (() => void) | undefined;
+    const slowLoadGate = new Promise<void>((resolve) => { releaseLoad = resolve; });
+    let loadCalls = 0;
+    mod2.configureLogoutBlockPersistence({
+      save: storage.save,
+      remove: storage.remove,
+      load: async () => {
+        loadCalls += 1;
+        await slowLoadGate; // hangs here until releaseLoad() is called
+        return stored;
+      },
+    });
+
+    // App.tsx's REAL startup call site (untouched by this fix, per scope) is
+    // `void loadLogoutBlockFromStorage()` — a RAW call, not
+    // `ensureLogoutBlockLoaded()`. Reproduced here exactly as App.tsx does it,
+    // so the loader is genuinely in flight (not merely "configured but never
+    // started") when handleSignIn runs below. Because App.tsx's call does not
+    // go through the memo, handleSignIn's own `ensureLogoutBlockLoaded()`
+    // triggers an INDEPENDENT second read of the same durable storage —
+    // that's expected (App.tsx is out of scope for this fix) and harmless:
+    // both reads observe the same persisted value, so correctness (does
+    // handleSignIn block?) is unaffected. The assertion below checks
+    // `loadCalls` is bounded (not runaway-repeated), not that there is
+    // exactly one.
+    void mod2.loadLogoutBlockFromStorage();
+
+    // ── The fast-tap sign-in: called while the loader is STILL PENDING ─────
+    const storage2 = new InMemoryTokenStorage();
+    const loginMock = jest.fn(() => Promise.resolve({ ok: true, tokens: TOKENS } as const));
+
+    const signInPromise = loginLogic2.handleSignIn({
+      email: 'a@b.com',
+      password: 'Str0ng!',
+      client: { login: loginMock },
+      storage: storage2,
+    });
+
+    // At this microtask boundary the loader has not resolved yet (we have
+    // not released the gate) — prove the race window is real: the
+    // synchronous latch still reads false and client.login has not fired
+    // (handleSignIn is parked on `await ensureLogoutBlockLoaded()`).
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(mod2.isLoginBlockedByFailedLogout()).toBe(false);
+    expect(loginMock).not.toHaveBeenCalled();
+
+    // Now let the slow disk read complete.
+    releaseLoad!();
+    const outcome = await signInPromise;
+
+    // handleSignIn awaited ensureLogoutBlockLoaded() (its own independent
+    // load, since App.tsx's raw call bypasses the memo — see comment above)
+    // and, once THAT resolved, correctly saw the restored block and refused
+    // sign-in. Two reads of the same durable value, never more (no runaway
+    // re-triggering), and — critically — no read was skipped/raced past.
+    expect(loadCalls).toBe(2);
+    expect(outcome).toEqual({ kind: 'logout_teardown_blocked' });
+    expect(loginMock).not.toHaveBeenCalled();
+    expect(await storage2.load()).toBeNull();
+  });
+
+  it('SABOTAGE (fail-on-revert): if handleSignIn does NOT await ensureLogoutBlockLoaded(), the same pending-load restart lets login through', async () => {
+    // Same setup as above, but this test calls isLoginBlockedByFailedLogout()
+    // SYNCHRONOUSLY (i.e. what handleSignIn would do if the `await
+    // ensureLogoutBlockLoaded()` line were reverted/removed) instead of
+    // going through the real handleSignIn. This proves the fixed test above
+    // is non-vacuous: without the await, the exact same scenario would NOT
+    // block sign-in — the block only holds because handleSignIn genuinely
+    // awaits the loader.
+    jest.resetModules();
+    const mod1: typeof import('./performLogout') = require('./performLogout');
+    let stored: string | null = null;
+    const storage: LogoutBlockStorage = {
+      save: async (json: string) => { stored = json; },
+      load: async () => stored,
+      remove: async () => { stored = null; },
+    };
+    mod1.configureLogoutBlockPersistence(storage);
+    await mod1.performLogout({
+      clearTokens: async () => {},
+      wipeSqliteTables: async () => { throw new Error('sqlite wipe failed'); },
+      resetSupplyStore: () => {},
+      resetKickCountStore: () => {},
+      resetCalendarStore: () => {},
+      resetConsentStore: () => {},
+      resetLifecycleSnapshot: async () => {},
+      resetSelfLogStore: () => {},
+      resetMedicationPlanStore: () => {},
+      resetMedicationLogStore: () => {},
+      clearKickCountDraft: async () => {},
+      onComplete: () => {},
+    });
+    expect(stored).toBeTruthy();
+
+    jest.resetModules();
+    const mod2: typeof import('./performLogout') = require('./performLogout');
+
+    let releaseLoad: (() => void) | undefined;
+    const slowLoadGate = new Promise<void>((resolve) => { releaseLoad = resolve; });
+    mod2.configureLogoutBlockPersistence({
+      save: storage.save,
+      remove: storage.remove,
+      load: async () => { await slowLoadGate; return stored; },
+    });
+
+    // Fire-and-forget, exactly like App.tsx — never awaited.
+    void mod2.loadLogoutBlockFromStorage();
+
+    // Simulates the UN-FIXED handleSignIn: reads the latch SYNCHRONOUSLY,
+    // with no `await ensureLogoutBlockLoaded()` first.
+    const wouldBlockWithoutFix = mod2.isLoginBlockedByFailedLogout();
+
+    releaseLoad!(); // let the load finish (irrelevant to the assertion below —
+    // damage is already done: the synchronous read above already happened)
+
+    expect(wouldBlockWithoutFix).toBe(false); // the un-awaited read slips through
   });
 });

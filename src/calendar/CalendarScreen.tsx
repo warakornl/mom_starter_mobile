@@ -1021,6 +1021,7 @@ export function CalendarScreen({
             return (
               <TouchableOpacity
                 key={date}
+                testID={isToday ? 'calendar-day-cell-today' : undefined}
                 style={[
                   styles.dayCell,
                   isSelected && styles.dayCellSelected,
@@ -1070,7 +1071,7 @@ export function CalendarScreen({
 
         {/* ── Day heading ───────────────────────────────────────────────── */}
         <View style={styles.agendaHeader}>
-          <Text style={styles.agendaHeading}>
+          <Text testID="calendar-agenda-heading" style={styles.agendaHeading}>
             {formatCivilDate(selectedDate, locale)}
           </Text>
           <View style={styles.addBtns}>

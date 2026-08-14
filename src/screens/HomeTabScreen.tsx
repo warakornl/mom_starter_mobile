@@ -253,6 +253,7 @@ function WeekHeroZone({
       {/* §4.1 Loss state: show date in heading1 style; hide week counter */}
       {isLoss ? (
         <Text
+          testID="home-week-hero-text"
           style={weekHeroStyles.lossDateText}
           accessibilityRole="text"
         >
@@ -260,6 +261,7 @@ function WeekHeroZone({
         </Text>
       ) : (
         <Text
+          testID="home-week-hero-text"
           style={weekHeroStyles.weekText}
           accessibilityRole="text"
           accessibilityLabel={weekLabel}

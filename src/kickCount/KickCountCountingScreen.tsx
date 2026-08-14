@@ -63,8 +63,7 @@ import { timerStyleTokens } from './kickCountTimerStyleTokens';
 import { isLossState } from './kickCountLogic';
 import { useProfileSnapshot } from '../pregnancy/PregnancyProfileContext';
 import { showPregnancyContent } from '../pregnancy/pregnancyContentGate';
-import { T } from '../theme/tokens';
-
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 interface KickCountCountingScreenProps {
@@ -141,6 +140,8 @@ export function KickCountCountingScreen({
   apiBaseUrl,
 }: KickCountCountingScreenProps) {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
   const navigation = useNavigation<Nav>();
 
   // ── G2-DELIV: in-screen loss predicate (D-G2, loss-gates-functional.md §2 Gate 2) ─
@@ -665,48 +666,49 @@ export function KickCountCountingScreen({
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   // ── G2-DELIV: loss replacement screen ──────────────────────────────────────
   lossContainer: {
     flex: 1,
-    backgroundColor: T.color.surface.base,   // #FBF6F1 ivory-100
+    backgroundColor: t.color.surface.base,   // #FBF6F1 ivory-100
     alignItems: 'center',
     justifyContent: 'center',
-    padding: T.spacing[4],                   // 16dp
+    padding: t.spacing[4],                   // 16dp
   },
   lossText: {
-    fontFamily: T.type.body.fontFamily,      // Sarabun-Regular
-    fontSize: T.type.body.size,              // 15sp
-    lineHeight: T.type.body.lineHeight,      // 25
-    color: T.color.text.primary,             // #7A3A52 roselle-700
+    fontFamily: t.type.body.fontFamily,      // Sarabun-Regular
+    fontSize: t.type.body.size,              // 15sp
+    lineHeight: t.type.body.lineHeight,      // 25
+    color: t.color.text.primary,             // #7A3A52 roselle-700
     textAlign: 'center',
     marginBottom: 24,
   },
   lossBackBtn: {
-    backgroundColor: T.button.primary.bg,   // #9A5F0A amber-700
-    borderRadius: T.button.primary.radius,  // 12dp
-    height: T.button.primary.height,        // 52dp
+    backgroundColor: t.button.primary.bg,   // #9A5F0A amber-700
+    borderRadius: t.button.primary.radius,  // 12dp
+    height: t.button.primary.height,        // 52dp
     minWidth: 160,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 24,
   },
   lossBackBtnText: {
-    fontFamily: T.type.label.fontFamily,    // Sarabun-SemiBold
-    fontSize: T.type.body.size,             // 15sp
-    color: T.color.text.onDark,             // #FFFFFF
-    fontWeight: T.type.label.fontWeight,    // '600'
+    fontFamily: t.type.label.fontFamily,    // Sarabun-SemiBold
+    fontSize: t.type.body.size,             // 15sp
+    color: t.color.text.onDark,             // #FFFFFF
+    fontWeight: t.type.label.fontWeight,    // '600'
   },
   // ── Main counting screen ────────────────────────────────────────────────────
   container: {
     flex: 1,
-    backgroundColor: T.color.surface.base,   // #FBF6F1 ivory-100
-    padding: T.spacing[4],                   // 16dp
+    backgroundColor: t.color.surface.base,   // #FBF6F1 ivory-100
+    padding: t.spacing[4],                   // 16dp
   },
   loadingText: {
-    fontFamily: T.type.body.fontFamily,      // Sarabun-Regular
-    fontSize: T.type.body.size,              // 15sp
-    color: T.color.text.primary,             // #7A3A52 roselle-700
+    fontFamily: t.type.body.fontFamily,      // Sarabun-Regular
+    fontSize: t.type.body.size,              // 15sp
+    color: t.color.text.primary,             // #7A3A52 roselle-700
     textAlign: 'center',
     marginTop: 40,
   },
@@ -719,15 +721,15 @@ const styles = StyleSheet.create({
   // keeps typography consistent with the rest of the screen.
   timerText: {
     fontSize: timerStyleTokens.timerFontSize,
-    fontFamily: T.type.display.fontFamily,   // Sarabun-SemiBold (was Android-only 'monospace')
-    color: T.color.text.heading,             // #4A2230 roselle-900 (from ink)
+    fontFamily: t.type.display.fontFamily,   // Sarabun-SemiBold (was Android-only 'monospace')
+    color: t.color.text.heading,             // #4A2230 roselle-900 (from ink)
     textAlign: 'center',
     marginTop: 16,
   },
   timerLabel: {
-    fontFamily: T.type.caption.fontFamily,   // Sarabun-Regular
-    fontSize: T.type.caption.size,           // 13sp
-    color: T.color.text.primary,             // #7A3A52 roselle-700
+    fontFamily: t.type.caption.fontFamily,   // Sarabun-Regular
+    fontSize: t.type.caption.size,           // 13sp
+    color: t.color.text.primary,             // #7A3A52 roselle-700
     textAlign: 'center',
     marginBottom: 16,
   },
@@ -738,28 +740,28 @@ const styles = StyleSheet.create({
   },
   countNumber: {
     // type.display: Sarabun-SemiBold 32sp — STATIC colour (roselle-900) regardless of count
-    fontFamily: T.type.display.fontFamily,   // Sarabun-SemiBold
+    fontFamily: t.type.display.fontFamily,   // Sarabun-SemiBold
     fontSize: 56,                             // larger than type.display for hero counter
-    fontWeight: T.type.display.fontWeight,   // '600'
-    color: T.color.text.heading,             // #4A2230 roselle-900 — STATIC (INV-K2)
+    fontWeight: t.type.display.fontWeight,   // '600'
+    color: t.color.text.heading,             // #4A2230 roselle-900 — STATIC (INV-K2)
     lineHeight: 66,
   },
   divider: {
     width: 48,
     height: 1.5,
-    backgroundColor: T.color.surface.divider, // #E8DDD5 (from #9B9B9B)
+    backgroundColor: t.color.surface.divider, // #E8DDD5 (from #9B9B9B)
     marginVertical: 4,
   },
   targetNumber: {
-    fontFamily: T.type.body.fontFamily,      // Sarabun-Regular
-    fontSize: T.type.bodyLarge.size,         // 17sp
-    color: T.color.text.primary,             // #7A3A52 roselle-700 (from #6B6B6B)
-    lineHeight: T.type.bodyLarge.lineHeight, // 28
+    fontFamily: t.type.body.fontFamily,      // Sarabun-Regular
+    fontSize: t.type.bodyLarge.size,         // 17sp
+    color: t.color.text.primary,             // #7A3A52 roselle-700 (from #6B6B6B)
+    lineHeight: t.type.bodyLarge.lineHeight, // 28
   },
   countUnit: {
-    fontFamily: T.type.caption.fontFamily,   // Sarabun-Regular
-    fontSize: T.type.caption.size,           // 13sp
-    color: T.color.text.primary,             // #7A3A52 roselle-700 (from #9B9B9B)
+    fontFamily: t.type.caption.fontFamily,   // Sarabun-Regular
+    fontSize: t.type.caption.size,           // 13sp
+    color: t.color.text.primary,             // #7A3A52 roselle-700 (from #9B9B9B)
   },
   // Tap area — STATIC bg colour (INV-K2: ivory-200 regardless of count).
   // K-5b forbids the border/emphasis varying BY COUNT — a fixed, always-on
@@ -769,46 +771,46 @@ const styles = StyleSheet.create({
   // identical to non-interactive panels). This static treatment never
   // changes with movementCount.
   tapArea: {
-    backgroundColor: T.color.surface.subtle, // #F5EDE6 ivory-200 — STATIC (INV-K2)
+    backgroundColor: t.color.surface.subtle, // #F5EDE6 ivory-200 — STATIC (INV-K2)
     borderWidth: 2,
-    borderColor: T.color.accent.milestone,   // #B8720E amber-600 — static, ≥3:1 UI, never count-based
+    borderColor: t.color.accent.milestone,   // #B8720E amber-600 — static, ≥3:1 UI, never count-based
     borderRadius: 20,
     minHeight: 200,
     width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
     marginVertical: 12,
-    ...T.elev[1],                            // static elevation (always-on, not count-driven)
+    ...t.elev[1],                            // static elevation (always-on, not count-driven)
   },
   tapAreaDisabled: {
-    backgroundColor: T.color.surface.subtle, // ivory-200 — same (STATIC per INV-K2)
+    backgroundColor: t.color.surface.subtle, // ivory-200 — same (STATIC per INV-K2)
     opacity: 0.6,
   },
   tapLabel: {
-    fontFamily: T.type.bodyLarge.fontFamily, // Sarabun-Regular
-    fontSize: T.type.bodyLarge.size,         // 17sp
+    fontFamily: t.type.bodyLarge.fontFamily, // Sarabun-Regular
+    fontSize: t.type.bodyLarge.size,         // 17sp
     fontWeight: '600',
-    color: T.color.text.heading,             // #4A2230 roselle-900
+    color: t.color.text.heading,             // #4A2230 roselle-900
     textAlign: 'center',
     marginBottom: 4,
   },
   tapSublabel: {
-    fontFamily: T.type.caption.fontFamily,   // Sarabun-Regular
-    fontSize: T.type.caption.size,           // 13sp
-    color: T.color.text.primary,             // #7A3A52 roselle-700
+    fontFamily: t.type.caption.fontFamily,   // Sarabun-Regular
+    fontSize: t.type.caption.size,           // 13sp
+    color: t.color.text.primary,             // #7A3A52 roselle-700
     textAlign: 'center',
   },
   // Save error
   saveErrorPanel: {
-    backgroundColor: T.color.surface.subtle, // #F5EDE6 ivory-200 (calm, not FEF2F2 red)
-    borderRadius: T.radius.sm,               // 6dp
+    backgroundColor: t.color.surface.subtle, // #F5EDE6 ivory-200 (calm, not FEF2F2 red)
+    borderRadius: t.radius.sm,               // 6dp
     padding: 12,
     marginBottom: 8,
   },
   saveErrorText: {
-    fontFamily: T.type.body.fontFamily,      // Sarabun-Regular
-    fontSize: T.type.body.size,              // 15sp
-    color: T.color.text.primary,             // #7A3A52 roselle-700 (not red — calm UX)
+    fontFamily: t.type.body.fontFamily,      // Sarabun-Regular
+    fontSize: t.type.body.size,              // 15sp
+    color: t.color.text.primary,             // #7A3A52 roselle-700 (not red — calm UX)
     textAlign: 'center',
   },
   // Undo button (K-5b: visual appearance IDENTICAL at count=0 and count≥1)
@@ -819,10 +821,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   undoBtnText: {
-    fontFamily: T.type.body.fontFamily,      // Sarabun-Regular
-    fontSize: T.type.body.size,              // 15sp
+    fontFamily: t.type.body.fontFamily,      // Sarabun-Regular
+    fontSize: t.type.body.size,              // 15sp
     // K-5b: SAME colour at count=0 and count≥1 — no dimming/opacity change
-    color: T.color.text.primary,             // #7A3A52 roselle-700 (no red)
+    color: t.color.text.primary,             // #7A3A52 roselle-700 (no red)
   },
   // Bottom bar (B1: endSession always-on)
   bottomBar: {
@@ -831,7 +833,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: T.color.surface.divider, // #E8DDD5 (from #E5E5E5)
+    borderTopColor: t.color.surface.divider, // #E8DDD5 (from #E5E5E5)
     marginTop: 'auto',
   },
   cancelBottomBtn: {
@@ -841,14 +843,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cancelBottomBtnText: {
-    fontFamily: T.type.body.fontFamily,      // Sarabun-Regular
-    fontSize: T.type.body.size,              // 15sp
-    color: T.color.text.primary,             // #7A3A52 roselle-700 (no red)
+    fontFamily: t.type.body.fontFamily,      // Sarabun-Regular
+    fontSize: t.type.body.size,              // 15sp
+    color: t.color.text.primary,             // #7A3A52 roselle-700 (no red)
   },
   endSessionBtn: {
-    backgroundColor: T.button.primary.bg,   // #9A5F0A amber-700 (from rose/600)
-    borderRadius: T.button.primary.radius,  // 12dp
-    minHeight: T.button.primary.height,     // 52dp
+    backgroundColor: t.button.primary.bg,   // #9A5F0A amber-700 (from rose/600)
+    borderRadius: t.button.primary.radius,  // 12dp
+    minHeight: t.button.primary.height,     // 52dp
     paddingHorizontal: 24,
     alignItems: 'center',
     justifyContent: 'center',
@@ -858,92 +860,92 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   endSessionBtnText: {
-    fontFamily: T.type.label.fontFamily,    // Sarabun-SemiBold
-    fontSize: T.type.body.size,             // 15sp
-    color: T.color.text.onDark,             // #FFFFFF
-    fontWeight: T.type.label.fontWeight,    // '600'
+    fontFamily: t.type.label.fontFamily,    // Sarabun-SemiBold
+    fontSize: t.type.body.size,             // 15sp
+    color: t.color.text.onDark,             // #FFFFFF
+    fontWeight: t.type.label.fontWeight,    // '600'
   },
   // Leave guard modal
   leaveGuardOverlay: {
     flex: 1,
-    backgroundColor: T.scrim.color,         // rgba(74,34,48,0.40) roselle-900 tinted
+    backgroundColor: t.scrim.color,         // rgba(74,34,48,0.40) roselle-900 tinted
     justifyContent: 'center',
     alignItems: 'center',
     padding: 24,
   },
   leaveGuardCard: {
-    backgroundColor: T.color.surface.subtle, // #F5EDE6 ivory-200 (from white)
-    borderRadius: T.radius.lg,               // 20dp (radius.lg for bottom-sheet-style card)
+    backgroundColor: t.color.surface.subtle, // #F5EDE6 ivory-200 (from white)
+    borderRadius: t.radius.lg,               // 20dp (radius.lg for bottom-sheet-style card)
     padding: 24,
     width: '100%',
   },
   leaveGuardTitle: {
-    fontFamily: T.type.heading2.fontFamily,  // Sarabun-SemiBold
-    fontSize: T.type.heading2.size,          // 20sp
-    lineHeight: T.type.heading2.lineHeight,  // 33
-    color: T.color.text.heading,             // #4A2230 roselle-900
+    fontFamily: t.type.heading2.fontFamily,  // Sarabun-SemiBold
+    fontSize: t.type.heading2.size,          // 20sp
+    lineHeight: t.type.heading2.lineHeight,  // 33
+    color: t.color.text.heading,             // #4A2230 roselle-900
     marginBottom: 8,
     textAlign: 'center',
   },
   leaveGuardBody: {
-    fontFamily: T.type.body.fontFamily,      // Sarabun-Regular
-    fontSize: T.type.body.size,              // 15sp
-    lineHeight: T.type.body.lineHeight,      // 25
-    color: T.color.text.primary,             // #7A3A52 roselle-700
+    fontFamily: t.type.body.fontFamily,      // Sarabun-Regular
+    fontSize: t.type.body.size,              // 15sp
+    lineHeight: t.type.body.lineHeight,      // 25
+    color: t.color.text.primary,             // #7A3A52 roselle-700
     textAlign: 'center',
     marginBottom: 20,
   },
   // Draft resume sheet
   draftResumeContainer: {
     flex: 1,
-    backgroundColor: T.color.surface.subtle, // #F5EDE6 ivory-200 (from white)
+    backgroundColor: t.color.surface.subtle, // #F5EDE6 ivory-200 (from white)
     padding: 24,
     justifyContent: 'center',
   },
   draftSheetTitle: {
-    fontFamily: T.type.heading2.fontFamily,  // Sarabun-SemiBold
-    fontSize: T.type.heading2.size,          // 20sp
-    lineHeight: T.type.heading2.lineHeight,  // 33
-    color: T.color.text.heading,             // #4A2230 roselle-900
+    fontFamily: t.type.heading2.fontFamily,  // Sarabun-SemiBold
+    fontSize: t.type.heading2.size,          // 20sp
+    lineHeight: t.type.heading2.lineHeight,  // 33
+    color: t.color.text.heading,             // #4A2230 roselle-900
     marginBottom: 12,
     textAlign: 'center',
   },
   draftSummaryText: {
-    fontFamily: T.type.body.fontFamily,      // Sarabun-Regular
-    fontSize: T.type.body.size,              // 15sp
-    lineHeight: T.type.body.lineHeight,      // 25
-    color: T.color.text.primary,             // #7A3A52 roselle-700
+    fontFamily: t.type.body.fontFamily,      // Sarabun-Regular
+    fontSize: t.type.body.size,              // 15sp
+    lineHeight: t.type.body.lineHeight,      // 25
+    color: t.color.text.primary,             // #7A3A52 roselle-700
     textAlign: 'center',
     marginBottom: 24,
   },
   // Shared button styles
   primaryBtn: {
-    backgroundColor: T.button.primary.bg,   // #9A5F0A amber-700 (from rose/600)
-    borderRadius: T.button.primary.radius,  // 12dp
-    height: T.button.primary.height,        // 52dp
+    backgroundColor: t.button.primary.bg,   // #9A5F0A amber-700 (from rose/600)
+    borderRadius: t.button.primary.radius,  // 12dp
+    height: t.button.primary.height,        // 52dp
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
   },
   primaryBtnText: {
-    fontFamily: T.type.label.fontFamily,    // Sarabun-SemiBold
-    fontSize: T.type.body.size,             // 15sp
-    color: T.color.text.onDark,             // #FFFFFF
-    fontWeight: T.type.label.fontWeight,    // '600'
+    fontFamily: t.type.label.fontFamily,    // Sarabun-SemiBold
+    fontSize: t.type.body.size,             // 15sp
+    color: t.color.text.onDark,             // #FFFFFF
+    fontWeight: t.type.label.fontWeight,    // '600'
   },
   secondaryBtn: {
     borderWidth: 1,
-    borderColor: T.button.secondary.border, // #E8DDD5 divider (from rose border)
-    borderRadius: T.button.secondary.radius,// 12dp
+    borderColor: t.button.secondary.border, // #E8DDD5 divider (from rose border)
+    borderRadius: t.button.secondary.radius,// 12dp
     height: 48,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
   },
   secondaryBtnText: {
-    fontFamily: T.type.body.fontFamily,     // Sarabun-Regular
-    fontSize: T.type.body.size,             // 15sp
-    color: T.button.secondary.text,         // #7A3A52 roselle-700 (from rose)
+    fontFamily: t.type.body.fontFamily,     // Sarabun-Regular
+    fontSize: t.type.body.size,             // 15sp
+    color: t.button.secondary.text,         // #7A3A52 roselle-700 (from rose)
   },
   quietBtn: {
     alignItems: 'center',
@@ -952,8 +954,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   quietBtnText: {
-    fontFamily: T.type.body.fontFamily,     // Sarabun-Regular
-    fontSize: T.type.body.size,             // 15sp
-    color: T.color.text.primary,            // #7A3A52 roselle-700 (no red)
+    fontFamily: t.type.body.fontFamily,     // Sarabun-Regular
+    fontSize: t.type.body.size,             // 15sp
+    color: t.color.text.primary,            // #7A3A52 roselle-700 (no red)
   },
 });
+}

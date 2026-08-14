@@ -14,9 +14,9 @@
  *   - All inputs: T.input.* tokens (ivory-200 bg, roselle placeholder)
  *   - Primary CTA: T.button.primary.* amber-700
  *   - disabled bg: rgba(154,95,10,0.45) (NOT old rose #DDA0A6)
- *   - offlineStrip/serverCard: T.color.surface.subtle (NOT white/#FBF3EE)
+ *   - offlineStrip/serverCard: theme.color.surface.subtle (NOT white/#FBF3EE)
  *   - All fonts: Sarabun (NO IBMPlexSans)
- *   - All colors via T.color.* tokens (no banned hex)
+ *   - All colors via theme.color.* tokens (no banned hex)
  */
 
 import React, { useState, useMemo } from 'react';
@@ -40,7 +40,7 @@ import {
 } from './registerScreenLogic';
 import { createAuthClient } from './authApiClient';
 import { useT } from '../i18n/LanguageContext';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { EyeIcon } from '../icons/EyeIcon';
 import { EyeOffIcon } from '../icons/EyeOffIcon';
 
@@ -71,6 +71,8 @@ export function RegisterScreen({
   onSignIn,
 }: RegisterScreenProps): React.JSX.Element {
   const { t, locale } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const authClient = useMemo(() => createAuthClient(apiBaseUrl), [apiBaseUrl]);
@@ -185,7 +187,7 @@ export function RegisterScreen({
           }}
           onBlur={handleEmailBlur}
           placeholder={t('register.emailPlaceholder')}
-          placeholderTextColor={T.input.placeholder}       // #7A3A52 (NOT #94818A — BANNED)
+          placeholderTextColor={theme.input.placeholder}       // #7A3A52 (NOT #94818A — BANNED)
           autoCapitalize="none"
           autoComplete="email"
           keyboardType="email-address"
@@ -216,7 +218,7 @@ export function RegisterScreen({
             autoComplete="new-password"
             textContentType="newPassword"
             accessibilityLabel={t('register.passwordLabel')}
-            placeholderTextColor={T.input.placeholder}
+            placeholderTextColor={theme.input.placeholder}
           />
           <TouchableOpacity
             style={styles.eyeButton}
@@ -227,9 +229,9 @@ export function RegisterScreen({
           >
             <View accessibilityElementsHidden={true}>
               {showPassword ? (
-                <EyeOffIcon color={T.color.text.primary} size={20} />
+                <EyeOffIcon color={theme.color.text.primary} size={20} />
               ) : (
-                <EyeIcon color={T.color.text.primary} size={20} />
+                <EyeIcon color={theme.color.text.primary} size={20} />
               )}
             </View>
           </TouchableOpacity>
@@ -253,7 +255,7 @@ export function RegisterScreen({
           accessibilityState={{ disabled: !canSubmit || loading, busy: loading }}
         >
           {loading ? (
-            <ActivityIndicator color={T.color.text.onDark} size="small" />
+            <ActivityIndicator color={theme.color.text.onDark} size="small" />
           ) : (
             <Text style={styles.primaryButtonText}>{t('register.submit')}</Text>
           )}
@@ -275,58 +277,59 @@ export function RegisterScreen({
 
 // ─── Styles — ALL values from T.* tokens; NO inline hex ──────────────────────
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   flex: {
     flex: 1,
-    backgroundColor: T.color.surface.base,           // #FBF6F1
+    backgroundColor: t.color.surface.base,           // #FBF6F1
   },
   scroll: {
     flexGrow: 1,
-    padding: T.spacing[6],                            // 24dp
+    padding: t.spacing[6],                            // 24dp
   },
 
   title: {
-    fontFamily: T.type.heading1.fontFamily,           // Sarabun-SemiBold
-    fontSize: T.type.heading1.size,                   // 24sp
-    lineHeight: T.type.heading1.lineHeight,           // 39
-    color: T.color.text.heading,                      // #4A2230
-    marginBottom: T.spacing[1],                       // 4dp
+    fontFamily: t.type.heading1.fontFamily,           // Sarabun-SemiBold
+    fontSize: t.type.heading1.size,                   // 24sp
+    lineHeight: t.type.heading1.lineHeight,           // 39
+    color: t.color.text.heading,                      // #4A2230
+    marginBottom: t.spacing[1],                       // 4dp
     letterSpacing: 0,
   },
   subtitle: {
-    fontFamily: T.type.body.fontFamily,               // Sarabun-Regular
-    fontSize: T.type.body.size,                       // 15sp
-    lineHeight: T.type.body.lineHeight,               // 25
-    color: T.color.text.primary,                      // #7A3A52
+    fontFamily: t.type.body.fontFamily,               // Sarabun-Regular
+    fontSize: t.type.body.size,                       // 15sp
+    lineHeight: t.type.body.lineHeight,               // 25
+    color: t.color.text.primary,                      // #7A3A52
     marginBottom: 28,                                  // 28dp (between spacing[6]=24 and spacing[8]=32)
     letterSpacing: 0,
   },
 
   label: {
-    fontFamily: T.type.label.fontFamily,              // Sarabun-SemiBold
-    fontSize: T.type.label.size,                      // 15sp
-    lineHeight: T.type.label.lineHeight,              // 24
-    color: T.color.text.botanical,                    // #2F5042 jade-800 (8.36:1 AAA)
-    marginBottom: T.spacing[1],                       // 4dp
-    marginTop: T.spacing[4],                          // 16dp
+    fontFamily: t.type.label.fontFamily,              // Sarabun-SemiBold
+    fontSize: t.type.label.size,                      // 15sp
+    lineHeight: t.type.label.lineHeight,              // 24
+    color: t.color.text.botanical,                    // #2F5042 jade-800 (8.36:1 AAA)
+    marginBottom: t.spacing[1],                       // 4dp
+    marginTop: t.spacing[4],                          // 16dp
     letterSpacing: 0,
   },
 
   input: {
-    height: T.input.height,                           // 52dp
+    height: t.input.height,                           // 52dp
     borderWidth: 1,
-    borderColor: T.input.border.default,              // #E8DDD5
-    borderRadius: T.radius.md,                        // 12dp
-    backgroundColor: T.input.bg,                      // #F5EDE6 (NOT white)
-    paddingHorizontal: T.spacing[4],                  // 16dp
-    fontSize: T.type.bodyLarge.size,                  // 17sp
-    lineHeight: T.type.bodyLarge.lineHeight,          // 28
-    color: T.input.text,                              // #4A2230
-    fontFamily: T.type.bodyLarge.fontFamily,          // Sarabun-Regular
+    borderColor: t.input.border.default,              // #E8DDD5
+    borderRadius: t.radius.md,                        // 12dp
+    backgroundColor: t.input.bg,                      // #F5EDE6 (NOT white)
+    paddingHorizontal: t.spacing[4],                  // 16dp
+    fontSize: t.type.bodyLarge.size,                  // 17sp
+    lineHeight: t.type.bodyLarge.lineHeight,          // 28
+    color: t.input.text,                              // #4A2230
+    fontFamily: t.type.bodyLarge.fontFamily,          // Sarabun-Regular
     letterSpacing: 0,
   },
   inputError: {
-    borderColor: T.input.border.error,                // #B85C78 roselle-500
+    borderColor: t.input.border.error,                // #B85C78 roselle-500
   },
 
   passwordRow: { flexDirection: 'row', alignItems: 'center' },
@@ -334,95 +337,96 @@ const styles = StyleSheet.create({
   eyeButton: {
     position: 'absolute',
     right: 0,
-    height: T.input.height,                           // 52dp
-    width: T.input.height,                            // 52dp
+    height: t.input.height,                           // 52dp
+    width: t.input.height,                            // 52dp
     justifyContent: 'center',
     alignItems: 'center',
   },
 
   fieldError: {
-    fontFamily: T.type.body.fontFamily,               // Sarabun-Regular
-    fontSize: T.type.body.size,                       // 15sp
-    lineHeight: T.type.body.lineHeight,               // 25
-    color: T.input.errorText,                         // #7A3A52
-    marginTop: T.spacing[1],                          // 4dp
+    fontFamily: t.type.body.fontFamily,               // Sarabun-Regular
+    fontSize: t.type.body.size,                       // 15sp
+    lineHeight: t.type.body.lineHeight,               // 25
+    color: t.input.errorText,                         // #7A3A52
+    marginTop: t.spacing[1],                          // 4dp
     letterSpacing: 0,
   },
   passwordHint: {
-    fontFamily: T.type.caption.fontFamily,            // Sarabun-Regular
-    fontSize: T.type.caption.size,                    // 13sp
-    lineHeight: T.type.caption.lineHeight,            // 21
-    color: T.color.text.primary,                      // #7A3A52 (NOT #94818A — BANNED)
-    marginTop: T.spacing[1],                          // 4dp
+    fontFamily: t.type.caption.fontFamily,            // Sarabun-Regular
+    fontSize: t.type.caption.size,                    // 13sp
+    lineHeight: t.type.caption.lineHeight,            // 21
+    color: t.color.text.primary,                      // #7A3A52 (NOT #94818A — BANNED)
+    marginTop: t.spacing[1],                          // 4dp
     letterSpacing: 0,
   },
 
   primaryButton: {
-    height: T.button.primary.height,                  // 52dp
-    backgroundColor: T.button.primary.bg,             // #9A5F0A
-    borderRadius: T.button.primary.radius,            // 12dp
+    height: t.button.primary.height,                  // 52dp
+    backgroundColor: t.button.primary.bg,             // #9A5F0A
+    borderRadius: t.button.primary.radius,            // 12dp
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: T.spacing[6],                          // 24dp
+    marginTop: t.spacing[6],                          // 24dp
   },
   primaryButtonDisabled: {
-    backgroundColor: T.scrim.amber,                   // amber-700 at 45% (token, NOT inline rgba, NOT #DDA0A6)
+    backgroundColor: t.scrim.amber,                   // amber-700 at 45% (token, NOT inline rgba, NOT #DDA0A6)
   },
   primaryButtonText: {
-    fontFamily: T.type.label.fontFamily,              // Sarabun-SemiBold
-    fontSize: T.type.body.size,                       // 15sp
-    lineHeight: T.type.body.lineHeight,               // 25
-    color: T.color.text.onDark,                       // #FFFFFF
+    fontFamily: t.type.label.fontFamily,              // Sarabun-SemiBold
+    fontSize: t.type.body.size,                       // 15sp
+    lineHeight: t.type.body.lineHeight,               // 25
+    color: t.color.text.onDark,                       // #FFFFFF
     letterSpacing: 0,
   },
 
-  quietLink: { marginTop: T.spacing[5], alignItems: 'center' },
+  quietLink: { marginTop: t.spacing[5], alignItems: 'center' },
   quietLinkText: {
-    fontFamily: T.type.body.fontFamily,               // Sarabun-Regular
-    fontSize: T.type.body.size,                       // 15sp
-    lineHeight: T.type.body.lineHeight,               // 25
-    color: T.color.text.primary,                      // #7A3A52
+    fontFamily: t.type.body.fontFamily,               // Sarabun-Regular
+    fontSize: t.type.body.size,                       // 15sp
+    lineHeight: t.type.body.lineHeight,               // 25
+    color: t.color.text.primary,                      // #7A3A52
     letterSpacing: 0,
   },
 
   disclaimer: {
-    fontFamily: T.type.micro.fontFamily,              // Sarabun-Regular
-    fontSize: T.type.micro.size,                      // 11sp
-    lineHeight: T.type.micro.lineHeight,              // 18
-    color: T.color.text.primary,                      // #7A3A52 (NOT #94818A)
+    fontFamily: t.type.micro.fontFamily,              // Sarabun-Regular
+    fontSize: t.type.micro.size,                      // 11sp
+    lineHeight: t.type.micro.lineHeight,              // 18
+    color: t.color.text.primary,                      // #7A3A52 (NOT #94818A)
     textAlign: 'center',
-    marginTop: T.spacing[5],                          // 20dp
-    marginBottom: T.spacing[2],                       // 8dp
+    marginTop: t.spacing[5],                          // 20dp
+    marginBottom: t.spacing[2],                       // 8dp
     letterSpacing: 0,
   },
 
   offlineStrip: {
-    backgroundColor: T.color.surface.subtle,          // #F5EDE6 (NOT #FBF3EE)
-    borderRadius: T.radius.sm,                        // 6dp
-    padding: T.spacing[3],                            // 12dp
-    marginBottom: T.spacing[3],                       // 12dp
+    backgroundColor: t.color.surface.subtle,          // #F5EDE6 (NOT #FBF3EE)
+    borderRadius: t.radius.sm,                        // 6dp
+    padding: t.spacing[3],                            // 12dp
+    marginBottom: t.spacing[3],                       // 12dp
   },
   offlineText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.primary,
     letterSpacing: 0,
   },
   serverCard: {
-    backgroundColor: T.color.surface.subtle,          // #F5EDE6 (NOT white)
-    borderRadius: T.radius.md,                        // 12dp
-    padding: T.spacing[4],                            // 16dp
-    marginBottom: T.spacing[4],                       // 16dp
+    backgroundColor: t.color.surface.subtle,          // #F5EDE6 (NOT white)
+    borderRadius: t.radius.md,                        // 12dp
+    padding: t.spacing[4],                            // 16dp
+    marginBottom: t.spacing[4],                       // 16dp
     borderWidth: 1,
-    borderColor: T.color.surface.divider,             // #E8DDD5
+    borderColor: t.color.surface.divider,             // #E8DDD5
   },
   serverCardText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.primary,
     textAlign: 'center',
     letterSpacing: 0,
   },
 });
+}

@@ -39,7 +39,7 @@ import {
 } from 'react-native';
 
 import { useT } from '../i18n/LanguageContext';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { consentStore } from '../consent/consentStore';
 import type { ConsentType } from '../consent/types';
 
@@ -90,6 +90,8 @@ function formulaFeedConsentGranted(): boolean {
 export function FormulaFeedSection(props: FormulaFeedSectionProps): React.JSX.Element {
   const { isActive, onToggle, amount, onAmountChange, onNavigateConsent, onSubmitFormulaFeed } = props;
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   // Synchronous consent check (offline-first — consentStore is always in-memory)
   const consentGranted = formulaFeedConsentGranted();
@@ -166,7 +168,7 @@ export function FormulaFeedSection(props: FormulaFeedSectionProps): React.JSX.El
             }}
             keyboardType="number-pad"
             placeholder={t('formulaFeed.amountPlaceholder')}
-            placeholderTextColor={T.input.placeholder}
+            placeholderTextColor={theme.input.placeholder}
             accessibilityLabel={t('formulaFeed.amountLabel')}
             maxLength={3}
           />
@@ -199,109 +201,111 @@ export function FormulaFeedSection(props: FormulaFeedSectionProps): React.JSX.El
 // ─── Styles ───────────────────────────────────────────────────────────────────
 // ALL values from ห้องแม่ tokens — ZERO inline hex/px literals (outside tokens.ts).
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   container: {
-    gap: T.spacing[2],
+    gap: t.spacing[2],
   },
   chip: {
     alignSelf: 'flex-start',
-    paddingHorizontal: T.spacing[3],
-    paddingVertical: T.spacing[2],
-    borderRadius: T.radius.pill,
+    paddingHorizontal: t.spacing[3],
+    paddingVertical: t.spacing[2],
+    borderRadius: t.radius.pill,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    backgroundColor: T.color.surface.subtle,
+    borderColor: t.color.surface.divider,
+    backgroundColor: t.color.surface.subtle,
     minHeight: 48,
     justifyContent: 'center',
   },
   chipActive: {
-    backgroundColor: T.color.surface.subtle,
-    borderColor: T.color.accent.interactive,
+    backgroundColor: t.color.surface.subtle,
+    borderColor: t.color.accent.interactive,
   },
   chipDisabled: {
     opacity: 0.5,
   },
   chipLabel: {
-    color: T.color.text.primary,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    fontFamily: T.type.body.fontFamily,
+    color: t.color.text.primary,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    fontFamily: t.type.body.fontFamily,
   },
   chipLabelActive: {
-    color: T.color.accent.interactive,
-    fontFamily: T.type.label.fontFamily,
-    fontWeight: T.type.label.fontWeight,
-    lineHeight: T.type.label.lineHeight,
+    color: t.color.accent.interactive,
+    fontFamily: t.type.label.fontFamily,
+    fontWeight: t.type.label.fontWeight,
+    lineHeight: t.type.label.lineHeight,
   },
   consentAdvisory: {
-    backgroundColor: T.color.surface.wash.amber,
-    borderRadius: T.radius.sm,
-    padding: T.spacing[3],
-    marginTop: T.spacing[1],
+    backgroundColor: t.color.surface.wash.amber,
+    borderRadius: t.radius.sm,
+    padding: t.spacing[3],
+    marginTop: t.spacing[1],
   },
   consentAdvisoryText: {
-    color: T.color.text.heading,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    fontFamily: T.type.body.fontFamily,
+    color: t.color.text.heading,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    fontFamily: t.type.body.fontFamily,
   },
   consentLink: {
-    marginTop: T.spacing[2],
+    marginTop: t.spacing[2],
     minHeight: 48,
     justifyContent: 'center',
   },
   consentLinkText: {
-    color: T.color.accent.interactive,
-    fontSize: T.type.label.size,
-    lineHeight: T.type.label.lineHeight,
-    fontFamily: T.type.label.fontFamily,
-    fontWeight: T.type.label.fontWeight,
+    color: t.color.accent.interactive,
+    fontSize: t.type.label.size,
+    lineHeight: t.type.label.lineHeight,
+    fontFamily: t.type.label.fontFamily,
+    fontWeight: t.type.label.fontWeight,
   },
   amountRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: T.spacing[3],
-    marginTop: T.spacing[2],
+    gap: t.spacing[3],
+    marginTop: t.spacing[2],
   },
   amountLabel: {
     flex: 1,
-    color: T.color.text.primary,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    fontFamily: T.type.body.fontFamily,
+    color: t.color.text.primary,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    fontFamily: t.type.body.fontFamily,
   },
   amountInput: {
     minWidth: 64,
     minHeight: 48,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    borderRadius: T.radius.sm,
-    paddingHorizontal: T.spacing[3],
-    color: T.color.text.heading,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    fontFamily: T.type.body.fontFamily,
+    borderColor: t.color.surface.divider,
+    borderRadius: t.radius.sm,
+    paddingHorizontal: t.spacing[3],
+    color: t.color.text.heading,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    fontFamily: t.type.body.fontFamily,
     // Review fix: nested surface background (was transparent/unset — no
     // token — inconsistent with every other text input in this cluster).
-    backgroundColor: T.input.bg,
+    backgroundColor: t.input.bg,
     textAlign: 'center',
   },
   submitBtn: {
     alignSelf: 'flex-start',
-    backgroundColor: T.color.accent.interactive,
-    // Review fix: align CTA shape with T.button.primary.radius (was radius.sm,
+    backgroundColor: t.color.accent.interactive,
+    // Review fix: align CTA shape with t.button.primary.radius (was radius.sm,
     // inconsistent with the primary-button treatment used elsewhere).
-    borderRadius: T.button.primary.radius,
-    paddingHorizontal: T.spacing[4],
+    borderRadius: t.button.primary.radius,
+    paddingHorizontal: t.spacing[4],
     minHeight: 48,
     justifyContent: 'center',
-    marginTop: T.spacing[2],
+    marginTop: t.spacing[2],
   },
   submitBtnText: {
-    color: T.color.surface.base,
-    fontSize: T.type.label.size,
-    lineHeight: T.type.label.lineHeight,
-    fontFamily: T.type.label.fontFamily,
-    fontWeight: T.type.label.fontWeight,
+    color: t.color.surface.base,
+    fontSize: t.type.label.size,
+    lineHeight: t.type.label.lineHeight,
+    fontFamily: t.type.label.fontFamily,
+    fontWeight: t.type.label.fontWeight,
   },
 });
+}

@@ -33,7 +33,7 @@ import {
 import type { TokenStorage } from '../auth/tokenStorage';
 import { createPregnancyClient } from './pregnancyApiClient';
 import { useT } from '../i18n/LanguageContext';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import type { PregnancyProfile } from './types';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -76,6 +76,8 @@ export function StopTrackingConfirmScreen({
   onOfflineApply,
 }: StopTrackingConfirmScreenProps): React.JSX.Element {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -222,7 +224,7 @@ export function StopTrackingConfirmScreen({
           accessibilityState={{ disabled: submitting }}
         >
           {submitting ? (
-            <ActivityIndicator size="small" color={T.color.text.primary} />
+            <ActivityIndicator size="small" color={theme.color.text.primary} />
           ) : (
             <Text style={styles.quietLinkText}>{t('stopTracking.confirm.quietConfirm')}</Text>
           )}
@@ -234,27 +236,28 @@ export function StopTrackingConfirmScreen({
 
 // ─── Styles — ห้องแม่ tokens ONLY ──────────────────────────────────────────────
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: T.color.surface.base },
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
+  container: { flex: 1, backgroundColor: t.color.surface.base },
   scroll: { flex: 1 },
   scrollContent: { padding: 24, gap: 16 },
   title: {
-    fontFamily: T.type.heading1.fontFamily,
-    fontSize: T.type.heading1.size,
-    lineHeight: T.type.heading1.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.heading1.fontFamily,
+    fontSize: t.type.heading1.size,
+    lineHeight: t.type.heading1.lineHeight,
+    color: t.color.text.heading,
   },
   body: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.primary,
   },
   errorBox: {
-    backgroundColor: T.color.surface.subtle,
-    borderRadius: T.radius.md,
+    backgroundColor: t.color.surface.subtle,
+    borderRadius: t.radius.md,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
+    borderColor: t.color.surface.divider,
     padding: 16,
     gap: 8,
   },
@@ -264,36 +267,36 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   retryLinkText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
     textDecorationLine: 'underline',
   },
   errorText: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
   },
   // "ยกเลิก" — the MORE prominent action (AC-STOP-13b: rose filled button,
-  // ห้องแม่ palette, ≥48dp). T.color.accent.identity is the approved rose
+  // ห้องแม่ palette, ≥48dp). t.color.accent.identity is the approved rose
   // token (roselle500, #B85C78 — brand/identity fill, 4.06:1 AA large-text)
   // — NOT an inline hex; do not replace with a literal color.
   goBackBtn: {
-    height: T.button.primary.height,
-    backgroundColor: T.color.accent.identity,
-    borderRadius: T.radius.pill,
+    height: t.button.primary.height,
+    backgroundColor: t.color.accent.identity,
+    borderRadius: t.radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 8,
   },
   goBackBtnDisabled: {
-    backgroundColor: T.scrim.amber,
+    backgroundColor: t.scrim.amber,
   },
   goBackBtnText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.text.onDark,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.text.onDark,
   },
   // "หยุดติดตาม" — quiet text link, no fill, ≥48dp tap target.
   quietLink: {
@@ -303,9 +306,10 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   quietLinkText: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
   },
 });
+}

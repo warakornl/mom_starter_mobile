@@ -54,6 +54,14 @@ jest.mock('react-native', () => ({
 jest.mock('../i18n/LanguageContext', () => ({
   useT: () => ({ t: (k: string) => k, locale: 'th' }),
 }));
+jest.mock('../theme/ThemeContext', () => ({
+  useTheme: jest.fn(() => ({
+    mode: 'light',
+    setMode: jest.fn(),
+    resolvedScheme: 'light',
+    t: jest.requireActual('../theme/tokens').tokens.light,
+  })),
+}));
 
 // consentStore is injected at runtime via props._consentStoreOverride (no module mock needed)
 // BUT FormulaFeedSection reads from the module singleton. We mock it to return granted by default.

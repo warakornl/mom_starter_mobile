@@ -62,7 +62,7 @@ import {
 } from './medicationPlanFormLogic';
 import { MedicationPlanFormSheet } from './MedicationPlanFormSheet';
 import { shouldShowLogDose } from './logDoseParams';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { TabPillIcon } from '../icons/TabPillIcon';
 import { LockIcon } from '../icons/LockIcon';
 
@@ -90,6 +90,8 @@ interface ToastProps {
 }
 
 function InlineToast({ message, onDismiss }: ToastProps): React.JSX.Element {
+  const { t: theme } = useTheme();
+  const toastStyles = makeToastStyles(theme);
   useEffect(() => {
     const timer = setTimeout(onDismiss, 3000);
     return () => clearTimeout(timer);
@@ -107,31 +109,35 @@ function InlineToast({ message, onDismiss }: ToastProps): React.JSX.Element {
   );
 }
 
-const toastStyles = StyleSheet.create({
+function makeToastStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   container: {
     position: 'absolute',
     bottom: 80,
     left: 16,
     right: 16,
-    backgroundColor: T.color.text.heading,        // #4A2230 roselle-900 (from #3A2A30)
-    borderRadius: T.radius.md,                    // 12dp (from 10dp)
+    backgroundColor: t.color.text.heading,        // #4A2230 roselle-900 (from #3A2A30)
+    borderRadius: t.radius.md,                    // 12dp (from 10dp)
     paddingHorizontal: 16,
     paddingVertical: 12,
     zIndex: 100,
     elevation: 8,
   },
   text: {
-    fontFamily: T.type.body.fontFamily,           // Sarabun-Regular (from IBMPlexSans-Regular)
-    fontSize: T.type.body.size,                   // 15sp (from 14sp)
-    lineHeight: T.type.body.lineHeight,           // 25
-    color: T.color.text.onDark,                   // #FFFFFF
+    fontFamily: t.type.body.fontFamily,           // Sarabun-Regular (from IBMPlexSans-Regular)
+    fontSize: t.type.body.size,                   // 15sp (from 14sp)
+    lineHeight: t.type.body.lineHeight,           // 25
+    color: t.color.text.onDark,                   // #FFFFFF
     textAlign: 'center',
   },
 });
+}
 
 // ─── Loading skeleton row ─────────────────────────────────────────────────────
 
 function SkeletonRow(): React.JSX.Element {
+  const { t: theme } = useTheme();
+  const skeletonStyles = makeSkeletonStyles(theme);
   return (
     <View style={skeletonStyles.row} accessibilityElementsHidden>
       <View style={skeletonStyles.textBlock} />
@@ -140,13 +146,14 @@ function SkeletonRow(): React.JSX.Element {
   );
 }
 
-const skeletonStyles = StyleSheet.create({
+function makeSkeletonStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: T.skeleton.color,            // #F5EDE6 ivory-200 (from #F0E9E4)
-    borderRadius: T.radius.md,                    // 12dp
+    backgroundColor: t.skeleton.color,            // #F5EDE6 ivory-200 (from #F0E9E4)
+    borderRadius: t.radius.md,                    // 12dp
     marginBottom: 10,
     height: 72,
     paddingHorizontal: 16,
@@ -154,16 +161,17 @@ const skeletonStyles = StyleSheet.create({
   textBlock: {
     width: 160,
     height: 16,
-    backgroundColor: T.color.surface.divider,     // #E8DDD5 (from #E0D7D0)
-    borderRadius: T.radius.sm,                    // 6dp
+    backgroundColor: t.color.surface.divider,     // #E8DDD5 (from #E0D7D0)
+    borderRadius: t.radius.sm,                    // 6dp
   },
   toggleBone: {
     width: 48,
     height: 28,
-    backgroundColor: T.color.surface.divider,     // #E8DDD5 (from #E0D7D0)
+    backgroundColor: t.color.surface.divider,     // #E8DDD5 (from #E0D7D0)
     borderRadius: 14,
   },
 });
+}
 
 // ─── Display-safe plan name decoder ──────────────────────────────────────────
 // Security: result is display-only. DO NOT log the decoded value (SD-2/SD-5).
@@ -210,6 +218,8 @@ export function MedicationPlanListScreen({
   onLogDose,
 }: MedicationPlanListScreenProps): React.JSX.Element {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   // ── Plans state ───────────────────────────────────────────────────────────
   const [plans, setPlans] = useState<MedicationPlan[]>([]);
@@ -607,7 +617,7 @@ export function MedicationPlanListScreen({
                       style={!plan.active ? styles.pillGlyphInactive : undefined}
                       accessibilityElementsHidden
                     >
-                      <TabPillIcon color={T.color.accent.interactive} size={20} />
+                      <TabPillIcon color={theme.color.accent.interactive} size={20} />
                     </View>
 
                     <View style={styles.planCardMain}>
@@ -626,7 +636,7 @@ export function MedicationPlanListScreen({
                       <Text style={styles.planPreview} numberOfLines={1}>{preview}</Text>
                       {/* F2: encryption notice (§3) */}
                       <View style={styles.encryptionNoticeRow} accessibilityElementsHidden>
-                        <LockIcon color={T.color.text.primary} size={11} />
+                        <LockIcon color={theme.color.text.primary} size={11} />
                         <Text style={styles.encryptionNotice}>
                           {t('medication.encryptionNotice')}
                         </Text>
@@ -646,8 +656,8 @@ export function MedicationPlanListScreen({
                           handleDeactivate(plan.id);
                         }
                       }}
-                      trackColor={{ false: T.color.surface.divider, true: T.color.list.bar.pregnancy }}
-                      thumbColor={T.color.text.onDark}
+                      trackColor={{ false: theme.color.surface.divider, true: theme.color.list.bar.pregnancy }}
+                      thumbColor={theme.color.text.onDark}
                       accessibilityRole="switch"
                       accessibilityLabel={toggleSrLabel}
                       accessibilityState={{ checked: plan.active }}
@@ -703,10 +713,11 @@ export function MedicationPlanListScreen({
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: T.color.surface.base,        // #FBF6F1 ivory-100 (was #FBF6F1 literal)
+    backgroundColor: t.color.surface.base,        // #FBF6F1 ivory-100 (was #FBF6F1 literal)
   },
 
   // ── Top bar (M4: title + connectivity pill + Add) ─────────────────────────
@@ -714,15 +725,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: T.spacing[4],              // 16dp
+    paddingHorizontal: t.spacing[4],              // 16dp
     paddingVertical: 10,
   },
   topBarTitle: {
-    fontFamily: T.type.heading2.fontFamily,        // Sarabun-SemiBold (from IBMPlexSans-SemiBold)
-    fontSize: T.type.heading2.size,                // 20sp
-    lineHeight: T.type.heading2.lineHeight,        // 33
-    color: T.color.text.heading,                   // #4A2230 roselle-900 (from #3A2A30)
-    fontWeight: T.type.heading2.fontWeight,        // '600'
+    fontFamily: t.type.heading2.fontFamily,        // Sarabun-SemiBold (from IBMPlexSans-SemiBold)
+    fontSize: t.type.heading2.size,                // 20sp
+    lineHeight: t.type.heading2.lineHeight,        // 33
+    color: t.color.text.heading,                   // #4A2230 roselle-900 (from #3A2A30)
+    fontWeight: t.type.heading2.fontWeight,        // '600'
   },
   topBarRight: {
     flexDirection: 'row',
@@ -736,29 +747,29 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   topAddBtnText: {
-    fontFamily: T.type.label.fontFamily,           // Sarabun-SemiBold (from IBMPlexSans-SemiBold)
+    fontFamily: t.type.label.fontFamily,           // Sarabun-SemiBold (from IBMPlexSans-SemiBold)
     fontSize: 22,
-    color: T.color.accent.interactive,             // #9A5F0A amber-700 (from #A8505A)
+    color: t.color.accent.interactive,             // #9A5F0A amber-700 (from #A8505A)
   },
 
   // ── Consent nudge banner (B4 — §7.1) ──────────────────────────────────────
   consentBanner: {
-    backgroundColor: T.color.surface.wash.roselle, // #F2D0DC roselle-200 (from #FBEDEE)
-    marginHorizontal: T.spacing[4],               // 16dp
+    backgroundColor: t.color.surface.wash.roselle, // #F2D0DC roselle-200 (from #FBEDEE)
+    marginHorizontal: t.spacing[4],               // 16dp
     marginBottom: 8,
-    borderRadius: T.radius.sm,                    // 6dp (from 10dp)
-    paddingHorizontal: T.spacing[4],              // 16dp
+    borderRadius: t.radius.sm,                    // 6dp (from 10dp)
+    paddingHorizontal: t.spacing[4],              // 16dp
     paddingVertical: 12,
     minHeight: 48,
     justifyContent: 'center',
-    borderLeftWidth: T.list.row.accentBar.width,  // 3dp
-    borderLeftColor: T.color.accent.identity,     // #B85C78 roselle-500 (from #A8505A)
+    borderLeftWidth: t.list.row.accentBar.width,  // 3dp
+    borderLeftColor: t.color.accent.identity,     // #B85C78 roselle-500 (from #A8505A)
   },
   consentBannerText: {
-    fontFamily: T.type.body.fontFamily,            // Sarabun-Regular (from IBMPlexSans-Medium)
-    fontSize: T.type.body.size,                    // 15sp (from 14sp)
-    lineHeight: T.type.body.lineHeight,            // 25
-    color: T.color.text.primary,                   // #7A3A52 roselle-700 (from #A8505A)
+    fontFamily: t.type.body.fontFamily,            // Sarabun-Regular (from IBMPlexSans-Medium)
+    fontSize: t.type.body.size,                    // 15sp (from 14sp)
+    lineHeight: t.type.body.lineHeight,            // 25
+    color: t.color.text.primary,                   // #7A3A52 roselle-700 (from #A8505A)
   },
 
   // ── Error panel (B5 — §8.9: calm + data-still-here + Retry Primary) ───────
@@ -770,35 +781,35 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   errorHeadline: {
-    fontFamily: T.type.bodyLarge.fontFamily,       // Sarabun-Regular (from IBMPlexSans-SemiBold)
-    fontSize: T.type.bodyLarge.size,               // 17sp
-    lineHeight: T.type.bodyLarge.lineHeight,       // 28
-    color: T.color.text.heading,                   // #4A2230 roselle-900 (from #3A2A30)
+    fontFamily: t.type.bodyLarge.fontFamily,       // Sarabun-Regular (from IBMPlexSans-SemiBold)
+    fontSize: t.type.bodyLarge.size,               // 17sp
+    lineHeight: t.type.bodyLarge.lineHeight,       // 28
+    color: t.color.text.heading,                   // #4A2230 roselle-900 (from #3A2A30)
     textAlign: 'center',
     fontWeight: '600',
   },
   errorSubtitle: {
-    fontFamily: T.type.body.fontFamily,            // Sarabun-Regular (from IBMPlexSans-Regular)
-    fontSize: T.type.body.size,                    // 15sp
-    lineHeight: T.type.body.lineHeight,            // 25
-    color: T.color.text.primary,                   // #7A3A52 roselle-700 (from #5F4A52)
+    fontFamily: t.type.body.fontFamily,            // Sarabun-Regular (from IBMPlexSans-Regular)
+    fontSize: t.type.body.size,                    // 15sp
+    lineHeight: t.type.body.lineHeight,            // 25
+    color: t.color.text.primary,                   // #7A3A52 roselle-700 (from #5F4A52)
     textAlign: 'center',
   },
   retryBtn: {
-    backgroundColor: T.button.primary.bg,         // #9A5F0A amber-700 (from #A8505A)
-    borderRadius: T.button.primary.radius,         // 12dp (from 100/pill — spec: CTA uses md radius)
-    minHeight: T.button.primary.height,            // 52dp
+    backgroundColor: t.button.primary.bg,         // #9A5F0A amber-700 (from #A8505A)
+    borderRadius: t.button.primary.radius,         // 12dp (from 100/pill — spec: CTA uses md radius)
+    minHeight: t.button.primary.height,            // 52dp
     paddingHorizontal: 28,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 8,
   },
   retryBtnText: {
-    fontFamily: T.type.label.fontFamily,           // Sarabun-SemiBold (from IBMPlexSans-SemiBold)
-    fontSize: T.type.body.size,                    // 15sp (from 16sp)
-    lineHeight: T.type.body.lineHeight,            // 25
-    color: T.color.text.onDark,                    // #FFFFFF
-    fontWeight: T.type.label.fontWeight,           // '600'
+    fontFamily: t.type.label.fontFamily,           // Sarabun-SemiBold (from IBMPlexSans-SemiBold)
+    fontSize: t.type.body.size,                    // 15sp (from 16sp)
+    lineHeight: t.type.body.lineHeight,            // 25
+    color: t.color.text.onDark,                    // #FFFFFF
+    fontWeight: t.type.label.fontWeight,           // '600'
   },
 
   // ── Empty state ────────────────────────────────────────────────────────────
@@ -814,44 +825,44 @@ const styles = StyleSheet.create({
     width: 120,
     height: 120,
     borderRadius: 60,
-    backgroundColor: T.color.surface.subtle,      // #F5EDE6 ivory-200 (from #EBE1D9)
+    backgroundColor: t.color.surface.subtle,      // #F5EDE6 ivory-200 (from #EBE1D9)
     marginBottom: 8,
   },
   emptyHeadline: {
-    fontFamily: T.type.heading2.fontFamily,        // Sarabun-SemiBold (from IBMPlexSans-SemiBold)
-    fontSize: T.type.heading2.size,                // 20sp
-    lineHeight: T.type.heading2.lineHeight,        // 33
-    color: T.color.text.heading,                   // #4A2230 roselle-900 (from #3A2A30)
+    fontFamily: t.type.heading2.fontFamily,        // Sarabun-SemiBold (from IBMPlexSans-SemiBold)
+    fontSize: t.type.heading2.size,                // 20sp
+    lineHeight: t.type.heading2.lineHeight,        // 33
+    color: t.color.text.heading,                   // #4A2230 roselle-900 (from #3A2A30)
     textAlign: 'center',
-    fontWeight: T.type.heading2.fontWeight,        // '600'
+    fontWeight: t.type.heading2.fontWeight,        // '600'
   },
   emptyBody: {
-    fontFamily: T.type.body.fontFamily,            // Sarabun-Regular (from IBMPlexSans-Regular)
-    fontSize: T.type.body.size,                    // 15sp
-    lineHeight: T.type.body.lineHeight,            // 25
-    color: T.color.text.primary,                   // #7A3A52 roselle-700 (from #5F4A52)
+    fontFamily: t.type.body.fontFamily,            // Sarabun-Regular (from IBMPlexSans-Regular)
+    fontSize: t.type.body.size,                    // 15sp
+    lineHeight: t.type.body.lineHeight,            // 25
+    color: t.color.text.primary,                   // #7A3A52 roselle-700 (from #5F4A52)
     textAlign: 'center',
   },
   addFirstBtn: {
-    backgroundColor: T.button.primary.bg,         // #9A5F0A amber-700 (from #A8505A)
-    borderRadius: T.button.primary.radius,         // 12dp (from 100/pill)
-    minHeight: T.button.primary.height,            // 52dp
+    backgroundColor: t.button.primary.bg,         // #9A5F0A amber-700 (from #A8505A)
+    borderRadius: t.button.primary.radius,         // 12dp (from 100/pill)
+    minHeight: t.button.primary.height,            // 52dp
     paddingHorizontal: 28,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 8,
   },
   addFirstBtnText: {
-    fontFamily: T.type.label.fontFamily,           // Sarabun-SemiBold (from IBMPlexSans-SemiBold)
-    fontSize: T.type.body.size,                    // 15sp (from 16sp)
-    lineHeight: T.type.body.lineHeight,            // 25
-    color: T.color.text.onDark,                    // #FFFFFF
-    fontWeight: T.type.label.fontWeight,           // '600'
+    fontFamily: t.type.label.fontFamily,           // Sarabun-SemiBold (from IBMPlexSans-SemiBold)
+    fontSize: t.type.body.size,                    // 15sp (from 16sp)
+    lineHeight: t.type.body.lineHeight,            // 25
+    color: t.color.text.onDark,                    // #FFFFFF
+    fontWeight: t.type.label.fontWeight,           // '600'
   },
 
   // ── List ───────────────────────────────────────────────────────────────────
   listContent: {
-    paddingHorizontal: T.spacing[4],              // 16dp
+    paddingHorizontal: t.spacing[4],              // 16dp
     paddingBottom: 24,
   },
 
@@ -865,23 +876,23 @@ const styles = StyleSheet.create({
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: T.color.surface.divider,     // #E8DDD5 (from #EBE1D9)
+    backgroundColor: t.color.surface.divider,     // #E8DDD5 (from #EBE1D9)
   },
   dividerLabel: {
-    fontFamily: T.type.caption.fontFamily,         // Sarabun-Regular (from IBMPlexSans-Medium)
-    fontSize: T.type.caption.size,                 // 13sp (from 12sp — text.primary R4 at 13sp)
-    lineHeight: T.type.caption.lineHeight,         // 21
-    color: T.color.text.primary,                   // #7A3A52 roselle-700 (from #94818A — not jade-600 at 13sp R4)
+    fontFamily: t.type.caption.fontFamily,         // Sarabun-Regular (from IBMPlexSans-Medium)
+    fontSize: t.type.caption.size,                 // 13sp (from 12sp — text.primary R4 at 13sp)
+    lineHeight: t.type.caption.lineHeight,         // 21
+    color: t.color.text.primary,                   // #7A3A52 roselle-700 (from #94818A — not jade-600 at 13sp R4)
     // textTransform: 'uppercase' REMOVED — Thai typography rule (no uppercase Thai)
   },
 
   // ── Plan card (F2: leading glyph + dose + encryption notice; B1: Switch) ───
   planCard: {
-    backgroundColor: T.input.bg,                  // #F5EDE6 ivory-200 (from #FFFFFF — no white surfaces)
-    borderRadius: T.radius.md,                    // 12dp
+    backgroundColor: t.input.bg,                  // #F5EDE6 ivory-200 (from #FFFFFF — no white surfaces)
+    borderRadius: t.radius.md,                    // 12dp
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,          // #E8DDD5 (from #EBE1D9)
+    borderColor: t.color.surface.divider,          // #E8DDD5 (from #EBE1D9)
     // flexDirection changed to column so logDoseBtn sits below the row
     flexDirection: 'column',
   },
@@ -891,7 +902,7 @@ const styles = StyleSheet.create({
   // down toward ~4.2:1, silently failing AA. The glyph carries the "inactive"
   // visual cue instead (pillGlyphInactive, decorative-only, hidden from SR).
   planCardInactive: {
-    backgroundColor: T.color.surface.base,         // #FBF6F1 ivory-100 (from #FBF6F1 literal)
+    backgroundColor: t.color.surface.base,         // #FBF6F1 ivory-100 (from #FBF6F1 literal)
   },
   // Inner row: edit-body + trailing switch, side-by-side
   planCardRow: {
@@ -904,7 +915,7 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: T.spacing[4],              // 16dp
+    paddingHorizontal: t.spacing[4],              // 16dp
     paddingVertical: 14,
     gap: 10,
     minHeight: 72,
@@ -917,28 +928,28 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   planName: {
-    fontFamily: T.type.bodyLarge.fontFamily,       // Sarabun-Regular (from IBMPlexSans-SemiBold)
-    fontSize: T.type.bodyLarge.size,               // 17sp (from 16sp — per spec "type.body.large 17sp")
-    lineHeight: T.type.bodyLarge.lineHeight,       // 28
-    color: T.color.text.primary,                   // #7A3A52 roselle-700 (from #3A2A30)
+    fontFamily: t.type.bodyLarge.fontFamily,       // Sarabun-Regular (from IBMPlexSans-SemiBold)
+    fontSize: t.type.bodyLarge.size,               // 17sp (from 16sp — per spec "type.body.large 17sp")
+    lineHeight: t.type.bodyLarge.lineHeight,       // 28
+    color: t.color.text.primary,                   // #7A3A52 roselle-700 (from #3A2A30)
     fontWeight: '600',
   },
   planNameInactive: {
-    color: T.color.text.primary,                   // #7A3A52 roselle-700 (from #5F4A52)
+    color: t.color.text.primary,                   // #7A3A52 roselle-700 (from #5F4A52)
   },
   // F2: dose segment
   planDose: {
-    fontFamily: T.type.caption.fontFamily,         // Sarabun-Regular (from IBMPlexSans-Regular)
-    fontSize: T.type.caption.size,                 // 13sp — text.primary (not jade-600 at 13sp R4)
-    lineHeight: T.type.caption.lineHeight,         // 21
-    color: T.color.text.primary,                   // #7A3A52 roselle-700 (from #5F4A52)
+    fontFamily: t.type.caption.fontFamily,         // Sarabun-Regular (from IBMPlexSans-Regular)
+    fontSize: t.type.caption.size,                 // 13sp — text.primary (not jade-600 at 13sp R4)
+    lineHeight: t.type.caption.lineHeight,         // 21
+    color: t.color.text.primary,                   // #7A3A52 roselle-700 (from #5F4A52)
     marginTop: 1,
   },
   planPreview: {
-    fontFamily: T.type.caption.fontFamily,         // Sarabun-Regular (from IBMPlexSans-Regular)
-    fontSize: T.type.caption.size,                 // 13sp — per spec "type.caption text.primary 13sp"
-    lineHeight: T.type.caption.lineHeight,         // 21
-    color: T.color.text.primary,                   // #7A3A52 roselle-700 (from #5F4A52)
+    fontFamily: t.type.caption.fontFamily,         // Sarabun-Regular (from IBMPlexSans-Regular)
+    fontSize: t.type.caption.size,                 // 13sp — per spec "type.caption text.primary 13sp"
+    lineHeight: t.type.caption.lineHeight,         // 21
+    color: t.color.text.primary,                   // #7A3A52 roselle-700 (from #5F4A52)
     marginTop: 2,
   },
   // F2: encryption notice
@@ -949,10 +960,10 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   encryptionNotice: {
-    fontFamily: T.type.micro.fontFamily,           // Sarabun-Regular (from IBMPlexSans-Regular)
-    fontSize: T.type.micro.size,                   // 11sp (from 12sp)
-    lineHeight: T.type.micro.lineHeight,           // 18
-    color: T.color.text.primary,                   // #7A3A52 roselle-700 (from #94818A)
+    fontFamily: t.type.micro.fontFamily,           // Sarabun-Regular (from IBMPlexSans-Regular)
+    fontSize: t.type.micro.size,                   // 11sp (from 12sp)
+    lineHeight: t.type.micro.lineHeight,           // 18
+    color: t.color.text.primary,                   // #7A3A52 roselle-700 (from #94818A)
   },
 
   // B1: trailing Switch zone — ≥48×48dp, ≥12dp clear of row body
@@ -978,7 +989,7 @@ const styles = StyleSheet.create({
   //      the log-dose link.
   logDoseBtn: {
     alignSelf: 'flex-start',
-    paddingHorizontal: T.spacing[4],              // 16dp
+    paddingHorizontal: t.spacing[4],              // 16dp
     paddingBottom: 12,
     paddingTop: 4,
     marginTop: 8,
@@ -986,10 +997,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   logDoseBtnText: {
-    fontFamily: T.type.caption.fontFamily,         // Sarabun-Regular (from IBMPlexSans-Medium)
-    fontSize: T.type.caption.size,                 // 13sp (from 13sp — not jade-600 at 13sp R4)
-    lineHeight: T.type.caption.lineHeight,         // 21
-    color: T.color.text.primary,                   // #7A3A52 roselle-700 (from #8E3A44)
+    fontFamily: t.type.caption.fontFamily,         // Sarabun-Regular (from IBMPlexSans-Medium)
+    fontSize: t.type.caption.size,                 // 13sp (from 13sp — not jade-600 at 13sp R4)
+    lineHeight: t.type.caption.lineHeight,         // 21
+    color: t.color.text.primary,                   // #7A3A52 roselle-700 (from #8E3A44)
     textDecorationLine: 'underline',
   },
 });
+}

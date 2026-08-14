@@ -19,6 +19,14 @@ jest.mock('react', () => {
 });
 
 jest.mock('../i18n/LanguageContext', () => ({ useT: () => ({ t: (k: string) => k, locale: 'th' }) }));
+jest.mock('../theme/ThemeContext', () => ({
+  useTheme: jest.fn(() => ({
+    mode: 'light',
+    setMode: jest.fn(),
+    resolvedScheme: 'light',
+    t: jest.requireActual('../theme/tokens').tokens.light,
+  })),
+}));
 jest.mock('../consent/consentApiClient', () => ({ createConsentApiClient: jest.fn(() => ({})) }));
 jest.mock('../consent/consentStore', () => ({ consentStore: { setGranted: jest.fn() } }));
 jest.mock('../consent/consentSync', () => ({ consentQueue: { hasPendingEntry: jest.fn(() => false), enqueue: jest.fn(), persist: jest.fn() } }));

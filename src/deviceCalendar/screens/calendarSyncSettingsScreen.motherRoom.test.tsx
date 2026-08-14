@@ -32,6 +32,14 @@ jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView
 jest.mock('../../i18n/LanguageContext', () => ({
   useT: () => ({ t: (k: string) => k, locale: 'th', setLocale: jest.fn() }),
 }));
+jest.mock('../../theme/ThemeContext', () => ({
+  useTheme: jest.fn(() => ({
+    mode: 'light',
+    setMode: jest.fn(),
+    resolvedScheme: 'light',
+    t: jest.requireActual('../../theme/tokens').tokens.light,
+  })),
+}));
 
 import React from 'react';
 import { CalendarSyncSettingsScreen } from './CalendarSyncSettingsScreen';

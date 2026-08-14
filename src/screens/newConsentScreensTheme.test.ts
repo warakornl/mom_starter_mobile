@@ -7,6 +7,10 @@
  * pure-node source inspection, non-vacuity proven by a planted violation.
  */
 
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: jest.fn(() => Promise.resolve(null)),
+  setItemAsync: jest.fn(() => Promise.resolve()),
+}));
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -27,9 +31,9 @@ describe('PrivacyPolicyScreen — ห้องแม่ tokens-only guard (#40)'
     expect(source.match(ANY_RGBA_LITERAL) ?? []).toEqual([]);
   });
 
-  it('imports T from the ห้องแม่ token module', () => {
-    expect(source).toMatch(/from ['"]\.\.\/theme\/tokens['"]/);
-    expect(source).toMatch(/\bT\.(color|type|spacing|radius|elev)\./);
+  it('reads ห้องแม่ tokens via useTheme() (Task #67 runtime theme, not the static T import)', () => {
+    expect(source).toMatch(/from ['"]\.\.\/theme\/ThemeContext['"]/);
+    expect(source).toMatch(/\bt\.(color|type|spacing|radius|elev)\./);
   });
 
   it('back button + all rendered copy come from t(), not hardcoded strings', () => {
@@ -58,9 +62,9 @@ describe('ConsentHistoryScreen — ห้องแม่ tokens-only guard (#40)
     expect(source.match(ANY_RGBA_LITERAL) ?? []).toEqual([]);
   });
 
-  it('imports T from the ห้องแม่ token module', () => {
-    expect(source).toMatch(/from ['"]\.\.\/theme\/tokens['"]/);
-    expect(source).toMatch(/\bT\.(color|type|spacing|radius|elev)\./);
+  it('reads ห้องแม่ tokens via useTheme() (Task #67 runtime theme, not the static T import)', () => {
+    expect(source).toMatch(/from ['"]\.\.\/theme\/ThemeContext['"]/);
+    expect(source).toMatch(/\bt\.(color|type|spacing|radius|elev)\./);
   });
 
   it('is backed by the REAL consent API client (not an in-memory fake)', () => {

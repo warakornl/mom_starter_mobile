@@ -58,6 +58,10 @@ jest.mock('./kickCountLogic', () => ({
 
 // ─── Imports ─────────────────────────────────────────────────────────────────
 
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: jest.fn(() => Promise.resolve(null)),
+  setItemAsync: jest.fn(() => Promise.resolve()),
+}));
 import {
   buildDefaultFromDate,
   buildDefaultToDate,

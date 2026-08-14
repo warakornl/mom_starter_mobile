@@ -46,7 +46,7 @@ import {
 } from 'react-native';
 
 import type { TokenStorage } from '../auth/tokenStorage';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { createConsentApiClient } from '../consent/consentApiClient';
 import { consentStore } from '../consent/consentStore';
 import { consentQueue } from '../consent/consentSync';
@@ -155,6 +155,8 @@ export function ManageConsentsScreen({
   onNavigateConsentHistory,
 }: ManageConsentsScreenProps): React.JSX.Element {
   const { t, locale } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   const [screenStatus, setScreenStatus] = useState<ScreenStatus>(() =>
     screenStatusFromStore(Object.keys(consentStore.getState()).length > 0),
@@ -353,7 +355,7 @@ export function ManageConsentsScreen({
                   >
                     <View style={styles.rowLeft}>
                       {isBusy ? (
-                        <ActivityIndicator size="small" color={T.color.accent.interactive} style={styles.rowMark} />
+                        <ActivityIndicator size="small" color={theme.color.accent.interactive} style={styles.rowMark} />
                       ) : (
                         <Text
                           style={isOn ? styles.markGranted : styles.markDue}
@@ -385,8 +387,8 @@ export function ManageConsentsScreen({
                       value={isOn}
                       onValueChange={(v) => handleToggle(type, v)}
                       disabled={isBusy}
-                      trackColor={{ false: T.color.surface.divider, true: T.color.accent.interactive }}
-                      thumbColor={T.color.surface.base}
+                      trackColor={{ false: theme.color.surface.divider, true: theme.color.accent.interactive }}
+                      thumbColor={theme.color.surface.base}
                       accessibilityElementsHidden
                     />
                   </TouchableOpacity>
@@ -523,195 +525,197 @@ export function ManageConsentsScreen({
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: T.color.surface.base,
+    backgroundColor: t.color.surface.base,
   },
   scroll: {
-    padding: T.spacing[5],
-    paddingBottom: T.spacing[10],
+    padding: t.spacing[5],
+    paddingBottom: t.spacing[10],
   },
 
-  backRow: { marginBottom: T.spacing[2] },
+  backRow: { marginBottom: t.spacing[2] },
   backText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.accent.interactive,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.accent.interactive,
     fontWeight: '500',
   },
 
   screenTitle: {
-    fontFamily: T.type.heading1.fontFamily,
-    fontSize: T.type.heading1.size,
-    lineHeight: T.type.heading1.lineHeight,
-    color: T.color.text.heading,
-    marginBottom: T.spacing[1] + 2,
+    fontFamily: t.type.heading1.fontFamily,
+    fontSize: t.type.heading1.size,
+    lineHeight: t.type.heading1.lineHeight,
+    color: t.color.text.heading,
+    marginBottom: t.spacing[1] + 2,
   },
   screenSubtitle: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.primary,
-    marginBottom: T.spacing[6],
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.primary,
+    marginBottom: t.spacing[6],
   },
 
   sectionHeader: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.label.size,
-    lineHeight: T.type.label.lineHeight,
-    letterSpacing: T.type.label.letterSpacing,
-    color: T.color.text.botanical,
-    marginBottom: T.spacing[2],
-    marginTop: T.spacing[3],
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.label.size,
+    lineHeight: t.type.label.lineHeight,
+    letterSpacing: t.type.label.letterSpacing,
+    color: t.color.text.botanical,
+    marginBottom: t.spacing[2],
+    marginTop: t.spacing[3],
   },
 
   row: {
-    backgroundColor: T.color.surface.subtle,
-    borderRadius: T.radius.md,
+    backgroundColor: t.color.surface.subtle,
+    borderRadius: t.radius.md,
     paddingVertical: 14,
-    paddingHorizontal: T.spacing[4],
+    paddingHorizontal: t.spacing[4],
     minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: T.spacing[2],
+    marginBottom: t.spacing[2],
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
+    borderColor: t.color.surface.divider,
   },
   rowLeft: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    marginRight: T.spacing[3],
+    marginRight: t.spacing[3],
   },
-  rowMark: { width: 20, marginRight: T.spacing[2] },
-  markGranted: { fontSize: 16, color: T.color.state.success, marginRight: T.spacing[2] },
-  markDue:     { fontSize: 16, color: T.color.text.secondary, marginRight: T.spacing[2] },
+  rowMark: { width: 20, marginRight: t.spacing[2] },
+  markGranted: { fontSize: 16, color: t.color.state.success, marginRight: t.spacing[2] },
+  markDue:     { fontSize: 16, color: t.color.text.secondary, marginRight: t.spacing[2] },
   rowTextGroup: { flex: 1 },
   rowTitle: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.bodyLarge.size,
-    lineHeight: T.type.bodyLarge.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.bodyLarge.size,
+    lineHeight: t.type.bodyLarge.lineHeight,
+    color: t.color.text.heading,
     fontWeight: '500',
   },
   rowCaption: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.botanical,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.botanical,
     marginTop: 2,
   },
-  // mobile-reviewer fix (cluster 6 review): was T.type.micro (11sp) with
-  // T.color.text.secondary (jade-600) — jade-600 is HARD-gated to ≥15sp (§0 R4);
-  // at 11sp this fails the contrast floor. Bumped to T.type.caption (13sp) —
+  // mobile-reviewer fix (cluster 6 review): was t.type.micro (11sp) with
+  // t.color.text.secondary (jade-600) — jade-600 is HARD-gated to ≥15sp (§0 R4);
+  // at 11sp this fails the contrast floor. Bumped to t.type.caption (13sp) —
   // still fails the ≥15sp floor for jade-600, so also retoken to
-  // T.color.text.botanical (jade-800, AAA at any size) to satisfy R4 cleanly.
+  // t.color.text.botanical (jade-800, AAA at any size) to satisfy R4 cleanly.
   pendingSyncBadge: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.botanical,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.botanical,
     marginTop: 2,
   },
 
   rowErrorPanel: {
-    backgroundColor: T.errorPanel.bg,
-    borderRadius: T.radius.sm,
-    padding: T.spacing[3] - 2,
-    marginBottom: T.spacing[2],
+    backgroundColor: t.errorPanel.bg,
+    borderRadius: t.radius.sm,
+    padding: t.spacing[3] - 2,
+    marginBottom: t.spacing[2],
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  rowErrorText: { flex: 1, fontSize: T.type.caption.size, color: T.errorPanel.body },
-  rowRetryBtn: { marginLeft: T.spacing[2] },
-  rowRetryBtnLabel: { fontSize: T.type.caption.size, fontWeight: '700', color: T.color.accent.interactive },
+  rowErrorText: { flex: 1, fontSize: t.type.caption.size, color: t.errorPanel.body },
+  rowRetryBtn: { marginLeft: t.spacing[2] },
+  rowRetryBtnLabel: { fontSize: t.type.caption.size, fontWeight: '700', color: t.color.accent.interactive },
 
-  footer: { marginTop: T.spacing[6] },
-  footerCaption: { fontSize: T.type.caption.size, color: T.color.text.botanical, marginBottom: T.spacing[1] + 2 },
+  footer: { marginTop: t.spacing[6] },
+  footerCaption: { fontSize: t.type.caption.size, color: t.color.text.botanical, marginBottom: t.spacing[1] + 2 },
   // mobile-reviewer fix (cluster 6 review): was footerLink (accent.interactive,
   // implying a navigable link) — these two rows have no route yet (see REPORT:
   // PrivacyPolicy / ConsentHistory routes needed). Rendered as plain inactive
   // text (text.primary, no chevron) until the routes exist.
-  footerTextInactive: { fontSize: T.type.caption.size, color: T.color.text.primary, marginBottom: T.spacing[1] },
+  footerTextInactive: { fontSize: t.type.caption.size, color: t.color.text.primary, marginBottom: t.spacing[1] },
   // task #40: real interactive footer links (>=48dp tap target).
   footerLinkRow: { minHeight: 48, justifyContent: 'center' },
-  footerLinkText: { fontSize: T.type.caption.size, color: T.color.accent.interactive, fontWeight: '600' },
+  footerLinkText: { fontSize: t.type.caption.size, color: t.color.accent.interactive, fontWeight: '600' },
 
   skeletonRow: {
     height: 52,
-    backgroundColor: T.skeleton.color,
-    borderRadius: T.radius.md,
+    backgroundColor: t.skeleton.color,
+    borderRadius: t.radius.md,
     opacity: 0.5,
-    marginBottom: T.spacing[2],
+    marginBottom: t.spacing[2],
   },
 
   loadErrorPanel: {
-    marginTop: T.spacing[6],
-    backgroundColor: T.errorPanel.bg,
-    borderRadius: T.radius.md,
-    padding: T.spacing[4],
+    marginTop: t.spacing[6],
+    backgroundColor: t.errorPanel.bg,
+    borderRadius: t.radius.md,
+    padding: t.spacing[4],
     alignItems: 'center',
   },
   loadErrorText: {
-    fontSize: T.type.bodyLarge.size,
-    color: T.errorPanel.body,
-    marginBottom: T.spacing[3],
+    fontSize: t.type.bodyLarge.size,
+    color: t.errorPanel.body,
+    marginBottom: t.spacing[3],
     textAlign: 'center',
   },
   loadRetryBtn: {
-    paddingHorizontal: T.spacing[5],
-    paddingVertical: T.spacing[2] + 2,
-    borderRadius: T.radius.sm,
+    paddingHorizontal: t.spacing[5],
+    paddingVertical: t.spacing[2] + 2,
+    borderRadius: t.radius.sm,
     borderWidth: 1.5,
-    borderColor: T.color.accent.interactive,
+    borderColor: t.color.accent.interactive,
   },
-  loadRetryBtnLabel: { fontSize: T.type.bodyLarge.size, fontWeight: '700', color: T.color.accent.interactive },
+  loadRetryBtnLabel: { fontSize: t.type.bodyLarge.size, fontWeight: '700', color: t.color.accent.interactive },
 
   sheetOverlay: {
     flex: 1,
-    backgroundColor: T.scrim.color,
+    backgroundColor: t.scrim.color,
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: T.color.surface.base,
-    borderTopLeftRadius: T.radius.lg,
-    borderTopRightRadius: T.radius.lg,
-    padding: T.spacing[6],
-    paddingBottom: T.spacing[10],
+    backgroundColor: t.color.surface.base,
+    borderTopLeftRadius: t.radius.lg,
+    borderTopRightRadius: t.radius.lg,
+    padding: t.spacing[6],
+    paddingBottom: t.spacing[10],
   },
   sheetTitle: {
-    fontFamily: T.type.heading2.fontFamily,
-    fontSize: T.type.heading2.size,
-    lineHeight: T.type.heading2.lineHeight,
-    color: T.color.text.heading,
-    marginBottom: T.spacing[3],
+    fontFamily: t.type.heading2.fontFamily,
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    color: t.color.text.heading,
+    marginBottom: t.spacing[3],
   },
   sheetBody: {
-    fontFamily: T.type.bodyLarge.fontFamily,
-    fontSize: T.type.bodyLarge.size,
-    lineHeight: T.type.bodyLarge.lineHeight,
-    color: T.color.text.primary,
-    marginBottom: T.spacing[6],
+    fontFamily: t.type.bodyLarge.fontFamily,
+    fontSize: t.type.bodyLarge.size,
+    lineHeight: t.type.bodyLarge.lineHeight,
+    color: t.color.text.primary,
+    marginBottom: t.spacing[6],
   },
   sheetSecondaryBtn: {
-    backgroundColor: T.color.surface.base,
-    borderRadius: T.radius.md,
+    backgroundColor: t.color.surface.base,
+    borderRadius: t.radius.md,
     borderWidth: 1.5,
-    borderColor: T.color.accent.interactive,
+    borderColor: t.color.accent.interactive,
     minHeight: 52,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: T.spacing[3],
+    marginBottom: t.spacing[3],
   },
-  sheetSecondaryBtnLabel: { fontWeight: '700', fontSize: T.type.bodyLarge.size, color: T.color.accent.interactive },
+  sheetSecondaryBtnLabel: { fontWeight: '700', fontSize: t.type.bodyLarge.size, color: t.color.accent.interactive },
   sheetQuietBtn: { alignItems: 'center', justifyContent: 'center', minHeight: 48 },
   // cluster 6 review fix: this is the CANCEL / keep-consent button in the
   // withdrawal sheet — not a genuine emergency. It was wired to the reserved
-  // error colour (T.color.state.error), which visually alarmed the mother over
+  // error colour (t.color.state.error), which visually alarmed the mother over
   // a calm "keep as is" choice. Retoned to quiet roselle-900 heading ink — the
   // withdraw action itself (sheetSecondaryBtn, above) stays the calm
   // amber-outline treatment.
-  sheetQuietBtnLabel: { fontWeight: '700', fontSize: T.type.bodyLarge.size, color: T.color.text.heading },
+  sheetQuietBtnLabel: { fontWeight: '700', fontSize: t.type.bodyLarge.size, color: t.color.text.heading },
 });
+}

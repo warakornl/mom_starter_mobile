@@ -3,7 +3,7 @@
  * Shape: rocking cradle — base arc, leg tips, and oval cradle body.
  * Uses Ellipse (required import for this icon only per spec §3).
  * Rendered at size={28} in PostpartumBanner without container.
- * Color when rendered postpartum: T.color.accent.botanical (jade-800 #2F5042;
+ * Color when rendered postpartum: theme.color.accent.botanical (jade-800 #2F5042;
  * NOT #4C6B57 — BANNED, deprecated Clean sage/700), passed as color prop.
  * Spec: minimal-redesign-clean-spec.md §3.2
  */

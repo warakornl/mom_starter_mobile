@@ -37,7 +37,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useT } from '../i18n/LanguageContext';
 import type { TokenStorage } from '../auth/tokenStorage';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { useProfileSnapshot } from '../pregnancy/PregnancyProfileContext';
 import { useAccountRights } from '../accountRights/useAccountRights';
 import { DeleteAccountSheet } from '../accountRights/DeleteAccountSheet';
@@ -114,6 +114,8 @@ interface SummaryCardProps {
 }
 
 function SummaryCardSkeleton({ loading }: SummaryCardProps): React.JSX.Element {
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
   return (
     <View
       style={styles.summaryCard}
@@ -142,6 +144,8 @@ export function ProfileHubScreen({
   onReopenPregnancy,
 }: ProfileHubScreenProps): React.JSX.Element {
   const { t, locale } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
   const snapshot = useProfileSnapshot();
 
   const accountRights = useAccountRights({
@@ -390,7 +394,7 @@ export function ProfileHubScreen({
             {isExportInProgress ? (
               <ActivityIndicator
                 size="small"
-                color={T.color.accent.interactive}
+                color={theme.color.accent.interactive}
                 testID={PROFILE_HUB_TESTIDS.downloadSpinner}
                 accessibilityElementsHidden
               />
@@ -539,30 +543,31 @@ export function ProfileHubScreen({
 }
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
-// ห้องแม่ Phase 2 B4: all token references migrated to semantic T.* namespace.
+// ห้องแม่ Phase 2 B4: all token references migrated to semantic theme.* namespace.
 // No inline hex constants. No IBMPlex fonts. No textTransform:uppercase.
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: T.color.surface.base,
+    backgroundColor: t.color.surface.base,
   },
 
   // ── Inline header bar (§1 feat-profile-header-settings-row) ──────────────────
   headerBar: {
     minHeight: 56,
-    backgroundColor: T.color.surface.base,
+    backgroundColor: t.color.surface.base,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: T.color.surface.divider,
+    borderBottomColor: t.color.surface.divider,
     justifyContent: 'center',
     paddingHorizontal: 20,
     paddingVertical: 12,
   },
   headerTitle: {
-    fontFamily: T.type.heading2.fontFamily,
-    fontSize: T.type.heading2.size,
-    lineHeight: T.type.heading2.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.heading2.fontFamily,
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    color: t.color.text.heading,
   },
 
   scrollContent: {
@@ -573,92 +578,92 @@ const styles = StyleSheet.create({
 
   // ── Profile Summary Card (§3.3) ─────────────────────────────────────────────
   summaryCard: {
-    backgroundColor: T.color.surface.subtle,
-    borderRadius: T.radius.md,
+    backgroundColor: t.color.surface.subtle,
+    borderRadius: t.radius.md,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
+    borderColor: t.color.surface.divider,
     padding: 16,
     minHeight: 80,
     marginBottom: 16,
   },
   badge: {
     alignSelf: 'flex-start',
-    borderRadius: T.radius.pill,
+    borderRadius: t.radius.pill,
     paddingHorizontal: 10,
     paddingVertical: 3,
     marginBottom: 8,
   },
   badgePregnant: {
-    backgroundColor: T.color.surface.wash.roselle,
+    backgroundColor: t.color.surface.wash.roselle,
   },
   badgePostpartum: {
-    backgroundColor: T.color.surface.wash.jade,
+    backgroundColor: t.color.surface.wash.jade,
   },
   badgeText: {
-    fontSize: T.type.caption.size,
+    fontSize: t.type.caption.size,
     // FIX: lineHeight was missing — Thai stacked tone marks clip without an
     // explicit ≥1.6×-size line height (§0 R2). caption.lineHeight is 21sp
     // (1.615×), matching the same fontSize token used here.
-    lineHeight: T.type.caption.lineHeight,
-    fontFamily: T.type.label.fontFamily,
+    lineHeight: t.type.caption.lineHeight,
+    fontFamily: t.type.label.fontFamily,
   },
   badgePregnantText: {
-    color: T.color.text.heading,
+    color: t.color.text.heading,
   },
   badgePostpartumText: {
-    color: T.color.text.botanical,
+    color: t.color.text.botanical,
   },
   // Mother name display (PDPA minimization: first name only on card — OQ-N-SEC2)
   summaryMotherName: {
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    fontFamily: T.type.caption.fontFamily,
-    color: T.color.text.primary,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    fontFamily: t.type.caption.fontFamily,
+    color: t.color.text.primary,
     marginBottom: 6,
   },
   summaryMainText: {
-    fontSize: T.type.heading2.size,
-    lineHeight: T.type.heading2.lineHeight,
-    fontFamily: T.type.heading2.fontFamily,
-    color: T.color.text.heading,
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    fontFamily: t.type.heading2.fontFamily,
+    color: t.color.text.heading,
     marginBottom: 4,
   },
   summarySubText: {
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
   },
 
   // ── Skeleton bones (loading state §4 State 1) ────────────────────────────────
   skeletonBone1: {
     height: 12,
     width: '50%',
-    borderRadius: T.radius.sm,
-    backgroundColor: T.skeleton.color,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.skeleton.color,
     marginBottom: 8,
   },
   skeletonBone2: {
     height: 20,
     width: '70%',
-    borderRadius: T.radius.sm,
-    backgroundColor: T.skeleton.color,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.skeleton.color,
     marginBottom: 8,
   },
   skeletonBone3: {
     height: 12,
     width: '40%',
-    borderRadius: T.radius.sm,
-    backgroundColor: T.skeleton.color,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.skeleton.color,
   },
 
-  // ── Section labels (§3.2) — T.type.label, botanical color, NO uppercase ───────
+  // ── Section labels (§3.2) — t.type.label, botanical color, NO uppercase ───────
   // B4 migration: letterSpacing→0, textTransform removed (Thai rule §0 R1).
   sectionLabel: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.label.size,
-    lineHeight: T.type.label.lineHeight,
-    letterSpacing: T.type.label.letterSpacing,
-    color: T.color.text.botanical,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.label.size,
+    lineHeight: t.type.label.lineHeight,
+    letterSpacing: t.type.label.letterSpacing,
+    color: t.color.text.botanical,
     marginBottom: 8,
     marginLeft: 4,
     marginTop: 16,
@@ -666,8 +671,8 @@ const styles = StyleSheet.create({
 
   // ── Shared menu row ─────────────────────────────────────────────────────────
   menuRow: {
-    backgroundColor: T.color.surface.subtle,
-    borderRadius: T.radius.md,
+    backgroundColor: t.color.surface.subtle,
+    borderRadius: t.radius.md,
     paddingVertical: 14,
     paddingHorizontal: 16,
     minHeight: 56,
@@ -675,10 +680,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
+    borderColor: t.color.surface.divider,
   },
   menuRowInProgress: {
-    backgroundColor: T.color.surface.subtle,
+    backgroundColor: t.color.surface.subtle,
   },
   menuRowTextGroup: {
     flex: 1,
@@ -686,46 +691,46 @@ const styles = StyleSheet.create({
   menuRowText: {
     // FIX: missing fontFamily — was falling back to the OS default sans
     // (not Sarabun). fontWeight:'500' dropped in favour of Sarabun-SemiBold
-    // (T.type.label — Sarabun only ships 400/600 weights; '500' does not
+    // (t.type.label — Sarabun only ships 400/600 weights; '500' does not
     // correspond to a real Sarabun cut and silently falls back to system font
     // on some platforms, which is the same underlying bug).
-    fontFamily: T.type.label.fontFamily,   // Sarabun-SemiBold
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.label.fontFamily,   // Sarabun-SemiBold
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.heading,
   },
   menuRowSubtext: {
     // FIX: missing fontFamily — was falling back to the OS default sans.
-    fontFamily: T.type.caption.fontFamily, // Sarabun-Regular
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily, // Sarabun-Regular
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
     marginTop: 2,
   },
   menuRowChevron: {
     fontSize: 18,
-    color: T.color.text.primary,
+    color: t.color.text.primary,
     marginLeft: 8,
   },
 
   // ── Logout row (§3.6) ────────────────────────────────────────────────────────
   logoutRow: {
-    backgroundColor: T.color.surface.subtle,
-    borderRadius: T.radius.md,
+    backgroundColor: t.color.surface.subtle,
+    borderRadius: t.radius.md,
     paddingVertical: 16,
     paddingHorizontal: 16,
     minHeight: 52,
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
+    borderColor: t.color.surface.divider,
   },
   logoutText: {
     // FIX: missing fontFamily — was falling back to the OS default sans.
     // fontWeight:'500' dropped for the same reason as menuRowText above.
-    fontFamily: T.type.label.fontFamily,   // Sarabun-SemiBold
-    color: T.color.text.primary,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
+    fontFamily: t.type.label.fontFamily,   // Sarabun-SemiBold
+    color: t.color.text.primary,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
   },
 
   // ── Delete row (§3.5) ────────────────────────────────────────────────────────
@@ -737,34 +742,34 @@ const styles = StyleSheet.create({
     // fixed explicitly here so this style object is correct in isolation too
     // (defensive: any future caller using deleteRowLabelText alone must not
     // silently lose the font).
-    fontFamily: T.type.label.fontFamily,   // Sarabun-SemiBold
-    color: T.color.text.primary,
+    fontFamily: t.type.label.fontFamily,   // Sarabun-SemiBold
+    color: t.color.text.primary,
   },
   deleteRowChevron: {
     fontSize: 18,
-    color: T.color.text.primary,
+    color: t.color.text.primary,
     marginLeft: 8,
   },
 
   // ── EXPORT_ERROR card (amber wash) ───────────────────────────────────────────
   exportErrorCard: {
-    backgroundColor: T.color.surface.wash.amber,
+    backgroundColor: t.color.surface.wash.amber,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    borderRadius: T.radius.md,
+    borderColor: t.color.surface.divider,
+    borderRadius: t.radius.md,
     padding: 14,
     marginBottom: 8,
   },
   exportErrorTitle: {
-    fontSize: T.type.caption.size,
+    fontSize: t.type.caption.size,
     fontWeight: '700',
-    color: T.color.text.heading,
+    color: t.color.text.heading,
     marginBottom: 4,
   },
   exportErrorBody: {
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
     marginBottom: 12,
   },
   exportErrorActions: {
@@ -775,16 +780,16 @@ const styles = StyleSheet.create({
   exportRetryBtn: {
     minHeight: 44,
     paddingHorizontal: 16,
-    borderRadius: T.radius.sm,
+    borderRadius: t.radius.sm,
     borderWidth: 1.5,
-    borderColor: T.color.accent.identity,
+    borderColor: t.color.accent.identity,
     alignItems: 'center',
     justifyContent: 'center',
   },
   exportRetryBtnLabel: {
-    fontSize: T.type.caption.size,
+    fontSize: t.type.caption.size,
     fontWeight: '700',
-    color: T.color.text.primary,
+    color: t.color.text.primary,
   },
   exportDismissBtn: {
     minHeight: 44,
@@ -793,24 +798,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   exportDismissBtnLabel: {
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
     textDecorationLine: 'underline',
   },
 
   // ── EXPORT_UNAVAILABLE_404 notice ──────────────────────────────────────────────
   export404Card: {
-    backgroundColor: T.color.surface.subtle,
+    backgroundColor: t.color.surface.subtle,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    borderRadius: T.radius.md,
+    borderColor: t.color.surface.divider,
+    borderRadius: t.radius.md,
     padding: 14,
     marginBottom: 8,
     alignItems: 'center',
   },
   export404Title: {
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
     textAlign: 'center',
     marginBottom: 12,
   },
@@ -821,8 +826,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   export404BackBtnLabel: {
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
     fontWeight: '600',
   },
 });
+}

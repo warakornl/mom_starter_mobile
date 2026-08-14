@@ -15,6 +15,18 @@ jest.mock('react-native', () => ({
   StyleSheet: { create: (o: unknown) => o },
 }));
 
+// AccentRow now reads useTheme() (Task #67) instead of the static T import —
+// this test calls the component as a PLAIN FUNCTION (not via render()),
+// bypassing React's context machinery, so useTheme() must be mocked directly.
+jest.mock('../theme/ThemeContext', () => ({
+  useTheme: jest.fn(() => ({
+    mode: 'light',
+    setMode: jest.fn(),
+    resolvedScheme: 'light',
+    t: jest.requireActual('../theme/tokens').tokens.light,
+  })),
+}));
+
 import React from 'react';
 import { AccentRow } from './AccentRow';
 

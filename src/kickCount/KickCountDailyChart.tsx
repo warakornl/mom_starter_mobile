@@ -33,28 +33,35 @@ import { View, Text, StyleSheet } from 'react-native';
 import Svg, { Rect, Line, Text as SvgText, G } from 'react-native-svg';
 import type { DailyKickTotal } from './kickCountDailyTotals';
 import { interpolate } from '../i18n/messages';
-import { T } from '../theme/tokens';
-
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
+import { tokens } from '../theme/tokens';
 // ─── Design token constants (exported for token tests per F-5 note) ───────────
+//
+// Task #67: these three module-scope constants are kept as LIGHT-mode defaults
+// for backward-compat with KickCountDailyChart.test.ts (which asserts the
+// static hex values per F-5 note — chart libraries need explicit hex at
+// import time). They are NOT used for the actual render below — the render
+// reads chartAmberFill/chartDivider/chartLabelColor from the live `theme`
+// (useTheme()) so the chart repaints correctly in dark mode (DoD-2).
 
 /**
- * Amber-600 bar fill — T.color.accent.milestone.
+ * Amber-600 bar fill — tokens.light.color.accent.milestone.
  * K-5b: uniform across ALL bars regardless of count value.
  * Exported as a hex string per F-5 note (chart libraries need explicit hex).
  */
-export const CHART_AMBER_FILL = T.color.accent.milestone;  // '#B8720E'
+export const CHART_AMBER_FILL = tokens.light.color.accent.milestone;  // '#B8720E'
 
 /**
- * Divider baseline / axis color — T.color.surface.divider.
+ * Divider baseline / axis color — tokens.light.color.surface.divider.
  * Exported for token tests.
  */
-export const CHART_DIVIDER = T.color.surface.divider;      // '#E8DDD5'
+export const CHART_DIVIDER = tokens.light.color.surface.divider;      // '#E8DDD5'
 
 /**
- * Primary text color for axis labels — T.color.text.primary roselle-700.
+ * Primary text color for axis labels — tokens.light.color.text.primary roselle-700.
  * Exported for token tests.
  */
-export const CHART_LABEL_COLOR = T.color.text.primary;     // '#7A3A52'
+export const CHART_LABEL_COLOR = tokens.light.color.text.primary;     // '#7A3A52'
 
 // ─── Layout constants ─────────────────────────────────────────────────────────
 
@@ -115,6 +122,8 @@ export function KickCountDailyChart({
   accessibilityLabel,
   emptyLabel = 'No data for this period',
 }: KickCountDailyChartProps): React.ReactElement {
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
   const chartW = width - PAD_LEFT - PAD_RIGHT;
   const chartH = height - PAD_TOP - PAD_BOTTOM;
 
@@ -153,7 +162,7 @@ export function KickCountDailyChart({
           y1={baselineY}
           x2={PAD_LEFT + chartW}
           y2={baselineY}
-          stroke={CHART_DIVIDER}
+          stroke={theme.color.surface.divider}
           strokeWidth={1}
         />
 
@@ -183,7 +192,7 @@ export function KickCountDailyChart({
                   y={barY}
                   width={barW}
                   height={barH}
-                  fill={CHART_AMBER_FILL}
+                  fill={theme.color.accent.milestone}
                   rx={2}
                   ry={2}
                 />
@@ -194,8 +203,8 @@ export function KickCountDailyChart({
                 <SvgText
                   x={labelX}
                   y={baselineY + 14}
-                  fontSize={T.type.micro.size}   // 11sp
-                  fill={CHART_LABEL_COLOR}        // #7A3A52 roselle-700
+                  fontSize={theme.type.micro.size}   // 11sp
+                  fill={theme.color.text.primary}        // #7A3A52 roselle-700
                   textAnchor="middle"
                 >
                   {dayNum}
@@ -211,10 +220,11 @@ export function KickCountDailyChart({
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   container: {
     position: 'relative',
-    backgroundColor: T.color.surface.base,        // #FBF6F1 ivory-100 — chart bg
+    backgroundColor: t.color.surface.base,        // #FBF6F1 ivory-100 — chart bg
   },
   emptyOverlay: {
     position: 'absolute',
@@ -227,13 +237,14 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   emptyText: {
-    fontFamily: T.type.caption.fontFamily,        // Sarabun-Regular
-    fontSize: T.type.caption.size,                // 13sp
-    lineHeight: T.type.caption.lineHeight,        // 21
-    color: T.color.text.primary,                  // #7A3A52 roselle-700 (from CHART_INK_SOFT #6B6B6B)
+    fontFamily: t.type.caption.fontFamily,        // Sarabun-Regular
+    fontSize: t.type.caption.size,                // 13sp
+    lineHeight: t.type.caption.lineHeight,        // 21
+    color: t.color.text.primary,                  // #7A3A52 roselle-700 (from CHART_INK_SOFT #6B6B6B)
     textAlign: 'center',
   },
 });
+}
 
 // ─── Helper export for screen: build a11y label ───────────────────────────────
 

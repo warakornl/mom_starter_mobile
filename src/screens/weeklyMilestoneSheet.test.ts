@@ -57,6 +57,14 @@ jest.mock('../i18n/LanguageContext', () => ({
 
 // ─── Imports ───────────────────────────────────────────────────────────────────
 
+jest.mock('../theme/ThemeContext', () => ({
+  useTheme: jest.fn(() => ({
+    mode: 'light',
+    setMode: jest.fn(),
+    resolvedScheme: 'light',
+    t: jest.requireActual('../theme/tokens').tokens.light,
+  })),
+}));
 import React from 'react';
 import { WeeklyMilestoneSheet } from './WeeklyMilestoneSheet';
 import { T } from '../theme/tokens';

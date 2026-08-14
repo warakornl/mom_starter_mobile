@@ -60,6 +60,14 @@ jest.mock('../i18n/LanguageContext', () => ({
     locale: 'th',
   })),
 }));
+jest.mock('../theme/ThemeContext', () => ({
+  useTheme: jest.fn(() => ({
+    mode: 'light',
+    setMode: jest.fn(),
+    resolvedScheme: 'light',
+    t: jest.requireActual('../theme/tokens').tokens.light,
+  })),
+}));
 
 jest.mock('./expensesSyncStore', () => ({
   expensesSyncStore: {
@@ -156,6 +164,16 @@ const baseProps = {
   apiBaseUrl: 'https://api.example.com',
 };
 
+// ─── Clock pin ────────────────────────────────────────────────────────────────
+// ExpensesScreen's month filter defaults from `new Date()` at render time
+// (viewYear/viewMonth), so a fixture with a hardcoded calendar month drifts
+// out of view once real wall-clock time crosses into a new month (was:
+// 2026-07-11, broke once the harness clock reached August 2026 — see
+// mother-room review, task #77). Pin the system clock so the fixture's
+// incurredOn is always inside the screen's default (current) month,
+// regardless of which month this suite actually runs in.
+const FIXED_NOW = new Date('2026-07-11T12:00:00Z');
+
 const EXPENSE_ITEM = {
   id: 'expense-1',
   amount: 12000, // 120.00 baht
@@ -170,8 +188,14 @@ const EXPENSE_ITEM = {
 };
 
 beforeEach(() => {
+  jest.useFakeTimers();
+  jest.setSystemTime(FIXED_NOW);
   jest.clearAllMocks();
   (expensesSyncStore.getExpenses as jest.Mock).mockReturnValue([]);
+});
+
+afterEach(() => {
+  jest.useRealTimers();
 });
 
 describe('ExpensesScreen — review fix: row date is formatted (พ.ศ.), not raw ISO', () => {

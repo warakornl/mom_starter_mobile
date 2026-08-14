@@ -50,6 +50,10 @@ jest.mock('./pregnancySummary', () => ({
 
 // ── Imports ───────────────────────────────────────────────────────────────────
 
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: jest.fn(() => Promise.resolve(null)),
+  setItemAsync: jest.fn(() => Promise.resolve()),
+}));
 import { catalog } from '../i18n/messages';
 import { T } from '../theme/tokens';
 import * as fs from 'fs';
@@ -80,24 +84,27 @@ describe('PregnancySummaryScreen — module export', () => {
 
 // ─── Group B: Design token usage ─────────────────────────────────────────────
 
-describe('PregnancySummaryScreen — design tokens (ห้องแม่ Phase 2 B4)', () => {
-  it('uses T.radius.md=12 for card radius (B4: replaces deprecated T.cardRadius alias)', () => {
+describe('PregnancySummaryScreen — design tokens (ห้องแม่ Phase 2 B4 / Task #67 runtime theme)', () => {
+  // Task #67: the makeStyles(t: ThemeTokens) factory's parameter is named `t`
+  // (the ห้องแม่ convention used across every migrated screen) — the local
+  // component-scope variable holding useTheme()'s result is named `theme` and
+  // is passed INTO makeStyles(theme), but the token refs INSIDE the factory
+  // body (what this source-scan inspects) read `t.*`.
+  it('uses t.radius.md=12 for card radius (Task #67: runtime theme, not static T)', () => {
     expect(T.radius.md).toBe(12);
-    // Source must reference T.radius.md (B4 replaced T.cardRadius with semantic token)
-    expect(SCREEN_SRC).toContain('T.radius.md');
+    expect(SCREEN_SRC).toContain('t.radius.md');
   });
 
-  it('uses T.color.surface.divider for dividers/borders (B4: replaces deprecated T.hairline alias)', () => {
+  it('uses t.color.surface.divider for dividers/borders (Task #67 runtime theme)', () => {
     expect(T.color.surface.divider).toBe('#E8DDD5');
-    expect(SCREEN_SRC).toContain('T.color.surface.divider');
+    expect(SCREEN_SRC).toContain('t.color.surface.divider');
   });
 
-  it('uses T.type.label.* for section label styling (B4: replaces deprecated T.sectionLabel* aliases)', () => {
-    // B4 Phase 2 migrated T.sectionLabelFontFamily/Size/Color → T.type.label.fontFamily/size/lineHeight
+  it('uses t.type.label.* for section label styling (Task #67 runtime theme)', () => {
     const usesLabelToken =
-      SCREEN_SRC.includes('T.type.label.fontFamily') ||
-      SCREEN_SRC.includes('T.type.label.size') ||
-      SCREEN_SRC.includes('T.type.label.lineHeight');
+      SCREEN_SRC.includes('t.type.label.fontFamily') ||
+      SCREEN_SRC.includes('t.type.label.size') ||
+      SCREEN_SRC.includes('t.type.label.lineHeight');
     expect(usesLabelToken).toBe(true);
   });
 

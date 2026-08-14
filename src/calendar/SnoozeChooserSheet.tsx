@@ -48,8 +48,7 @@ import { useT } from '../i18n/LanguageContext';
 import { interpolate } from '../i18n/messages';
 import { getSnoozeOptions } from './snoozeChooserLogic';
 import type { SnoozeDuration } from './snoozeChooserLogic';
-import { T } from '../theme/tokens';
-
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 export interface SnoozeChooserSheetProps {
@@ -83,6 +82,8 @@ export function SnoozeChooserSheet({
   onDismiss,
 }: SnoozeChooserSheetProps): React.JSX.Element {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
   const options = getSnoozeOptions(now);
 
   return (
@@ -203,18 +204,19 @@ export function SnoozeChooserSheet({
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: T.scrim.color,
+    backgroundColor: t.scrim.color,
     justifyContent: 'flex-end',
   },
   // Minor 2: maxHeight 85% mirrors JitConsentSheet to prevent overflow at
   // ≥200% Dynamic Type (screens-spec §5.6).
   sheet: {
-    backgroundColor: T.color.surface.base,
-    borderTopLeftRadius: T.radius.lg,
-    borderTopRightRadius: T.radius.lg,
+    backgroundColor: t.color.surface.base,
+    borderTopLeftRadius: t.radius.lg,
+    borderTopRightRadius: t.radius.lg,
     maxHeight: '85%',
   },
   sheetContent: {
@@ -223,23 +225,23 @@ const styles = StyleSheet.create({
   dragHandle: {
     width: 36,
     height: 4,
-    backgroundColor: T.color.surface.subtle,
+    backgroundColor: t.color.surface.subtle,
     borderRadius: 2,
     alignSelf: 'center',
     marginTop: 12,
     marginBottom: 16,
   },
   title: {
-    fontFamily: T.type.heading2.fontFamily,
-    fontSize: T.type.heading2.size,
-    lineHeight: T.type.heading2.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.heading2.fontFamily,
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    color: t.color.text.heading,
     marginHorizontal: 24,
     marginBottom: 16,
   },
   divider: {
     height: 1,
-    backgroundColor: T.color.surface.divider,
+    backgroundColor: t.color.surface.divider,
     marginHorizontal: 0,
   },
   optionRow: {
@@ -247,41 +249,41 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 24,
     minHeight: 56, // ≥ 56dp as per screens-spec §5.6
-    backgroundColor: T.color.surface.base,
+    backgroundColor: t.color.surface.base,
   },
   optionLeft: {
     width: 40,
     alignItems: 'flex-start',
   },
   optionMinutes: {
-    fontFamily: T.type.heading2.fontFamily,
+    fontFamily: t.type.heading2.fontFamily,
     fontSize: 20,
-    color: T.color.text.heading,
+    color: t.color.text.heading,
   },
   optionBody: {
     flex: 1,
     paddingVertical: 12,
   },
   // 🟡 fix: was 15/22 (1.47×) — below the Thai stacked-mark rule (§0 R2, ≥1.6×).
-  // Switched to T.type.body (15/25, 1.667×).
+  // Switched to t.type.body (15/25, 1.667×).
   optionLabel: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
     fontWeight: '600',
-    color: T.color.text.primary,
-    lineHeight: T.type.body.lineHeight,
+    color: t.color.text.primary,
+    lineHeight: t.type.body.lineHeight,
   },
-  // 🟡 fix: was 12/18 (1.5×) — below ≥1.6×. Switched to T.type.caption (13/21, 1.615×).
+  // 🟡 fix: was 12/18 (1.5×) — below ≥1.6×. Switched to t.type.caption (13/21, 1.615×).
   optionSublabel: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
-    lineHeight: T.type.caption.lineHeight,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
+    lineHeight: t.type.caption.lineHeight,
     marginTop: 2,
   },
   chevron: {
     fontSize: 18,
-    color: T.color.text.primary,
+    color: t.color.text.primary,
     marginLeft: 8,
   },
   cancelRow: {
@@ -291,9 +293,10 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   cancelLabel: {
-    fontFamily: T.type.bodyLarge.fontFamily,
+    fontFamily: t.type.bodyLarge.fontFamily,
     fontSize: 16,
     fontWeight: '700',
-    color: T.color.text.primary,
+    color: t.color.text.primary,
   },
 });
+}

@@ -37,6 +37,10 @@ jest.mock('react-native-svg', () => {
 
 // ─── Imports (after mocks) ────────────────────────────────────────────────────
 
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: jest.fn(() => Promise.resolve(null)),
+  setItemAsync: jest.fn(() => Promise.resolve()),
+}));
 import { catalog } from '../i18n/messages';
 
 // ─── 1. Component export ──────────────────────────────────────────────────────

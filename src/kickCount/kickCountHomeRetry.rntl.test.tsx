@@ -23,6 +23,7 @@ import { NavigationContainer } from '@react-navigation/native';
 
 import { KickCountHomeScreen } from './KickCountHomeScreen';
 import { LanguageProvider } from '../i18n/LanguageContext';
+import { ThemeProvider } from '../theme/ThemeContext';
 
 jest.mock('./kickCountDraftStore', () => ({
   loadDraft: jest.fn(),
@@ -58,9 +59,11 @@ describe('KickCountHomeScreen — retry actually re-triggers init (fail-on-rever
 
     render(
       <NavigationContainer>
-        <LanguageProvider>
+        <ThemeProvider>
+      <LanguageProvider>
           <KickCountHomeScreen {...baseProps} />
         </LanguageProvider>
+      </ThemeProvider>
       </NavigationContainer>,
     );
 

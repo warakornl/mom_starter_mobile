@@ -4,7 +4,7 @@
  * Shape: two baby footprints overlapping slightly.
  * Left/larger foot: heel ellipse + five toes.
  * Right/smaller foot: heel ellipse + three visible toes.
- * Rendered at size={28}, color={T.color.accent.botanical} (jade-800 #2F5042;
+ * Rendered at size={28}, color={theme.color.accent.botanical} (jade-800 #2F5042;
  * NOT #4C6B57 — BANNED, deprecated Clean sage/700) in BabySizeSection.
  * Design: baby-size-home-section.md §5 "BabyFootprintIcon"
  */

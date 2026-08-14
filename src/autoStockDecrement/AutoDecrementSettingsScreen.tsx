@@ -57,7 +57,7 @@ import { v4 as uuidv4 } from 'uuid';
 
 import type { TokenStorage } from '../auth/tokenStorage';
 import { useT } from '../i18n/LanguageContext';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { CloseIcon } from '../icons/CloseIcon';
 import { consumptionMappingStore } from './consumptionMappingStore';
 import { supplySyncStore } from '../sync/supplySyncStore';
@@ -191,6 +191,8 @@ export function AutoDecrementSettingsScreen(
   // useT is mocked as a plain function in unit tests — safe to call here.
   // In production it reads from React context (the reconciler calls this normally).
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   // Re-render tick — bumped after every store mutation (toggle/unlink) so the
   // screen re-reads the in-memory store and reflects the new state. Without
@@ -366,8 +368,8 @@ export function AutoDecrementSettingsScreen(
                     accessibilityLabel={t('autoDecrement.toggle.a11yLabel')}
                     accessibilityState={{ checked: mapping.enabled }}
                     trackColor={{
-                      false: T.color.surface.divider,
-                      true: T.color.accent.interactive,
+                      false: theme.color.surface.divider,
+                      true: theme.color.accent.interactive,
                     }}
                   />
 
@@ -379,7 +381,7 @@ export function AutoDecrementSettingsScreen(
                     accessibilityLabel={t('autoDecrement.unlinkItem.a11yLabel')}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   >
-                    <CloseIcon color={T.color.text.primary} size={17} />
+                    <CloseIcon color={theme.color.text.primary} size={17} />
                   </TouchableOpacity>
                 </View>
                 );
@@ -409,19 +411,20 @@ export function AutoDecrementSettingsScreen(
 // ─── Styles ───────────────────────────────────────────────────────────────────
 // ALL values from ห้องแม่ tokens — ZERO inline hex/px literals (outside tokens.ts).
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: T.color.surface.base,
+    backgroundColor: t.color.surface.base,
   },
   navBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: T.spacing[4],
-    paddingVertical: T.spacing[3],
-    backgroundColor: T.color.surface.base,
+    paddingHorizontal: t.spacing[4],
+    paddingVertical: t.spacing[3],
+    backgroundColor: t.color.surface.base,
     borderBottomWidth: 1,
-    borderBottomColor: T.color.surface.divider,
+    borderBottomColor: t.color.surface.divider,
   },
   backBtn: {
     minWidth: 48,
@@ -430,82 +433,82 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   backText: {
-    color: T.color.accent.interactive,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
+    color: t.color.accent.interactive,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
   },
   navTitle: {
     flex: 1,
-    color: T.color.text.heading,
-    fontSize: T.type.heading2.size,
-    lineHeight: T.type.heading2.lineHeight,
-    fontWeight: T.type.heading2.fontWeight,
-    fontFamily: T.type.heading2.fontFamily,
+    color: t.color.text.heading,
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    fontWeight: t.type.heading2.fontWeight,
+    fontFamily: t.type.heading2.fontFamily,
   },
   scrollContent: {
-    paddingVertical: T.spacing[4],
+    paddingVertical: t.spacing[4],
   },
   section: {
-    marginHorizontal: T.spacing[4],
-    marginBottom: T.spacing[6],
-    backgroundColor: T.color.surface.base,
-    borderRadius: T.radius.md,
-    padding: T.spacing[4],
+    marginHorizontal: t.spacing[4],
+    marginBottom: t.spacing[6],
+    backgroundColor: t.color.surface.base,
+    borderRadius: t.radius.md,
+    padding: t.spacing[4],
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
+    borderColor: t.color.surface.divider,
   },
   sectionTitle: {
-    color: T.color.text.botanical,
-    fontSize: T.type.heading2.size,
-    lineHeight: T.type.heading2.lineHeight,
-    fontWeight: T.type.heading2.fontWeight,
-    fontFamily: T.type.heading2.fontFamily,
-    marginBottom: T.spacing[3],
+    color: t.color.text.botanical,
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    fontWeight: t.type.heading2.fontWeight,
+    fontFamily: t.type.heading2.fontFamily,
+    marginBottom: t.spacing[3],
   },
   consentAdvisory: {
-    backgroundColor: T.color.surface.wash.amber,
-    borderRadius: T.radius.sm,
-    padding: T.spacing[3],
-    marginBottom: T.spacing[3],
+    backgroundColor: t.color.surface.wash.amber,
+    borderRadius: t.radius.sm,
+    padding: t.spacing[3],
+    marginBottom: t.spacing[3],
   },
   advisoryText: {
-    color: T.color.text.heading,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    fontFamily: T.type.body.fontFamily,
+    color: t.color.text.heading,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    fontFamily: t.type.body.fontFamily,
   },
   advisoryLink: {
-    marginTop: T.spacing[2],
+    marginTop: t.spacing[2],
     minHeight: 48,
     justifyContent: 'center',
   },
   advisoryLinkText: {
-    color: T.color.accent.interactive,
-    fontSize: T.type.label.size,
-    lineHeight: T.type.label.lineHeight,
-    fontFamily: T.type.label.fontFamily,
-    fontWeight: T.type.label.fontWeight,
+    color: t.color.accent.interactive,
+    fontSize: t.type.label.size,
+    lineHeight: t.type.label.lineHeight,
+    fontFamily: t.type.label.fontFamily,
+    fontWeight: t.type.label.fontWeight,
   },
   mappingRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: T.spacing[3],
+    paddingVertical: t.spacing[3],
     borderBottomWidth: 1,
-    borderBottomColor: T.color.surface.divider,
-    gap: T.spacing[2],
+    borderBottomColor: t.color.surface.divider,
+    gap: t.spacing[2],
   },
   itemName: {
     flex: 1,
-    color: T.color.text.heading,
-    fontSize: T.type.bodyLarge.size,
-    lineHeight: T.type.bodyLarge.lineHeight,
-    fontFamily: T.type.bodyLarge.fontFamily,
+    color: t.color.text.heading,
+    fontSize: t.type.bodyLarge.size,
+    lineHeight: t.type.bodyLarge.lineHeight,
+    fontFamily: t.type.bodyLarge.fontFamily,
   },
   unitLabel: {
-    color: T.color.text.primary,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    fontFamily: T.type.caption.fontFamily,
+    color: t.color.text.primary,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    fontFamily: t.type.caption.fontFamily,
   },
   unlinkBtn: {
     minWidth: 48,
@@ -514,15 +517,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   linkBtn: {
-    marginTop: T.spacing[3],
+    marginTop: t.spacing[3],
     minHeight: 48,
     justifyContent: 'center',
   },
   linkBtnText: {
-    color: T.color.accent.interactive,
-    fontSize: T.type.label.size,
-    lineHeight: T.type.label.lineHeight,
-    fontFamily: T.type.label.fontFamily,
-    fontWeight: T.type.label.fontWeight,
+    color: t.color.accent.interactive,
+    fontSize: t.type.label.size,
+    lineHeight: t.type.label.lineHeight,
+    fontFamily: t.type.label.fontFamily,
+    fontWeight: t.type.label.fontWeight,
   },
 });
+}

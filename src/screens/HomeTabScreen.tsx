@@ -23,7 +23,7 @@
  *   - Loss state (lifecycle='ended'): week hero hidden; date in heading1 style;
  *       kick-count row hidden.
  *   - Fonts: Sarabun-SemiBold / Sarabun-Regular throughout (no IBMPlexSans).
- *   - Colors: all via T.color.* (no inline hex).
+ *   - Colors: all via theme.color.* (no inline hex).
  *
  * Constraint (§6B): MUST NOT embed VirtualizedList, FlatList, or CalendarScreen.
  *
@@ -81,7 +81,7 @@ import { resolveCalendarDashboardSections } from './calendarDashboardSections';
 import { showPregnancyContent } from '../pregnancy/pregnancyContentGate';
 import { resolveSuggestionAction } from './calendarTabSuggestionRouting';
 import { loadProfileIntoSnapshot } from './homeTabSnapshotLoader';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import {
   StageT1Icon,
   StageT2Icon,
@@ -153,6 +153,8 @@ const STAGE_ICONS: Record<Stage, React.FC<{ color: string; size: number }>> = {
 
 function ProgressLine({ progress }: { progress: number }): React.JSX.Element {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const progressStyles = makeProgressStyles(theme);
   const pct = Math.round(Math.max(0, Math.min(100, progress * 100)));
   return (
     <View
@@ -174,31 +176,33 @@ function ProgressLine({ progress }: { progress: number }): React.JSX.Element {
   );
 }
 
-const progressStyles = StyleSheet.create({
-  container: { gap: T.spacing[1] },
+function makeProgressStyles(t: ThemeTokens) {
+  return StyleSheet.create({
+  container: { gap: t.spacing[1] },
   track: {
     flexDirection: 'row',
-    height: T.progress.height,              // 4dp — §4.1
-    borderRadius: T.radius.pill,
+    height: t.progress.height,              // 4dp — §4.1
+    borderRadius: t.radius.pill,
     overflow: 'hidden',
-    backgroundColor: T.progress.track.color, // #E8DDD5 divider
+    backgroundColor: t.progress.track.color, // #E8DDD5 divider
   },
   fill: {
-    height: T.progress.height,
-    backgroundColor: T.progress.fill.color, // amber-600 #B8720E
+    height: t.progress.height,
+    backgroundColor: t.progress.fill.color, // amber-600 #B8720E
   },
   remain: {
-    height: T.progress.height,
-    backgroundColor: T.progress.track.color,
+    height: t.progress.height,
+    backgroundColor: t.progress.track.color,
   },
   label: {
-    fontFamily: T.type.caption.fontFamily,  // Sarabun-Regular
-    fontSize: T.type.caption.size,          // 13sp
-    lineHeight: T.type.caption.lineHeight,  // 21sp
-    color: T.color.text.botanical,          // jade-800 #2F5042 — AAA at any size (R4 §0)
+    fontFamily: t.type.caption.fontFamily,  // Sarabun-Regular
+    fontSize: t.type.caption.size,          // 13sp
+    lineHeight: t.type.caption.lineHeight,  // 21sp
+    color: t.color.text.botanical,          // jade-800 #2F5042 — AAA at any size (R4 §0)
     textAlign: 'right',
   },
 });
+}
 
 // ─── Week Hero Zone (§4.1 flat, no card) ──────────────────────────────────────
 //
@@ -217,6 +221,8 @@ function WeekHeroZone({
   onPress?: () => void;
 }): React.JSX.Element {
   const { t, locale } = useT();
+  const { t: theme } = useTheme();
+  const weekHeroStyles = makeWeekHeroStyles(theme);
 
   // §4.1 Loss state: date replaces week counter (heading1: 24sp Sarabun-SemiBold)
   const lossDate = profile.edd
@@ -264,39 +270,43 @@ function WeekHeroZone({
 
       {/* §4.1: JasmineDivider between week hero text and baby-size subtitle */}
       {/* §3.1: decorative — hidden from a11y tree */}
-      <JasmineDivider color={T.color.accent.botanical} />
+      <JasmineDivider color={theme.color.accent.botanical} />
     </Pressable>
   );
 }
 
-const weekHeroStyles = StyleSheet.create({
+function makeWeekHeroStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   zone: {
     minHeight: 56,                        // §4.2: minimum tappable zone height
-    paddingHorizontal: T.spacing[0],      // flush with scroll content
-    paddingTop: T.spacing[2],             // 8dp top breathing room
-    paddingBottom: T.spacing[2],          // 8dp below divider before subtitle
-    gap: T.spacing[2],                    // 8dp between week text and jasmine divider
+    paddingHorizontal: t.spacing[0],      // flush with scroll content
+    paddingTop: t.spacing[2],             // 8dp top breathing room
+    paddingBottom: t.spacing[2],          // 8dp below divider before subtitle
+    gap: t.spacing[2],                    // 8dp between week text and jasmine divider
   },
   weekText: {
-    fontFamily: T.type.display.fontFamily,  // Sarabun-SemiBold
-    fontSize: T.type.display.size,          // 32sp
-    lineHeight: T.type.display.lineHeight,  // 52sp — §0 R2 ≥1.6× Thai rule
-    color: T.color.text.heading,            // roselle-900 #4A2230
+    fontFamily: t.type.display.fontFamily,  // Sarabun-SemiBold
+    fontSize: t.type.display.size,          // 32sp
+    lineHeight: t.type.display.lineHeight,  // 52sp — §0 R2 ≥1.6× Thai rule
+    color: t.color.text.heading,            // roselle-900 #4A2230
   },
   lossDateText: {
     // §4.1 Loss state: "10 กรกฎาคม 2569" Sarabun/600 24sp (type.heading1)
-    fontFamily: T.type.heading1.fontFamily, // Sarabun-SemiBold
-    fontSize: T.type.heading1.size,         // 24sp
-    lineHeight: T.type.heading1.lineHeight, // 39sp — §0 R2 ≥1.6× Thai rule
-    color: T.color.text.heading,            // roselle-900 #4A2230
+    fontFamily: t.type.heading1.fontFamily, // Sarabun-SemiBold
+    fontSize: t.type.heading1.size,         // 24sp
+    lineHeight: t.type.heading1.lineHeight, // 39sp — §0 R2 ≥1.6× Thai rule
+    color: t.color.text.heading,            // roselle-900 #4A2230
   },
 });
+}
 
 // ─── Greeting bar (§4.1 flat, not a card) ─────────────────────────────────────
 // Sarabun/400 15sp roselle-700; no background card.
 
 function GreetingBar(): React.JSX.Element {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const greetingStyles = makeGreetingStyles(theme);
   return (
     <View style={greetingStyles.bar}>
       <Text
@@ -309,17 +319,19 @@ function GreetingBar(): React.JSX.Element {
   );
 }
 
-const greetingStyles = StyleSheet.create({
+function makeGreetingStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   bar: {
-    paddingVertical: T.spacing[1],    // 4dp
+    paddingVertical: t.spacing[1],    // 4dp
   },
   text: {
-    fontFamily: T.type.body.fontFamily,   // Sarabun-Regular
-    fontSize: T.type.body.size,           // 15sp
-    lineHeight: T.type.body.lineHeight,   // 25sp
-    color: T.color.text.primary,          // roselle-700 #7A3A52 (7.70:1 AAA)
+    fontFamily: t.type.body.fontFamily,   // Sarabun-Regular
+    fontSize: t.type.body.size,           // 15sp
+    lineHeight: t.type.body.lineHeight,   // 25sp
+    color: t.color.text.primary,          // roselle-700 #7A3A52 (7.70:1 AAA)
   },
 });
+}
 
 // ─── StageBanner (stage label + week, for non-loss pregnant mode) ─────────────
 // Now minimal — the week hero zone handles the big display number.
@@ -335,6 +347,8 @@ function StageBadge({
   onBirthEvent: () => void;
 }): React.JSX.Element {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const stageBadgeStyles = makeStageBadgeStyles(theme);
   const stage = ga.currentStage;
   const stageName = t(`stage.${stage}` as 'stage.T1' | 'stage.T2' | 'stage.T3');
   const StageIcon = STAGE_ICONS[stage];
@@ -353,7 +367,7 @@ function StageBadge({
         could never register a birth event. Moved to a true sibling below.
       */}
       <View style={stageBadgeStyles.row} accessibilityElementsHidden={true}>
-        <StageIcon color={T.color.accent.identity} size={20} />
+        <StageIcon color={theme.color.accent.identity} size={20} />
         <Text style={stageBadgeStyles.label}>{stageName}</Text>
       </View>
       {isT3 && (
@@ -372,42 +386,46 @@ function StageBadge({
   );
 }
 
-const stageBadgeStyles = StyleSheet.create({
+function makeStageBadgeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   outer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: T.spacing[2],
+    gap: t.spacing[2],
     flexWrap: 'wrap',
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: T.spacing[2],
+    gap: t.spacing[2],
   },
   label: {
-    fontFamily: T.type.label.fontFamily,    // Sarabun-SemiBold
-    fontSize: T.type.label.size,            // 15sp
-    lineHeight: T.type.label.lineHeight,    // 24sp
-    color: T.color.text.primary,            // roselle-900 #4A2230
+    fontFamily: t.type.label.fontFamily,    // Sarabun-SemiBold
+    fontSize: t.type.label.size,            // 15sp
+    lineHeight: t.type.label.lineHeight,    // 24sp
+    color: t.color.text.primary,            // roselle-900 #4A2230
   },
   birthCta: {
-    marginLeft: T.spacing[1],
-    paddingVertical: T.spacing[1],          // 4dp vertical padding for tap target
+    marginLeft: t.spacing[1],
+    paddingVertical: t.spacing[1],          // 4dp vertical padding for tap target
     minHeight: 48,                          // a11y touch-target rule: ≥48dp
     justifyContent: 'center',
   },
   birthCtaText: {
-    fontFamily: T.type.label.fontFamily,    // Sarabun-SemiBold
-    fontSize: T.type.label.size,            // 15sp
-    color: T.color.accent.interactive,      // amber-700 #9A5F0A — sole interactive accent
+    fontFamily: t.type.label.fontFamily,    // Sarabun-SemiBold
+    fontSize: t.type.label.size,            // 15sp
+    color: t.color.accent.interactive,      // amber-700 #9A5F0A — sole interactive accent
     textDecorationLine: 'underline',
   },
 });
+}
 
 // ─── Postpartum banner (unchanged except font + color tokens) ────────────────
 
 function PostpartumBanner({ profile, pp }: { profile: PregnancyProfile; pp: PostpartumAge }): React.JSX.Element {
   const { t, locale } = useT();
+  const { t: theme } = useTheme();
+  const ppBannerStyles = makePpBannerStyles(theme);
   let ageLabel: string;
   if (pp.postpartumWeek < 1) {
     ageLabel = t('home.babyAgeDays', { n: pp.postpartumDays });
@@ -426,7 +444,7 @@ function PostpartumBanner({ profile, pp }: { profile: PregnancyProfile; pp: Post
       accessibilityRole="text"
       accessibilityLabel={`${stageLabel} — ${ageLabel}`}
     >
-      <PostpartumStageIcon color={T.color.accent.botanical} size={28} />
+      <PostpartumStageIcon color={theme.color.accent.botanical} size={28} />
       <View style={ppBannerStyles.textCol}>
         <Text style={ppBannerStyles.stageLabel} accessibilityElementsHidden={true}>{stageLabel}</Text>
         <Text style={ppBannerStyles.ageLabel}>{ageLabel}</Text>
@@ -440,42 +458,46 @@ function PostpartumBanner({ profile, pp }: { profile: PregnancyProfile; pp: Post
   );
 }
 
-const ppBannerStyles = StyleSheet.create({
+function makePpBannerStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: T.color.surface.subtle, // ivory-200 #F5EDE6 (warm, not green)
-    borderRadius: T.radius.md,               // 12dp
+    backgroundColor: t.color.surface.subtle, // ivory-200 #F5EDE6 (warm, not green)
+    borderRadius: t.radius.md,               // 12dp
     borderWidth: 1,
-    borderColor: T.color.surface.divider,    // #E8DDD5
-    padding: T.spacing[4],                   // 16dp
-    gap: T.spacing[3],                       // 12dp
+    borderColor: t.color.surface.divider,    // #E8DDD5
+    padding: t.spacing[4],                   // 16dp
+    gap: t.spacing[3],                       // 12dp
   },
-  textCol: { flex: 1, gap: T.spacing[1] },
+  textCol: { flex: 1, gap: t.spacing[1] },
   stageLabel: {
-    fontFamily: T.type.label.fontFamily,     // Sarabun-SemiBold
-    fontSize: T.type.label.size,             // 15sp
-    lineHeight: T.type.label.lineHeight,     // 24sp
-    color: T.color.text.botanical,           // jade-800 #2F5042
+    fontFamily: t.type.label.fontFamily,     // Sarabun-SemiBold
+    fontSize: t.type.label.size,             // 15sp
+    lineHeight: t.type.label.lineHeight,     // 24sp
+    color: t.color.text.botanical,           // jade-800 #2F5042
   },
   ageLabel: {
-    fontFamily: T.type.heading2.fontFamily,  // Sarabun-SemiBold
-    fontSize: T.type.heading2.size,          // 20sp
-    lineHeight: T.type.heading2.lineHeight,  // 33sp
-    color: T.color.text.heading,             // roselle-900 #4A2230
+    fontFamily: t.type.heading2.fontFamily,  // Sarabun-SemiBold
+    fontSize: t.type.heading2.size,          // 20sp
+    lineHeight: t.type.heading2.lineHeight,  // 33sp
+    color: t.color.text.heading,             // roselle-900 #4A2230
   },
   birthdateLine: {
-    fontFamily: T.type.caption.fontFamily,   // Sarabun-Regular
-    fontSize: T.type.caption.size,           // 13sp
-    lineHeight: T.type.caption.lineHeight,   // 21sp
-    color: T.color.text.botanical,           // jade-800 #2F5042 (safe AAA at 13sp)
+    fontFamily: t.type.caption.fontFamily,   // Sarabun-Regular
+    fontSize: t.type.caption.size,           // 13sp
+    lineHeight: t.type.caption.lineHeight,   // 21sp
+    color: t.color.text.botanical,           // jade-800 #2F5042 (safe AAA at 13sp)
   },
 });
+}
 
 // ─── Postpartum day card ───────────────────────────────────────────────────────
 
 function PostpartumDayCard({ pp }: { pp: PostpartumAge }): React.JSX.Element {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const ppCardStyles = makePpCardStyles(theme);
   return (
     <View
       style={ppCardStyles.card}
@@ -488,33 +510,37 @@ function PostpartumDayCard({ pp }: { pp: PostpartumAge }): React.JSX.Element {
   );
 }
 
-const ppCardStyles = StyleSheet.create({
+function makePpCardStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   card: {
-    backgroundColor: T.color.surface.base,  // ivory-100 #FBF6F1
-    borderRadius: T.radius.md,              // 12dp
+    backgroundColor: t.color.surface.base,  // ivory-100 #FBF6F1
+    borderRadius: t.radius.md,              // 12dp
     borderWidth: 1,
-    borderColor: T.color.surface.divider,   // #E8DDD5
-    padding: T.spacing[6],                  // 24dp
+    borderColor: t.color.surface.divider,   // #E8DDD5
+    padding: t.spacing[6],                  // 24dp
     alignItems: 'flex-start',
   },
   number: {
-    fontFamily: T.type.display.fontFamily,  // Sarabun-SemiBold
-    fontSize: T.type.display.size,          // 32sp
-    lineHeight: T.type.display.lineHeight,  // 52sp
-    color: T.color.accent.botanical,        // jade-800 #2F5042
+    fontFamily: t.type.display.fontFamily,  // Sarabun-SemiBold
+    fontSize: t.type.display.size,          // 32sp
+    lineHeight: t.type.display.lineHeight,  // 52sp
+    color: t.color.accent.botanical,        // jade-800 #2F5042
   },
   label: {
-    fontFamily: T.type.body.fontFamily,     // Sarabun-Regular
-    fontSize: T.type.body.size,             // 15sp
-    lineHeight: T.type.body.lineHeight,     // 25sp
-    color: T.color.text.secondary,          // jade-600 #4A7A5C — ≥15sp ✓ (R4)
+    fontFamily: t.type.body.fontFamily,     // Sarabun-Regular
+    fontSize: t.type.body.size,             // 15sp
+    lineHeight: t.type.body.lineHeight,     // 25sp
+    color: t.color.text.secondary,          // jade-600 #4A7A5C — ≥15sp ✓ (R4)
   },
 });
+}
 
 // ─── Loading skeleton (§4.1 state 1) ─────────────────────────────────────────
 
 function Skeleton(): React.JSX.Element {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const skelStyles = makeSkelStyles(theme);
   return (
     <View style={skelStyles.container} accessibilityLabel={t('home.loading')}>
       {/* Week-hero bone: 32sp × 52LH */}
@@ -525,31 +551,33 @@ function Skeleton(): React.JSX.Element {
       <View style={[skelStyles.bone, { height: 56 }]} />
       <View style={[skelStyles.bone, { height: 56 }]} />
       {/* CTA button bone: 52dp */}
-      <View style={[skelStyles.bone, { height: T.button.primary.height, borderRadius: T.radius.md }]} />
+      <View style={[skelStyles.bone, { height: theme.button.primary.height, borderRadius: theme.radius.md }]} />
     </View>
   );
 }
 
-const skelStyles = StyleSheet.create({
-  container: { gap: T.spacing[3] },   // 12dp
+function makeSkelStyles(t: ThemeTokens) {
+  return StyleSheet.create({
+  container: { gap: t.spacing[3] },   // 12dp
   heroBone: {
-    height: T.type.display.lineHeight,  // 52dp (matches week hero line-height)
-    borderRadius: T.radius.sm,          // 6dp
-    backgroundColor: T.skeleton.color,  // ivory-200 #F5EDE6
+    height: t.type.display.lineHeight,  // 52dp (matches week hero line-height)
+    borderRadius: t.radius.sm,          // 6dp
+    backgroundColor: t.skeleton.color,  // ivory-200 #F5EDE6
     width: '60%',
   },
   dividerBone: {
     height: 1,
-    backgroundColor: T.skeleton.color,
+    backgroundColor: t.skeleton.color,
     width: '100%',
   },
   bone: {
     height: 24,
-    borderRadius: T.radius.sm,
-    backgroundColor: T.skeleton.color,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.skeleton.color,
     width: '100%',
   },
 });
+}
 
 // ─── Amber CTA Card (§4.1 ONE per screen; sole interactive accent) ────────────
 
@@ -560,6 +588,8 @@ function AmberCtaCard({
   label: string;
   onPress?: () => void;
 }): React.JSX.Element {
+  const { t: theme } = useTheme();
+  const ctaStyles = makeCtaStyles(theme);
   return (
     <TouchableOpacity
       testID="home-amber-cta"
@@ -574,39 +604,41 @@ function AmberCtaCard({
   );
 }
 
-const ctaStyles = StyleSheet.create({
+function makeCtaStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   card: {
-    backgroundColor: T.button.primary.bg,       // amber-700 #9A5F0A
-    borderRadius: T.button.primary.radius,       // 12dp (radius.md)
-    height: T.button.primary.height,             // 52dp
-    paddingHorizontal: T.spacing[4],             // 16dp
+    backgroundColor: t.button.primary.bg,       // amber-700 #9A5F0A
+    borderRadius: t.button.primary.radius,       // 12dp (radius.md)
+    height: t.button.primary.height,             // 52dp
+    paddingHorizontal: t.spacing[4],             // 16dp
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     // §1.3 elev/1: warm shadow
-    shadowColor: T.elev[1].shadowColor,
-    shadowOffset: T.elev[1].shadowOffset,
-    shadowOpacity: T.elev[1].shadowOpacity,
-    shadowRadius: T.elev[1].shadowRadius,
-    elevation: T.elev[1].elevation,
+    shadowColor: t.elev[1].shadowColor,
+    shadowOffset: t.elev[1].shadowOffset,
+    shadowOpacity: t.elev[1].shadowOpacity,
+    shadowRadius: t.elev[1].shadowRadius,
+    elevation: t.elev[1].elevation,
   },
   label: {
-    fontFamily: T.type.label.fontFamily,   // Sarabun-SemiBold
-    fontSize: T.type.label.size,           // 15sp
-    lineHeight: T.type.label.lineHeight,   // 24sp
-    color: T.button.primary.text,          // #FFFFFF
+    fontFamily: t.type.label.fontFamily,   // Sarabun-SemiBold
+    fontSize: t.type.label.size,           // 15sp
+    lineHeight: t.type.label.lineHeight,   // 24sp
+    color: t.button.primary.text,          // #FFFFFF
   },
   arrow: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.label.size,
-    color: T.button.primary.text,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.label.size,
+    color: t.button.primary.text,
   },
 });
+}
 
 // ─── Error panel (§4.1 state 3) ───────────────────────────────────────────────
 //
 // FIX (offline state): §4.1's state matrix promises a distinct, calm "offline"
-// state (T.offlinePill token exists precisely for this) rather than collapsing
+// state (theme.offlinePill token exists precisely for this) rather than collapsing
 // every failure into the generic error panel. `isOffline` renders the calm
 // offlinePill treatment (same visual language as KickCountHomeScreen /
 // ExpensesScreen / MedicationPlanListScreen's offline pills) instead of the
@@ -631,6 +663,8 @@ function ErrorPanel({
   isOffline?: boolean;
 }): React.JSX.Element {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const errorStyles = makeErrorStyles(theme);
 
   if (isOffline) {
     return (
@@ -670,63 +704,67 @@ function ErrorPanel({
   );
 }
 
-const errorStyles = StyleSheet.create({
+function makeErrorStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   panel: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: T.spacing[8],      // 32dp
-    gap: T.spacing[4],          // 16dp
-    backgroundColor: T.errorPanel.bg, // ivory-100 #FBF6F1
+    padding: t.spacing[8],      // 32dp
+    gap: t.spacing[4],          // 16dp
+    backgroundColor: t.errorPanel.bg, // ivory-100 #FBF6F1
   },
   headline: {
-    fontFamily: T.type.heading2.fontFamily, // Sarabun-SemiBold
-    fontSize: T.type.heading2.size,         // 20sp
-    lineHeight: T.type.heading2.lineHeight, // 33sp
-    color: T.errorPanel.headline,           // roselle-900 #4A2230
+    fontFamily: t.type.heading2.fontFamily, // Sarabun-SemiBold
+    fontSize: t.type.heading2.size,         // 20sp
+    lineHeight: t.type.heading2.lineHeight, // 33sp
+    color: t.errorPanel.headline,           // roselle-900 #4A2230
     textAlign: 'center',
   },
   body: {
-    fontFamily: T.type.body.fontFamily,     // Sarabun-Regular
-    fontSize: T.type.body.size,             // 15sp — §0 R4: jade-600 ≥15sp ✓
-    lineHeight: T.type.body.lineHeight,     // 25sp
-    color: T.errorPanel.body,               // jade-600 #4A7A5C (at 15sp — R4 ✓)
+    fontFamily: t.type.body.fontFamily,     // Sarabun-Regular
+    fontSize: t.type.body.size,             // 15sp — §0 R4: jade-600 ≥15sp ✓
+    lineHeight: t.type.body.lineHeight,     // 25sp
+    color: t.errorPanel.body,               // jade-600 #4A7A5C (at 15sp — R4 ✓)
     textAlign: 'center',
   },
   // Offline pill — calm, non-alarming treatment (§4.1 state matrix "offline"
   // distinct from "error"). Same token pattern as KickCountHomeScreen §B3.
   offlinePill: {
-    backgroundColor: T.offlinePill.bg,      // ivory-200 #F5EDE6
-    borderRadius: T.radius.pill,
-    paddingHorizontal: T.spacing[4],        // 16dp
-    paddingVertical: T.spacing[2],          // 8dp
+    backgroundColor: t.offlinePill.bg,      // ivory-200 #F5EDE6
+    borderRadius: t.radius.pill,
+    paddingHorizontal: t.spacing[4],        // 16dp
+    paddingVertical: t.spacing[2],          // 8dp
   },
   offlinePillText: {
-    fontFamily: T.type.body.fontFamily,     // Sarabun-Regular
-    fontSize: T.type.body.size,             // 15sp — R4 ≥15sp ✓
-    lineHeight: T.type.body.lineHeight,     // 25sp
-    color: T.offlinePill.text,              // jade-600 #4A7A5C (at ≥15sp)
+    fontFamily: t.type.body.fontFamily,     // Sarabun-Regular
+    fontSize: t.type.body.size,             // 15sp — R4 ≥15sp ✓
+    lineHeight: t.type.body.lineHeight,     // 25sp
+    color: t.offlinePill.text,              // jade-600 #4A7A5C (at ≥15sp)
     textAlign: 'center',
   },
   retryBtn: {
-    height: T.button.primary.height,        // 52dp
-    paddingHorizontal: T.spacing[8],        // 32dp
-    backgroundColor: T.button.primary.bg,   // amber-700 #9A5F0A
-    borderRadius: T.radius.pill,
+    height: t.button.primary.height,        // 52dp
+    paddingHorizontal: t.spacing[8],        // 32dp
+    backgroundColor: t.button.primary.bg,   // amber-700 #9A5F0A
+    borderRadius: t.radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   retryBtnText: {
-    fontFamily: T.type.label.fontFamily,    // Sarabun-SemiBold
-    fontSize: T.type.label.size,            // 15sp
-    lineHeight: T.type.label.lineHeight,    // 24sp
-    color: T.button.primary.text,           // #FFFFFF
+    fontFamily: t.type.label.fontFamily,    // Sarabun-SemiBold
+    fontSize: t.type.label.size,            // 15sp
+    lineHeight: t.type.label.lineHeight,    // 24sp
+    color: t.button.primary.text,           // #FFFFFF
   },
 });
+}
 
 // ─── Hairline divider ─────────────────────────────────────────────────────────
 
 function Hairline(): React.JSX.Element {
+  const { t: theme } = useTheme();
+  const hairlineStyles = makeHairlineStyles(theme);
   return (
     <View
       style={hairlineStyles.line}
@@ -737,12 +775,14 @@ function Hairline(): React.JSX.Element {
   );
 }
 
-const hairlineStyles = StyleSheet.create({
+function makeHairlineStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   line: {
     height: 1,
-    backgroundColor: T.color.surface.divider, // #E8DDD5
+    backgroundColor: t.color.surface.divider, // #E8DDD5
   },
 });
+}
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -761,6 +801,8 @@ export function HomeTabScreen({
   onFeedingLog,
 }: HomeTabScreenProps): React.JSX.Element {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
   const setSnapshot = useProfileSnapshotSetter();
 
   const [state, setState] = useState<ScreenState>({ kind: 'loading' });
@@ -1174,47 +1216,49 @@ export function HomeTabScreen({
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: T.color.surface.base,  // ivory-100 #FBF6F1
+    backgroundColor: t.color.surface.base,  // ivory-100 #FBF6F1
   },
   scroll: { flex: 1 },
   scrollContent: {
-    paddingHorizontal: T.spacing[4],   // 16dp
-    paddingVertical: T.spacing[6],     // 24dp top + bottom
-    gap: T.spacing[4],                 // 16dp between sections
+    paddingHorizontal: t.spacing[4],   // 16dp
+    paddingVertical: t.spacing[6],     // 24dp top + bottom
+    gap: t.spacing[4],                 // 16dp between sections
   },
   content: {
     flex: 1,
-    padding: T.spacing[6],             // 24dp
+    padding: t.spacing[6],             // 24dp
   },
 
-  section: { gap: T.spacing[2] },     // 8dp label-to-content
+  section: { gap: t.spacing[2] },     // 8dp label-to-content
 
   sectionLabel: {
-    fontFamily: T.sectionLabelFontFamily,         // Sarabun-SemiBold
-    fontSize: T.sectionLabelFontSize,             // 15sp
-    lineHeight: T.type.label.lineHeight,          // 24sp
-    letterSpacing: T.sectionLabelLetterSpacing,   // 0 (Thai no tracking)
-    color: T.sectionLabelColor,                   // jade-800 #2F5042
+    fontFamily: t.type.label.fontFamily,          // Sarabun-SemiBold
+    fontSize: t.type.label.size,                  // 15sp
+    lineHeight: t.type.label.lineHeight,          // 24sp
+    letterSpacing: t.type.label.letterSpacing,    // 0 (Thai no tracking)
+    color: t.color.text.botanical,                // jade-800 #2F5042 (dark: jade-200)
   },
 
   // Doctor Report row — secondary action row (below amber CTA)
   doctorReportRow: {
-    backgroundColor: T.color.surface.base,        // ivory-100 #FBF6F1 (stale comment fixed — was mislabeled #FFFFFF)
-    borderRadius: T.radius.md,                    // 12dp
+    backgroundColor: t.color.surface.base,        // ivory-100 #FBF6F1 (stale comment fixed — was mislabeled #FFFFFF)
+    borderRadius: t.radius.md,                    // 12dp
     borderWidth: 1,
-    borderColor: T.color.surface.divider,         // #E8DDD5
-    minHeight: T.button.primary.height,           // 52dp — reuse CTA height for consistency
-    paddingHorizontal: T.spacing[4],              // 16dp
-    paddingVertical: T.spacing[3],                // 12dp
+    borderColor: t.color.surface.divider,         // #E8DDD5
+    minHeight: t.button.primary.height,           // 52dp — reuse CTA height for consistency
+    paddingHorizontal: t.spacing[4],              // 16dp
+    paddingVertical: t.spacing[3],                // 12dp
     justifyContent: 'center',
   },
   doctorReportLabel: {
-    fontFamily: T.type.label.fontFamily,          // Sarabun-SemiBold
-    fontSize: T.type.label.size,                  // 15sp
-    lineHeight: T.type.label.lineHeight,          // 24sp
-    color: T.color.accent.interactive,            // amber-700 #9A5F0A — sole interactive accent
+    fontFamily: t.type.label.fontFamily,          // Sarabun-SemiBold
+    fontSize: t.type.label.size,                  // 15sp
+    lineHeight: t.type.label.lineHeight,          // 24sp
+    color: t.color.accent.interactive,            // amber-700 #9A5F0A — sole interactive accent
   },
 });
+}

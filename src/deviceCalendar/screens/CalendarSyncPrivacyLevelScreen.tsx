@@ -11,7 +11,7 @@
  * CS-5b confirmation sheet: shown when user selects Descriptive to warn that
  * the appointment name will be visible on the lock screen / in calendar sync.
  *
- * Tokens: ห้องแม่ palette — consume T.color/T.spacing/T.radius/T.type only.
+ * Tokens: ห้องแม่ palette — consume theme.color/T.spacing/T.radius/T.type only.
  * Trace: screens spec §4, ui-spec CS-5/CS-5b, functional §4 (CAL-SA-10/11).
  *
  * SECURITY: no health data in props or navigation params (SD-9).
@@ -27,7 +27,7 @@ import {
   ScrollView,
   Modal,
 } from 'react-native';
-import { T } from '../../theme/tokens';
+import { useTheme, type ThemeTokens } from '../../theme/ThemeContext';
 import { useT } from '../../i18n/LanguageContext';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -53,6 +53,8 @@ export function CalendarSyncPrivacyLevelScreen({
   onBack,
 }: CalendarSyncPrivacyLevelScreenProps) {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const s = makeStyles(theme);
   const [pendingLevel, setPendingLevel] = useState<PrivacyLevel | null>(null);
   const [showConfirm, setShowConfirm]   = useState(false);
 
@@ -227,65 +229,66 @@ export function CalendarSyncPrivacyLevelScreen({
 
 // ─── Styles — ห้องแม่ tokens only (no inline hex/px) ──────────────────────────
 
-const s = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   screen: {
     flex:            1,
-    backgroundColor: T.color.surface.base,
+    backgroundColor: t.color.surface.base,
   },
   backBtn: {
-    padding:       T.spacing[4],
-    paddingBottom: T.spacing[2],
+    padding:       t.spacing[4],
+    paddingBottom: t.spacing[2],
     minHeight:     48,
     justifyContent:'center',
   },
   backBtnText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize:   T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color:      T.color.accent.interactive,
+    fontFamily: t.type.body.fontFamily,
+    fontSize:   t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color:      t.color.accent.interactive,
   },
   scroll: {
-    padding:       T.spacing[4],
-    paddingBottom: T.spacing[10],
+    padding:       t.spacing[4],
+    paddingBottom: t.spacing[10],
   },
   heading: {
-    fontFamily:   T.type.heading1.fontFamily,
-    fontSize:     T.type.heading1.size,
-    lineHeight:   T.type.heading1.lineHeight,
-    color:        T.color.text.heading,
-    marginBottom: T.spacing[1],
+    fontFamily:   t.type.heading1.fontFamily,
+    fontSize:     t.type.heading1.size,
+    lineHeight:   t.type.heading1.lineHeight,
+    color:        t.color.text.heading,
+    marginBottom: t.spacing[1],
   },
   subtitle: {
-    fontFamily:   T.type.body.fontFamily,
-    fontSize:     T.type.body.size,
-    lineHeight:   T.type.body.lineHeight,
-    color:        T.color.text.secondary,
-    marginBottom: T.spacing[6],
+    fontFamily:   t.type.body.fontFamily,
+    fontSize:     t.type.body.size,
+    lineHeight:   t.type.body.lineHeight,
+    color:        t.color.text.secondary,
+    marginBottom: t.spacing[6],
   },
   option: {
     borderWidth:   1,
-    borderColor:   T.color.surface.divider,
-    borderRadius:  T.radius.md,
-    padding:       T.spacing[4],
-    marginBottom:  T.spacing[3],
-    backgroundColor: T.color.surface.base,
+    borderColor:   t.color.surface.divider,
+    borderRadius:  t.radius.md,
+    padding:       t.spacing[4],
+    marginBottom:  t.spacing[3],
+    backgroundColor: t.color.surface.base,
   },
   optionSelected: {
-    borderColor: T.color.accent.interactive,
-    backgroundColor: T.color.surface.wash.amber,
+    borderColor: t.color.accent.interactive,
+    backgroundColor: t.color.surface.wash.amber,
   },
   optionHeader: {
     flexDirection:  'row',
     alignItems:     'center',
-    gap:            T.spacing[2],
-    marginBottom:   T.spacing[2],
+    gap:            t.spacing[2],
+    marginBottom:   t.spacing[2],
   },
   radioIndicator: {
     width:        22,
     height:       22,
     borderRadius: 11,
     borderWidth:  2,
-    borderColor:  T.color.accent.interactive,
+    borderColor:  t.color.accent.interactive,
     alignItems:   'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -294,112 +297,113 @@ const s = StyleSheet.create({
     width:        10,
     height:       10,
     borderRadius: 5,
-    backgroundColor: T.color.accent.interactive,
+    backgroundColor: t.color.accent.interactive,
   },
   optionLabel: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize:   T.type.label.size,
-    lineHeight: T.type.label.lineHeight,
-    color:      T.color.text.primary,
+    fontFamily: t.type.label.fontFamily,
+    fontSize:   t.type.label.size,
+    lineHeight: t.type.label.lineHeight,
+    color:      t.color.text.primary,
     flex: 1,
   },
   badge: {
-    backgroundColor: T.color.surface.wash.jade,
-    borderRadius:    T.radius.sm,
+    backgroundColor: t.color.surface.wash.jade,
+    borderRadius:    t.radius.sm,
     paddingVertical:   2,
-    paddingHorizontal: T.spacing[2],
+    paddingHorizontal: t.spacing[2],
   },
   badgeText: {
-    fontFamily: T.type.micro.fontFamily,
-    fontSize:   T.type.micro.size,
-    lineHeight: T.type.micro.lineHeight,
-    color:      T.color.text.botanical,
+    fontFamily: t.type.micro.fontFamily,
+    fontSize:   t.type.micro.size,
+    lineHeight: t.type.micro.lineHeight,
+    color:      t.color.text.botanical,
   },
   optionDesc: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize:   T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color:      T.color.text.primary,
-    marginLeft: T.spacing[6],
+    fontFamily: t.type.caption.fontFamily,
+    fontSize:   t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color:      t.color.text.primary,
+    marginLeft: t.spacing[6],
   },
   previewBox: {
-    backgroundColor: T.color.surface.subtle,
-    borderRadius:    T.radius.sm,
-    padding:         T.spacing[3],
-    marginTop:       T.spacing[3],
-    marginLeft:      T.spacing[6],
+    backgroundColor: t.color.surface.subtle,
+    borderRadius:    t.radius.sm,
+    padding:         t.spacing[3],
+    marginTop:       t.spacing[3],
+    marginLeft:      t.spacing[6],
   },
   // 🟡 fix: was color.text.secondary (jade-600) at 11sp — 4.21:1 FAILS AA
   // (BANNED per tokens.ts) AND breaks R4 (jade-600 requires ≥15sp). Switched to
   // text.primary (roselle-700, AAA at any size) — keeps the micro (11sp) size
   // for the small label without needing a font-size bump.
   previewLabel: {
-    fontFamily: T.type.micro.fontFamily,
-    fontSize:   T.type.micro.size,
-    lineHeight: T.type.micro.lineHeight,
-    color:      T.color.text.primary,
-    marginBottom: T.spacing[1],
+    fontFamily: t.type.micro.fontFamily,
+    fontSize:   t.type.micro.size,
+    lineHeight: t.type.micro.lineHeight,
+    color:      t.color.text.primary,
+    marginBottom: t.spacing[1],
   },
   previewValue: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize:   T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color:      T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize:   t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color:      t.color.text.primary,
   },
   // CS-5b modal
   modalBackdrop: {
     flex:            1,
-    backgroundColor: T.scrim.color,
+    backgroundColor: t.scrim.color,
     justifyContent:  'center',
-    paddingHorizontal: T.spacing[4],
+    paddingHorizontal: t.spacing[4],
   },
   confirmSheet: {
-    backgroundColor: T.color.surface.base,
-    borderRadius:    T.radius.lg,
-    padding:         T.spacing[4],
+    backgroundColor: t.color.surface.base,
+    borderRadius:    t.radius.lg,
+    padding:         t.spacing[4],
   },
   confirmTitle: {
-    fontFamily:   T.type.heading2.fontFamily,
-    fontSize:     T.type.heading2.size,
-    lineHeight:   T.type.heading2.lineHeight,
-    color:        T.color.text.heading,
-    marginBottom: T.spacing[3],
+    fontFamily:   t.type.heading2.fontFamily,
+    fontSize:     t.type.heading2.size,
+    lineHeight:   t.type.heading2.lineHeight,
+    color:        t.color.text.heading,
+    marginBottom: t.spacing[3],
   },
   confirmMsg: {
-    fontFamily:   T.type.body.fontFamily,
-    fontSize:     T.type.body.size,
-    lineHeight:   T.type.body.lineHeight,
-    color:        T.color.text.primary,
-    marginBottom: T.spacing[4],
+    fontFamily:   t.type.body.fontFamily,
+    fontSize:     t.type.body.size,
+    lineHeight:   t.type.body.lineHeight,
+    color:        t.color.text.primary,
+    marginBottom: t.spacing[4],
   },
   confirmPrimaryBtn: {
-    backgroundColor: T.color.accent.interactive,
-    borderRadius:    T.radius.pill,
-    minHeight:       T.button.primary.height,
+    backgroundColor: t.color.accent.interactive,
+    borderRadius:    t.radius.pill,
+    minHeight:       t.button.primary.height,
     alignItems:      'center',
     justifyContent:  'center',
-    paddingHorizontal: T.spacing[4],
-    marginBottom:    T.spacing[2],
+    paddingHorizontal: t.spacing[4],
+    marginBottom:    t.spacing[2],
   },
   confirmPrimaryBtnText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize:   T.type.label.size,
-    lineHeight: T.type.label.lineHeight,
-    color:      T.color.text.onDark,
+    fontFamily: t.type.label.fontFamily,
+    fontSize:   t.type.label.size,
+    lineHeight: t.type.label.lineHeight,
+    color:      t.color.text.onDark,
   },
   confirmCancelBtn: {
     borderWidth:     1,
-    borderColor:     T.color.surface.divider,
-    borderRadius:    T.radius.pill,
-    minHeight:       T.button.primary.height,
+    borderColor:     t.color.surface.divider,
+    borderRadius:    t.radius.pill,
+    minHeight:       t.button.primary.height,
     alignItems:      'center',
     justifyContent:  'center',
-    paddingHorizontal: T.spacing[4],
+    paddingHorizontal: t.spacing[4],
   },
   confirmCancelBtnText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize:   T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color:      T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize:   t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color:      t.color.text.primary,
   },
 });
+}

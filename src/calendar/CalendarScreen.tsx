@@ -39,7 +39,7 @@
  *   TODO carry-forward: OS notification firing (expo-notifications not added)
  *
  * Design tokens: see src/theme/tokens.ts (T.*) — this screen consumes semantic
- * tokens only (T.color.state.*, T.color.list.bar.*, T.type.*).
+ * tokens only (theme.color.state.*, theme.color.list.bar.*, T.type.*).
  *
  * Security: no health data logged.
  */
@@ -73,7 +73,7 @@ import { bucketCivilDay } from './civilDayBucketer';
 import type { TokenStorage } from '../auth/tokenStorage';
 import type { Locale } from '../auth/types';
 import type { ChecklistItemRecord, ReminderOccurrenceRecord, OccurrenceStatus, ReminderType, MedicationLogInput } from '../sync/syncTypes';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import type { Lifecycle } from '../pregnancy/types';
 import { PandanEmptyState } from '../illustrations/PandanEmptyState';
 import { consumePendingCalendarFocusDate } from './pendingCalendarFocusDate';
@@ -440,6 +440,8 @@ export function CalendarScreen({
   lifecycle,
 }: CalendarScreenProps): React.JSX.Element {
   const { t, locale } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
   const today = localCivilToday();
 
   const [selectedDate, setSelectedDate] = useState<string>(today);
@@ -1291,33 +1293,34 @@ export function CalendarScreen({
 const CELL_SIZE = 48;
 const DOT_SIZE = 6;
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: T.color.surface.base },
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
+  container: { flex: 1, backgroundColor: t.color.surface.base },
 
   // Sync banners — ห้องแม่ B2: caption (13sp) + text.primary (roselle-700)
   syncBar: {
-    backgroundColor: T.offlinePill.bg,
+    backgroundColor: t.offlinePill.bg,
     paddingVertical: 6,
     paddingHorizontal: 16,
     alignItems: 'center',
   },
   syncBarText: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
   },
   errorBar: {
-    backgroundColor: T.color.surface.wash.roselle,
+    backgroundColor: t.color.surface.wash.roselle,
     paddingVertical: 8,
     paddingHorizontal: 16,
     alignItems: 'center',
   },
   errorBarText: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
   },
 
   monthHeader: {
@@ -1334,14 +1337,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  monthArrowText: { fontSize: 24, lineHeight: 24, color: T.color.text.heading },
+  monthArrowText: { fontSize: 24, lineHeight: 24, color: t.color.text.heading },
   // 🟡 fix: added lineHeight (Thai stacked-mark rule §0 R2, ≥1.6× size).
   monthLabel: {
-    fontFamily: T.type.heading2.fontFamily,
+    fontFamily: t.type.heading2.fontFamily,
     fontSize: 17,
     lineHeight: 28,
     fontWeight: '600',
-    color: T.color.text.heading,
+    color: t.color.text.heading,
   },
 
   dowRow: {
@@ -1352,7 +1355,7 @@ const styles = StyleSheet.create({
     width: `${100 / 7}%` as unknown as number,
     textAlign: 'center',
     fontSize: 12,
-    color: T.color.text.primary,
+    color: t.color.text.primary,
     paddingBottom: 4,
   },
 
@@ -1370,21 +1373,21 @@ const styles = StyleSheet.create({
   },
   dayCellToday: {
     borderRadius: 22,
-    backgroundColor: T.color.surface.wash.roselle,
+    backgroundColor: t.color.surface.wash.roselle,
   },
   dayCellSelected: {
     borderRadius: 22,
     borderWidth: 2,
-    borderColor: T.color.list.bar.pregnancy,
+    borderColor: t.color.list.bar.pregnancy,
   },
   // 🟡 fix: added lineHeight (Thai stacked-mark rule §0 R2, ≥1.6× size).
   dayNumber: {
-    fontFamily: T.type.body.fontFamily,
+    fontFamily: t.type.body.fontFamily,
     fontSize: 14,
     lineHeight: 23,
-    color: T.color.text.heading,
+    color: t.color.text.heading,
   },
-  dayNumberToday: { color: T.color.text.primary, fontWeight: '700' },
+  dayNumberToday: { color: t.color.text.primary, fontWeight: '700' },
   dayNumberSelected: { fontWeight: '700' },
 
   dot: {
@@ -1396,7 +1399,7 @@ const styles = StyleSheet.create({
   // missed → amber-700 (state.attention — distinct from due; "shape as primary
   // cue" per tokens.ts comment). 🔴 fix: was aliased to the same token as `due`,
   // making missed (urgent, top precedence) visually indistinguishable from due.
-  dotRose: { backgroundColor: T.color.state.attention },
+  dotRose: { backgroundColor: t.color.state.attention },
   /**
    * Non-color cue for missed (🔴 fix): a visible ring around the dot so the
    * distinction does not rely on color alone (WCAG SC 1.4.1) — shape as
@@ -1409,25 +1412,25 @@ const styles = StyleSheet.create({
     height: DOT_SIZE + 4,
     borderRadius: (DOT_SIZE + 4) / 2,
     borderWidth: 1.5,
-    borderColor: T.color.state.attention,
+    borderColor: t.color.state.attention,
     margin: -2,
   },
   // due → roselle-500 (reminder colour)
-  dotTeal: { backgroundColor: T.color.list.bar.pregnancy },
+  dotTeal: { backgroundColor: t.color.list.bar.pregnancy },
   // done / checklist → jade-600 (success state)
-  dotSage: { backgroundColor: T.color.state.success },
+  dotSage: { backgroundColor: t.color.state.success },
   /**
    * Kick-count dot (distinct from rose/teal/sage). 🟡 fix: was inline hex
    * '#7B5EA7' (non-palette purple) — replaced with an in-palette token
    * (amber-600 / accent.milestone) per ห้องแม่ palette (roselle/amber/jade only).
    */
-  dotViolet: { backgroundColor: T.color.accent.milestone },
+  dotViolet: { backgroundColor: t.color.accent.milestone },
   /**
    * Feeding-session dot (bug fix — feeding sessions now appear on the calendar).
    * jade-800 (accent.botanical) — distinct from dotSage (jade-600/success) while
    * staying in-palette (roselle/amber/jade only, no new hex).
    */
-  dotJade: { backgroundColor: T.color.accent.botanical },
+  dotJade: { backgroundColor: t.color.accent.botanical },
 
   todayBtn: {
     alignSelf: 'center',
@@ -1435,48 +1438,48 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 6,
     borderRadius: 16,
-    backgroundColor: T.color.surface.wash.roselle,
+    backgroundColor: t.color.surface.wash.roselle,
   },
-  todayBtnText: { fontSize: 13, color: T.color.text.primary, fontWeight: '600' },
+  todayBtnText: { fontSize: 13, color: t.color.text.primary, fontWeight: '600' },
 
   agendaHeader: {
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 8,
     borderTopWidth: 1,
-    borderTopColor: T.color.surface.divider,
+    borderTopColor: t.color.surface.divider,
   },
-  agendaHeading: { fontSize: 15, fontWeight: '600', color: T.color.text.heading },
+  agendaHeading: { fontSize: 15, fontWeight: '600', color: t.color.text.heading },
   addBtns: { flexDirection: 'row', gap: 8, marginTop: 8 },
   addBtn: {
     paddingHorizontal: 12,
     paddingVertical: 6,
     minHeight: 48,
     justifyContent: 'center' as const,
-    borderRadius: T.radius.md,
-    backgroundColor: T.color.accent.interactive,
+    borderRadius: t.radius.md,
+    backgroundColor: t.color.accent.interactive,
   },
-  addBtnSecondary: { backgroundColor: T.color.list.bar.health },
+  addBtnSecondary: { backgroundColor: t.color.list.bar.health },
   /** Capture / self-log add button — jade-800 (health bar token). */
-  addBtnCapture: { backgroundColor: T.color.list.bar.health },
+  addBtnCapture: { backgroundColor: t.color.list.bar.health },
   addBtnText: {
-    fontFamily: T.type.caption.fontFamily,
+    fontFamily: t.type.caption.fontFamily,
     fontSize: 12,
-    color: T.color.text.onDark,
+    color: t.color.text.onDark,
     fontWeight: '600',
   },
-  addBtnTextSecondary: { color: T.color.text.onDark },
-  addBtnTextCapture: { color: T.color.text.onDark },
+  addBtnTextSecondary: { color: t.color.text.onDark },
+  addBtnTextCapture: { color: t.color.text.onDark },
 
   emptyState: {
     alignItems: 'center',
     paddingVertical: 32,
   },
   emptyText: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
     marginTop: 12,
   },
 
@@ -1485,7 +1488,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: T.color.surface.divider,
+    borderBottomColor: t.color.surface.divider,
     alignItems: 'flex-start',
   },
   agendaDot: {
@@ -1499,29 +1502,30 @@ const styles = StyleSheet.create({
   agendaContent: { flex: 1 },
   // 🟡 fix: added lineHeight (Thai stacked-mark rule §0 R2, ≥1.6× size).
   agendaTitle: {
-    fontFamily: T.type.bodyLarge.fontFamily,
+    fontFamily: t.type.bodyLarge.fontFamily,
     fontSize: 15,
     lineHeight: 24,
-    color: T.color.text.heading,
+    color: t.color.text.heading,
     fontWeight: '500',
   },
   /** Dose subtitle for medication occurrences (design §5.2 / §5.3). */
   agendaDose: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
     marginTop: 1,
   },
   agendaTime: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
     marginTop: 2,
   },
   agendaStatus: {
-    fontFamily: T.type.caption.fontFamily,
+    fontFamily: t.type.caption.fontFamily,
     fontSize: 12,
-    color: T.color.text.primary,
+    color: t.color.text.primary,
     marginTop: 2,
   },
 });
+}

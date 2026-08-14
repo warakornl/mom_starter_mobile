@@ -27,8 +27,7 @@ import {
   ActivityIndicator,
   StyleSheet,
 } from 'react-native';
-import { T } from '../theme/tokens';
-
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 export interface ConsentNudgeModalProps {
@@ -63,6 +62,8 @@ export function ConsentNudgeModal({
   changeLaterNote,
   testIDPrefix = 'capture',
 }: ConsentNudgeModalProps): React.JSX.Element {
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
   return (
     <Modal
       visible={visible}
@@ -92,7 +93,7 @@ export function ConsentNudgeModal({
               accessibilityState={{ disabled: isLoading }}
             >
               {isLoading
-                ? <ActivityIndicator color={T.color.text.onDark} />
+                ? <ActivityIndicator color={theme.color.text.onDark} />
                 : <Text style={styles.grantBtnText}>{grantLabel}</Text>}
             </TouchableOpacity>
             <TouchableOpacity
@@ -117,16 +118,17 @@ export function ConsentNudgeModal({
 
 // ─── Styles — ห้องแม่ Phase 2 B4: full semantic T.* migration ────────────────
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: T.scrim.color,
+    backgroundColor: t.scrim.color,
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: T.color.surface.base,
-    borderTopLeftRadius: T.radius.lg,
-    borderTopRightRadius: T.radius.lg,
+    backgroundColor: t.color.surface.base,
+    borderTopLeftRadius: t.radius.lg,
+    borderTopRightRadius: t.radius.lg,
     maxHeight: '80%',
   },
   content: {
@@ -135,32 +137,32 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   title: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.heading2.size,
-    lineHeight: T.type.heading2.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    color: t.color.text.heading,
   },
   body: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.primary,
   },
   grantBtn: {
-    height: T.button.primary.height,
-    backgroundColor: T.button.primary.bg,
-    borderRadius: T.radius.pill,
+    height: t.button.primary.height,
+    backgroundColor: t.button.primary.bg,
+    borderRadius: t.radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 8,
   },
   grantBtnLoading: {
-    backgroundColor: T.scrim.amber,
+    backgroundColor: t.scrim.amber,
   },
   grantBtnText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.text.onDark,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.text.onDark,
   },
   notNowBtn: {
     height: 48,
@@ -168,19 +170,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   notNowText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
     // Quiet/cancel action ink — matches ManageConsentsScreen's sheetQuietBtnLabel
     // fix (cluster 6 review): calm confirmed-choice heading ink, not body-copy
     // primary ink and never the reserved error/alarm color.
-    color: T.color.text.heading,
+    color: t.color.text.heading,
   },
   notNowDisabled: { opacity: 0.5 },
   changeLaterNote: {
-    fontFamily: T.type.micro.fontFamily,
-    fontSize: T.type.micro.size,
-    lineHeight: T.type.micro.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.micro.fontFamily,
+    fontSize: t.type.micro.size,
+    lineHeight: t.type.micro.lineHeight,
+    color: t.color.text.primary,
     textAlign: 'center',
   },
 });
+}

@@ -35,7 +35,7 @@ import {
 } from 'react-native';
 import type { OfferableSuggestion } from './types';
 import { useT } from '../i18n/LanguageContext';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { getCategoryIcon } from './categoryIcon';
 import { CloseIcon } from '../icons/CloseIcon';
 
@@ -65,6 +65,8 @@ export function SuggestionBanner({
   onViewAll,
 }: SuggestionBannerProps): React.JSX.Element | null {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   if (!topSuggestion) return null;
 
@@ -89,7 +91,7 @@ export function SuggestionBanner({
       {/* Top row: glyph disc + headline + dismiss button */}
       <View style={styles.topRow}>
         <View style={styles.glyphDisc} accessibilityElementsHidden={true}>
-          <CategoryIcon color={T.color.text.primary} size={18} />
+          <CategoryIcon color={theme.color.text.primary} size={18} />
         </View>
 
         <View style={styles.textCol}>
@@ -109,7 +111,7 @@ export function SuggestionBanner({
           accessibilityLabel={dismissA11y}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
-          <CloseIcon color={T.color.text.primary} size={14} />
+          <CloseIcon color={theme.color.text.primary} size={14} />
         </TouchableOpacity>
       </View>
 
@@ -146,20 +148,21 @@ export function SuggestionBanner({
   );
 }
 
-// ─── Styles — ห้องแม่ Phase 2 B4: full semantic T.* migration ────────────────
-// Card surface: T.color.surface.wash.amber (amber-100) per B4 spec.
-// CTA: T.button.primary.bg (amber-700). Border: T.color.surface.divider.
+// ─── Styles — ห้องแม่ Phase 2 B4: full semantic theme.* migration ────────────────
+// Card surface: theme.color.surface.wash.amber (amber-100) per B4 spec.
+// CTA: theme.button.primary.bg (amber-700). Border: theme.color.surface.divider.
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   // Amber-100 surface card (B4 reskin — was rose/50)
   card: {
-    backgroundColor: T.color.surface.wash.amber,
-    borderRadius: T.radius.lg,
+    backgroundColor: t.color.surface.wash.amber,
+    borderRadius: t.radius.lg,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
+    borderColor: t.color.surface.divider,
     padding: 16,
     gap: 10,
-    ...T.elev[1],
+    ...t.elev[1],
   },
 
   topRow: {
@@ -172,8 +175,8 @@ const styles = StyleSheet.create({
   glyphDisc: {
     width: 36,
     height: 36,
-    borderRadius: T.radius.md,
-    backgroundColor: T.color.surface.subtle,
+    borderRadius: t.radius.md,
+    backgroundColor: t.color.surface.subtle,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -185,17 +188,17 @@ const styles = StyleSheet.create({
   },
 
   headline: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
   },
 
   title: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.heading,
   },
 
   dismissBtn: {
@@ -220,15 +223,15 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    backgroundColor: T.button.primary.bg,
-    borderRadius: T.radius.pill,
+    backgroundColor: t.button.primary.bg,
+    borderRadius: t.radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   startBtnText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.onDark,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.onDark,
   },
 
   viewAllBtn: {
@@ -239,16 +242,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   viewAllText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
     textDecorationLine: 'underline',
   },
 
   disclaimer: {
-    fontFamily: T.type.micro.fontFamily,
-    fontSize: T.type.micro.size,
-    lineHeight: T.type.micro.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.micro.fontFamily,
+    fontSize: t.type.micro.size,
+    lineHeight: t.type.micro.lineHeight,
+    color: t.color.text.primary,
   },
 });
+}

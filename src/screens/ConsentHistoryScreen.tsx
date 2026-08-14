@@ -34,7 +34,7 @@ import {
 } from 'react-native';
 
 import type { TokenStorage } from '../auth/tokenStorage';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { createConsentApiClient } from '../consent/consentApiClient';
 import { useT } from '../i18n/LanguageContext';
 import { formatCivilDate } from '../i18n/messages';
@@ -63,6 +63,8 @@ export function ConsentHistoryScreen({
   onBack,
 }: ConsentHistoryScreenProps): React.JSX.Element {
   const { t, locale } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   const [status, setStatus] = useState<HistoryScreenStatus>('skeleton');
   const [items, setItems] = useState<ConsentRecord[]>([]);
@@ -198,110 +200,112 @@ export function ConsentHistoryScreen({
 
 // ─── Styles — ห้องแม่ tokens only ─────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: T.color.surface.base,
+    backgroundColor: t.color.surface.base,
   },
   scroll: {
-    padding: T.spacing[5],
-    paddingBottom: T.spacing[10],
+    padding: t.spacing[5],
+    paddingBottom: t.spacing[10],
   },
 
-  backRow: { marginBottom: T.spacing[2], minHeight: 48, justifyContent: 'center' },
+  backRow: { marginBottom: t.spacing[2], minHeight: 48, justifyContent: 'center' },
   backText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.accent.interactive,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.accent.interactive,
     fontWeight: '500',
   },
 
   screenTitle: {
-    fontFamily: T.type.heading1.fontFamily,
-    fontSize: T.type.heading1.size,
-    lineHeight: T.type.heading1.lineHeight,
-    color: T.color.text.heading,
-    marginBottom: T.spacing[6],
+    fontFamily: t.type.heading1.fontFamily,
+    fontSize: t.type.heading1.size,
+    lineHeight: t.type.heading1.lineHeight,
+    color: t.color.text.heading,
+    marginBottom: t.spacing[6],
   },
 
   row: {
-    backgroundColor: T.color.surface.subtle,
-    borderRadius: T.radius.md,
+    backgroundColor: t.color.surface.subtle,
+    borderRadius: t.radius.md,
     paddingVertical: 14,
-    paddingHorizontal: T.spacing[4],
+    paddingHorizontal: t.spacing[4],
     minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: T.spacing[2],
+    marginBottom: t.spacing[2],
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
+    borderColor: t.color.surface.divider,
   },
-  rowTextGroup: { flex: 1, marginRight: T.spacing[3] },
+  rowTextGroup: { flex: 1, marginRight: t.spacing[3] },
   rowTitle: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.bodyLarge.size,
-    lineHeight: T.type.bodyLarge.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.bodyLarge.size,
+    lineHeight: t.type.bodyLarge.lineHeight,
+    color: t.color.text.heading,
     fontWeight: '500',
   },
   rowStateGranted: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.state.success,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.state.success,
     marginTop: 2,
   },
   rowStateWithdrawn: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.botanical,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.botanical,
     marginTop: 2,
   },
   rowDate: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.botanical,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.botanical,
   },
 
   emptyText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.primary,
     textAlign: 'center',
-    marginTop: T.spacing[6],
+    marginTop: t.spacing[6],
   },
 
   skeletonRow: {
     height: 52,
-    backgroundColor: T.skeleton.color,
-    borderRadius: T.radius.md,
+    backgroundColor: t.skeleton.color,
+    borderRadius: t.radius.md,
     opacity: 0.5,
-    marginBottom: T.spacing[2],
+    marginBottom: t.spacing[2],
   },
 
   loadErrorPanel: {
-    marginTop: T.spacing[6],
-    backgroundColor: T.errorPanel.bg,
-    borderRadius: T.radius.md,
-    padding: T.spacing[4],
+    marginTop: t.spacing[6],
+    backgroundColor: t.errorPanel.bg,
+    borderRadius: t.radius.md,
+    padding: t.spacing[4],
     alignItems: 'center',
   },
   loadErrorText: {
-    fontSize: T.type.bodyLarge.size,
-    color: T.errorPanel.body,
-    marginBottom: T.spacing[3],
+    fontSize: t.type.bodyLarge.size,
+    color: t.errorPanel.body,
+    marginBottom: t.spacing[3],
     textAlign: 'center',
   },
   loadRetryBtn: {
-    paddingHorizontal: T.spacing[5],
-    paddingVertical: T.spacing[2] + 2,
-    borderRadius: T.radius.sm,
+    paddingHorizontal: t.spacing[5],
+    paddingVertical: t.spacing[2] + 2,
+    borderRadius: t.radius.sm,
     borderWidth: 1.5,
-    borderColor: T.color.accent.interactive,
+    borderColor: t.color.accent.interactive,
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  loadRetryBtnLabel: { fontSize: T.type.bodyLarge.size, fontWeight: '700', color: T.color.accent.interactive },
+  loadRetryBtnLabel: { fontSize: t.type.bodyLarge.size, fontWeight: '700', color: t.color.accent.interactive },
 });
+}

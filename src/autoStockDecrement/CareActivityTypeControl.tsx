@@ -28,7 +28,7 @@ import {
 } from 'react-native';
 
 import { useT } from '../i18n/LanguageContext';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import type { CareActivityType } from '../sync/syncTypes';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -70,6 +70,8 @@ export function CareActivityTypeControl(
 ): React.JSX.Element {
   const { value, onChange } = props;
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   return (
     <View style={styles.container}>
@@ -105,51 +107,53 @@ export function CareActivityTypeControl(
 // ─── Styles ───────────────────────────────────────────────────────────────────
 // ALL values from ห้องแม่ tokens — ZERO inline hex/px literals (outside tokens.ts).
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   container: {
-    marginTop: T.spacing[3],
-    marginBottom: T.spacing[2],
+    marginTop: t.spacing[3],
+    marginBottom: t.spacing[2],
   },
   fieldLabel: {
     // R4: text.secondary (jade-600) is BANNED below 15sp — was caption (13sp).
     // Bumped to type.body (15sp) so jade-600 satisfies the ≥15sp floor.
-    color: T.color.text.secondary,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    fontFamily: T.type.body.fontFamily,
-    marginBottom: T.spacing[2],
+    color: t.color.text.secondary,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    fontFamily: t.type.body.fontFamily,
+    marginBottom: t.spacing[2],
   },
   chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: T.spacing[2],
+    gap: t.spacing[2],
   },
   chip: {
-    paddingHorizontal: T.spacing[3],
-    paddingVertical: T.spacing[2],
-    borderRadius: T.radius.pill,
+    paddingHorizontal: t.spacing[3],
+    paddingVertical: t.spacing[2],
+    borderRadius: t.radius.pill,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    backgroundColor: T.color.surface.subtle,
+    borderColor: t.color.surface.divider,
+    backgroundColor: t.color.surface.subtle,
     minHeight: 48,
     justifyContent: 'center',
   },
   chipSelected: {
     // Distinct fill for the selected chip (matches FeedingLogScreen's
     // chipActive) — border-only selection was too subtle a cue.
-    backgroundColor: T.color.surface.wash.roselle,
-    borderColor: T.color.accent.interactive,
+    backgroundColor: t.color.surface.wash.roselle,
+    borderColor: t.color.accent.interactive,
   },
   chipText: {
-    color: T.color.text.primary,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    fontFamily: T.type.body.fontFamily,
+    color: t.color.text.primary,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    fontFamily: t.type.body.fontFamily,
   },
   chipTextSelected: {
-    color: T.color.accent.interactive,
-    fontFamily: T.type.label.fontFamily,
-    fontWeight: T.type.label.fontWeight,
-    lineHeight: T.type.label.lineHeight,
+    color: t.color.accent.interactive,
+    fontFamily: t.type.label.fontFamily,
+    fontWeight: t.type.label.fontWeight,
+    lineHeight: t.type.label.lineHeight,
   },
 });
+}

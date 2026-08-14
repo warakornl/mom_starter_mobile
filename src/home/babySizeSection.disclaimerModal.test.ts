@@ -106,6 +106,23 @@ jest.mock('./babySizeSectionHelpers', () => ({
 
 // ─── Imports (after mock setup) ───────────────────────────────────────────────
 
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: jest.fn(() => Promise.resolve(null)),
+  setItemAsync: jest.fn(() => Promise.resolve()),
+}));
+
+// BabySizeSection now reads useTheme() (Task #67) instead of the static T
+// import — this test calls the component as a PLAIN FUNCTION (not via
+// render()), bypassing React's context machinery, so useTheme() must be
+// mocked directly (mirrors the useT() mock above).
+jest.mock('../theme/ThemeContext', () => ({
+  useTheme: () => ({
+    mode: 'light',
+    setMode: jest.fn(),
+    resolvedScheme: 'light',
+    t: jest.requireActual('../theme/tokens').tokens.light,
+  }),
+}));
 import React from 'react';
 import { BabySizeSection } from './BabySizeSection';
 import type { GestationalAge } from '../pregnancy/gestationalAge';

@@ -20,6 +20,14 @@ jest.mock('react-native', () => ({
   StyleSheet: { create: (o: unknown) => o },
 }));
 
+// AccentRow now calls useTheme() (Task #67), which transitively imports
+// expo-secure-store via ThemeContext.tsx — mock it so this pure-Node test
+// (react-native itself mocked above) doesn't hit the native ESM module.
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: jest.fn(() => Promise.resolve(null)),
+  setItemAsync: jest.fn(() => Promise.resolve()),
+}));
+
 import { AccentRow } from './AccentRow';
 import { T } from '../theme/tokens';
 

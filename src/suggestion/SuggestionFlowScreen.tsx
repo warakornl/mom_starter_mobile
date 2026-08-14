@@ -49,7 +49,7 @@ import type { OfferableSuggestion, SuggestionKey, SuggestionCatalogEntry, AncFor
 import type { Stage } from '../pregnancy/gestationalAge';
 import type { Lifecycle } from '../pregnancy/types';
 import { useT } from '../i18n/LanguageContext';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { buildAncStartPayload } from './ancHandleStart';
 import { ANC_PREFILL_DATE, ANC_CATALOG_COPY } from './ancConfig';
 import { getCategoryIcon } from './categoryIcon';
@@ -131,6 +131,8 @@ function SuggestionCard({
   onDismiss: (key: SuggestionKey) => void;
 }): React.JSX.Element {
   const { t, locale } = useT();
+  const { t: theme } = useTheme();
+  const cardStyles = makeCardStyles(theme);
   const { key, captureTarget, evidenceStrength, source } = suggestion;
 
   // ── ANC cadence card branch (FIX1 + FIX3) ──────────────────────────────────
@@ -196,17 +198,17 @@ function SuggestionCard({
     Alert.alert(snoozeTitle, undefined, options, { cancelable: true });
   }
 
-  // FIX (invisible accent bar): borderLeftColor was T.color.surface.wash.amber
+  // FIX (invisible accent bar): borderLeftColor was theme.color.surface.wash.amber
   // (amber-100 #FDF0D5, a very pale wash) against the card's own ivory-200
   // background — effectively invisible. Now uses the same visible
   // roselle/jade 3dp-equivalent accent convention as AccentRow.tsx
-  // (T.list.row.accentBar.pregnancy / .health), keyed by captureTarget so
+  // (theme.list.row.accentBar.pregnancy / .health), keyed by captureTarget so
   // kick-count/self-log read as "pregnancy" rows and appointment/medication/
   // supplies read as "health" rows.
   const accentBarColor =
     captureTarget === 'kick_count' || captureTarget === 'self_log'
-      ? T.list.row.accentBar.pregnancy   // roselle-500 #B85C78
-      : T.list.row.accentBar.health;     // jade-800 #2F5042
+      ? theme.list.row.accentBar.pregnancy   // roselle-500 #B85C78
+      : theme.list.row.accentBar.health;     // jade-800 #2F5042
 
   return (
     <View
@@ -219,7 +221,7 @@ function SuggestionCard({
       {/* Title row */}
       <View style={cardStyles.titleRow}>
         <View style={cardStyles.glyphIcon} accessibilityElementsHidden={true}>
-          <CaptureIcon color={T.color.text.heading} size={18} />
+          <CaptureIcon color={theme.color.text.heading} size={18} />
         </View>
         <Text style={cardStyles.title} accessibilityElementsHidden={true} numberOfLines={2}>
           {title}
@@ -307,20 +309,21 @@ function SuggestionCard({
   );
 }
 
-const cardStyles = StyleSheet.create({
+function makeCardStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   card: {
-    backgroundColor: T.color.surface.subtle,
-    borderRadius: T.radius.lg,
+    backgroundColor: t.color.surface.subtle,
+    borderRadius: t.radius.lg,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
+    borderColor: t.color.surface.divider,
     padding: 16,
     gap: 10,
-    ...T.elev[1],
+    ...t.elev[1],
     // borderLeftWidth/Color: base values here; borderLeftColor is overridden
     // per-card above (accentBarColor) to a visible roselle/jade tone — the
     // previous amber-100 wash default was invisible against the card bg.
-    borderLeftWidth: T.list.row.accentBar.width, // 3dp — matches AccentRow
-    borderLeftColor: T.list.row.accentBar.health, // jade-800 fallback
+    borderLeftWidth: t.list.row.accentBar.width, // 3dp — matches AccentRow
+    borderLeftColor: t.list.row.accentBar.health, // jade-800 fallback
   },
   titleRow: {
     flexDirection: 'row',
@@ -332,23 +335,23 @@ const cardStyles = StyleSheet.create({
   },
   title: {
     flex: 1,
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.bodyLarge.size,
-    lineHeight: T.type.bodyLarge.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.bodyLarge.size,
+    lineHeight: t.type.bodyLarge.lineHeight,
+    color: t.color.text.heading,
   },
   reason: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.primary,
   },
   // ANC inline disclaimer (INV-A6 — always-on, NEVER truncated)
   ancDisclaimer: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
     marginTop: 8,
   },
   ribbon: {
@@ -357,21 +360,21 @@ const cardStyles = StyleSheet.create({
     gap: 6,
     paddingTop: 4,
     borderTopWidth: 1,
-    borderTopColor: T.color.surface.divider,
+    borderTopColor: t.color.surface.divider,
   },
   ribbonDot: {
-    fontFamily: T.type.micro.fontFamily,
-    fontSize: T.type.micro.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.micro.fontFamily,
+    fontSize: t.type.micro.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
     flexShrink: 0,
   },
   ribbonText: {
     flex: 1,
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
   },
   actions: {
     flexDirection: 'row',
@@ -384,33 +387,33 @@ const cardStyles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: 20,
     paddingVertical: 8,
-    backgroundColor: T.button.primary.bg,
-    borderRadius: T.radius.pill,
+    backgroundColor: t.button.primary.bg,
+    borderRadius: t.radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     minWidth: 80,
   },
   startBtnText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.text.onDark,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.text.onDark,
   },
   snoozeBtn: {
     minHeight: 48,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    backgroundColor: T.color.surface.subtle,
+    backgroundColor: t.color.surface.subtle,
     borderWidth: 1.5,
-    borderColor: T.color.surface.divider,
-    borderRadius: T.radius.pill,
+    borderColor: t.color.surface.divider,
+    borderRadius: t.radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     minWidth: 72,
   },
   snoozeBtnText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.heading,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.heading,
   },
   dismissBtn: {
     minHeight: 48,
@@ -420,11 +423,12 @@ const cardStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   dismissBtnText: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
   },
 });
+}
 
 // ─── Dismissed suggestions section (§3.1) ─────────────────────────────────────
 
@@ -436,6 +440,8 @@ function DismissedSection({
   onReenable: (key: SuggestionKey) => void;
 }): React.JSX.Element {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const dismissedStyles = makeDismissedStyles(theme);
   const reenableLabel = t('suggestion.action.reenable');
   const sectionTitle = t('suggestion.dismissed.title');
 
@@ -449,7 +455,7 @@ function DismissedSection({
         return (
           <View key={entry.key} style={dismissedStyles.row} testID={`suggestion-dismissed-${entry.key}`}>
             <View style={dismissedStyles.glyph} accessibilityElementsHidden={true}>
-              <DismissedIcon color={T.color.text.primary} size={16} />
+              <DismissedIcon color={theme.color.text.primary} size={16} />
             </View>
             <Text style={dismissedStyles.title} numberOfLines={2}>{title}</Text>
             <TouchableOpacity
@@ -468,26 +474,27 @@ function DismissedSection({
   );
 }
 
-const dismissedStyles = StyleSheet.create({
+function makeDismissedStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   container: {
     gap: 8,
     paddingTop: 8,
   },
   sectionTitle: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
     marginBottom: 4,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: T.color.surface.subtle,
-    borderRadius: T.radius.md,
+    backgroundColor: t.color.surface.subtle,
+    borderRadius: t.radius.md,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
+    borderColor: t.color.surface.divider,
     padding: 12,
   },
   glyph: {
@@ -495,27 +502,28 @@ const dismissedStyles = StyleSheet.create({
   },
   title: {
     flex: 1,
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
   },
   reenableBtn: {
     height: 32,
     paddingHorizontal: 12,
     borderWidth: 1,
-    borderColor: T.color.accent.identity,
-    borderRadius: T.radius.pill,
+    borderColor: t.color.accent.identity,
+    borderRadius: t.radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
   },
   reenableBtnText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
   },
 });
+}
 
 // ─── Main screen ──────────────────────────────────────────────────────────────
 
@@ -533,6 +541,8 @@ export function SuggestionFlowScreen({
   onAncStart,
 }: SuggestionFlowScreenProps): React.JSX.Element {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   // C-1.1 / AC-STOP-9c (Gate 3): pregnant + consent-missing suppresses the
   // suggestion list exactly like lifecycle='ended' — an independent trigger.
@@ -729,21 +739,22 @@ export function SuggestionFlowScreen({
   );
 }
 
-// ─── Styles — ห้องแม่ Phase 2 B4: full semantic T.* migration ────────────────
+// ─── Styles — ห้องแม่ Phase 2 B4: full semantic theme.* migration ────────────────
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: T.color.surface.base,
+    backgroundColor: t.color.surface.base,
   },
 
   header: {
     paddingHorizontal: 24,
     paddingTop: Platform.OS === 'ios' ? 56 : 24,
     paddingBottom: 12,
-    backgroundColor: T.color.surface.base,
+    backgroundColor: t.color.surface.base,
     borderBottomWidth: 1,
-    borderBottomColor: T.color.surface.divider,
+    borderBottomColor: t.color.surface.divider,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
@@ -753,16 +764,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   backBtnText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.text.primary,
   },
   navTitle: {
     flex: 1,
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.heading2.size,
-    lineHeight: T.type.heading2.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    color: t.color.text.heading,
     textAlign: 'center',
     marginRight: 60,
   },
@@ -779,16 +790,16 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   stageStripText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.primary,
   },
   offersSubline: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
   },
 
   emptyState: {
@@ -797,10 +808,10 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   emptyText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.primary,
     textAlign: 'center',
   },
   viewHiddenBtn: {
@@ -808,9 +819,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   viewHiddenText: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
     textDecorationLine: 'underline',
   },
 
@@ -818,14 +829,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderTopWidth: 1,
-    borderTopColor: T.color.surface.divider,
-    backgroundColor: T.color.surface.base,
+    borderTopColor: t.color.surface.divider,
+    backgroundColor: t.color.surface.base,
   },
   footerText: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
     textAlign: 'center',
   },
 });
+}

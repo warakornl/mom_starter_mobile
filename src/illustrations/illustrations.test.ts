@@ -50,6 +50,10 @@ jest.mock('react-native-svg', () => {
 
 // ── Imports ────────────────────────────────────────────────────────────────────
 
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: jest.fn(() => Promise.resolve(null)),
+  setItemAsync: jest.fn(() => Promise.resolve()),
+}));
 import { JasmineDivider } from './JasmineDivider';
 import { MilestoneHeroIllustration } from './MilestoneHeroIllustration';
 import { PandanEmptyState } from './PandanEmptyState';

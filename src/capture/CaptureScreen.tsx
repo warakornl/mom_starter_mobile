@@ -111,7 +111,7 @@ import {
   orchestrateMedicationSave,
 } from './medicationCaptureLogic';
 import type { SelfLogInput } from '../sync/syncTypes';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { EditIcon } from '../icons/EditIcon';
 
 // ─── Navigation types ─────────────────────────────────────────────────────────
@@ -197,6 +197,8 @@ interface WeightRegionProps {
 }
 
 function WeightRegion({ value, onChangeText, hint, unit, a11yLabel }: WeightRegionProps): React.JSX.Element {
+  const { t: theme } = useTheme();
+  const fieldStyles = makeFieldStyles(theme);
   return (
     <View style={fieldStyles.regionContainer}>
       <View style={fieldStyles.numericRow}>
@@ -207,7 +209,7 @@ function WeightRegion({ value, onChangeText, hint, unit, a11yLabel }: WeightRegi
           onChangeText={onChangeText}
           keyboardType="decimal-pad"
           placeholder="0.0"
-          placeholderTextColor={T.input.placeholder}
+          placeholderTextColor={theme.input.placeholder}
           accessibilityLabel={a11yLabel}
           returnKeyType="done"
         />
@@ -252,6 +254,8 @@ function BpRegion({
   systolicA11yLabel,
   diastolicA11yLabel,
 }: BpRegionProps): React.JSX.Element {
+  const { t: theme } = useTheme();
+  const fieldStyles = makeFieldStyles(theme);
   return (
     <View style={fieldStyles.regionContainer}>
       <View style={fieldStyles.bpRow}>
@@ -265,7 +269,7 @@ function BpRegion({
           onChangeText={onSystolicChange}
           keyboardType="number-pad"
           placeholder="120"
-          placeholderTextColor={T.input.placeholder}
+          placeholderTextColor={theme.input.placeholder}
           accessibilityLabel={systolicA11yLabel}
           returnKeyType="next"
         />
@@ -280,7 +284,7 @@ function BpRegion({
           onChangeText={onDiastolicChange}
           keyboardType="number-pad"
           placeholder="78"
-          placeholderTextColor={T.input.placeholder}
+          placeholderTextColor={theme.input.placeholder}
           accessibilityLabel={diastolicA11yLabel}
           returnKeyType="done"
         />
@@ -312,6 +316,8 @@ interface TextRegionProps {
 }
 
 function TextRegion({ metricLabel, value, onChangeText, placeholder }: TextRegionProps): React.JSX.Element {
+  const { t: theme } = useTheme();
+  const fieldStyles = makeFieldStyles(theme);
   return (
     <View style={fieldStyles.regionContainer}>
       <TextInput
@@ -322,7 +328,7 @@ function TextRegion({ metricLabel, value, onChangeText, placeholder }: TextRegio
         multiline
         numberOfLines={3}
         placeholder={placeholder}
-        placeholderTextColor={T.input.placeholder}
+        placeholderTextColor={theme.input.placeholder}
         accessibilityLabel={`${metricLabel}, ช่องข้อความ / edit text`}
         textAlignVertical="top"
       />
@@ -374,6 +380,9 @@ function MedicationRegion({
   missedLabel,
   statusSectionLabel,
 }: MedicationRegionProps): React.JSX.Element {
+  const { t: theme } = useTheme();
+  const fieldStyles = makeFieldStyles(theme);
+  const segStyles = makeSegStyles(theme);
   return (
     <View style={fieldStyles.regionContainer}>
       {/* Plan info — only shown when a plan is linked (INV-M4: verbatim) */}
@@ -442,6 +451,8 @@ interface TypeControlProps {
 }
 
 function TypeSegmentedControl({ selected, onSelect, typeLabel }: TypeControlProps): React.JSX.Element {
+  const { t: theme } = useTheme();
+  const segStyles = makeSegStyles(theme);
   return (
     <View testID="capture-type-control" style={segStyles.row} accessibilityRole="tablist">
       {ALL_CAPTURE_TYPES.map((t) => (
@@ -467,6 +478,11 @@ function TypeSegmentedControl({ selected, onSelect, typeLabel }: TypeControlProp
 
 export function CaptureScreen({ tokenStorage, apiBaseUrl }: CaptureScreenProps): React.JSX.Element {
   const { t, locale } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
+  const pickerStyles = makePickerStyles(theme);
+  const segStyles = makeSegStyles(theme);
+  const fieldStyles = makeFieldStyles(theme);
   const route = useRoute<CaptureRoute>();
   const navigation = useNavigation<CaptureNav>();
 
@@ -983,7 +999,7 @@ export function CaptureScreen({ tokenStorage, apiBaseUrl }: CaptureScreenProps):
               accessibilityLabel={`${t('capture.field.when')}: ${formatCaptureDate(dateCivil, locale as Locale)}`}
             >
               <Text style={styles.dateTimeText}>{formatCaptureDate(dateCivil, locale as Locale)}</Text>
-              <EditIcon color={T.color.text.primary} size={13} />
+              <EditIcon color={theme.color.text.primary} size={13} />
             </TouchableOpacity>
             {/* Time button → opens time picker (blocker #4: setTimeStr now wired) */}
             <TouchableOpacity
@@ -994,7 +1010,7 @@ export function CaptureScreen({ tokenStorage, apiBaseUrl }: CaptureScreenProps):
               accessibilityLabel={`${t('capture.field.when')}: ${timeStr}`}
             >
               <Text style={styles.dateTimeText}>{timeStr}</Text>
-              <EditIcon color={T.color.text.primary} size={13} />
+              <EditIcon color={theme.color.text.primary} size={13} />
             </TouchableOpacity>
           </View>
         </View>
@@ -1010,7 +1026,7 @@ export function CaptureScreen({ tokenStorage, apiBaseUrl }: CaptureScreenProps):
             multiline
             numberOfLines={3}
             placeholder={t('capture.field.notePlaceholder')}
-            placeholderTextColor={T.input.placeholder}
+            placeholderTextColor={theme.input.placeholder}
             accessibilityLabel={t('capture.field.note')}
             textAlignVertical="top"
           />
@@ -1072,7 +1088,7 @@ export function CaptureScreen({ tokenStorage, apiBaseUrl }: CaptureScreenProps):
           accessibilityState={{ disabled: !saveEnabled || isSaving }}
         >
           {isSaving
-            ? <ActivityIndicator color={T.color.text.onDark} size="small" />
+            ? <ActivityIndicator color={theme.color.text.onDark} size="small" />
             : <Text style={styles.saveBtnText}>{t('capture.save')}</Text>}
         </TouchableOpacity>
       </View>
@@ -1202,10 +1218,11 @@ export function CaptureScreen({ tokenStorage, apiBaseUrl }: CaptureScreenProps):
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: T.color.surface.base,
+    backgroundColor: t.color.surface.base,
   },
   // Header
   header: {
@@ -1215,7 +1232,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: T.color.surface.divider,
+    borderBottomColor: t.color.surface.divider,
   },
   headerCloseBtn: {
     minWidth: 60,
@@ -1223,16 +1240,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerCloseText: {
-    fontFamily: T.type.bodyLarge.fontFamily,
-    fontSize: T.type.bodyLarge.size,       // 17sp (from hand-rolled 16, no lineHeight)
-    lineHeight: T.type.bodyLarge.lineHeight, // 28 — Thai LH ≥1.6×
-    color: T.color.text.primary,
+    fontFamily: t.type.bodyLarge.fontFamily,
+    fontSize: t.type.bodyLarge.size,       // 17sp (from hand-rolled 16, no lineHeight)
+    lineHeight: t.type.bodyLarge.lineHeight, // 28 — Thai LH ≥1.6×
+    color: t.color.text.primary,
   },
   headerTitle: {
-    fontFamily: T.type.heading2.fontFamily,
-    fontSize: T.type.heading2.size,
-    lineHeight: T.type.heading2.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.heading2.fontFamily,
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    color: t.color.text.heading,
     flex: 1,
     textAlign: 'center',
   },
@@ -1248,33 +1265,33 @@ const styles = StyleSheet.create({
   },
   section: { gap: 8 },
   sectionLabel: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,            // 15sp (was hand-rolled 15/22 — 22 was only 1.467× LH, fails Thai rule)
-    lineHeight: T.type.body.lineHeight,     // 25 — 1.667×
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,            // 15sp (was hand-rolled 15/22 — 22 was only 1.467× LH, fails Thai rule)
+    lineHeight: t.type.body.lineHeight,     // 25 — 1.667×
+    color: t.color.text.primary,
   },
 
   // Generic text input (note)
   input: {
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    borderRadius: T.radius.md,
+    borderColor: t.color.surface.divider,
+    borderRadius: t.radius.md,
     padding: 14,
-    fontFamily: T.type.bodyLarge.fontFamily,
-    fontSize: T.type.bodyLarge.size,        // 17sp (was hand-rolled 16/25)
-    lineHeight: T.type.bodyLarge.lineHeight, // 28
-    color: T.color.text.heading,
-    backgroundColor: T.input.bg,
+    fontFamily: t.type.bodyLarge.fontFamily,
+    fontSize: t.type.bodyLarge.size,        // 17sp (was hand-rolled 16/25)
+    lineHeight: t.type.bodyLarge.lineHeight, // 28
+    color: t.color.text.heading,
+    backgroundColor: t.input.bg,
   },
   noteInput: {
     minHeight: 80,
     textAlignVertical: 'top',
   },
   privacyLine: {
-    fontFamily: T.type.micro.fontFamily,
-    fontSize: T.type.micro.size,           // 11sp (was hand-rolled 12/18 — 18/12=1.5× fails Thai rule)
-    lineHeight: T.type.micro.lineHeight,   // 18 — 1.636×
-    color: T.color.text.primary,
+    fontFamily: t.type.micro.fontFamily,
+    fontSize: t.type.micro.size,           // 11sp (was hand-rolled 12/18 — 18/12=1.5× fails Thai rule)
+    lineHeight: t.type.micro.lineHeight,   // 18 — 1.636×
+    color: t.color.text.primary,
     fontStyle: 'italic',
   },
 
@@ -1287,71 +1304,71 @@ const styles = StyleSheet.create({
   dateTimeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: T.input.bg,
+    backgroundColor: t.input.bg,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    borderRadius: T.radius.md,
+    borderColor: t.color.surface.divider,
+    borderRadius: t.radius.md,
     paddingHorizontal: 14,
     paddingVertical: 10,
     minHeight: 48,
     gap: 8,
   },
   dateTimeText: {
-    fontFamily: T.type.bodyLarge.fontFamily,
-    fontSize: T.type.bodyLarge.size,        // 17sp (was hand-rolled 16/24)
-    lineHeight: T.type.bodyLarge.lineHeight, // 28
-    color: T.color.text.heading,
+    fontFamily: t.type.bodyLarge.fontFamily,
+    fontSize: t.type.bodyLarge.size,        // 17sp (was hand-rolled 16/24)
+    lineHeight: t.type.bodyLarge.lineHeight, // 28
+    color: t.color.text.heading,
   },
 
   // Echo line (capture-ui §0 signature)
   echoContainer: {
-    backgroundColor: T.color.surface.subtle,
-    borderRadius: T.radius.md,
+    backgroundColor: t.color.surface.subtle,
+    borderRadius: t.radius.md,
     padding: 14,
     gap: 6,
   },
   echoLabel: {
-    fontFamily: T.type.micro.fontFamily,
-    fontSize: T.type.micro.size,           // 11sp (was hand-rolled 12/18)
-    lineHeight: T.type.micro.lineHeight,   // 18
-    color: T.color.text.primary,
+    fontFamily: t.type.micro.fontFamily,
+    fontSize: t.type.micro.size,           // 11sp (was hand-rolled 12/18)
+    lineHeight: t.type.micro.lineHeight,   // 18
+    color: t.color.text.primary,
   },
   echoText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,            // 15sp (was hand-rolled 15/22 — 22 fails Thai LH rule)
-    lineHeight: T.type.body.lineHeight,    // 25
-    color: T.color.text.heading, // INV-S1: verbatim, never coloured
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,            // 15sp (was hand-rolled 15/22 — 22 fails Thai LH rule)
+    lineHeight: t.type.body.lineHeight,    // 25
+    color: t.color.text.heading, // INV-S1: verbatim, never coloured
   },
   echoPlaceholder: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,         // 13sp (was hand-rolled 14/20)
-    lineHeight: T.type.caption.lineHeight, // 21
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,         // 13sp (was hand-rolled 14/20)
+    lineHeight: t.type.caption.lineHeight, // 21
+    color: t.color.text.primary,
     fontStyle: 'italic',
   },
 
   // Error panel (§5)
   errorPanel: {
-    backgroundColor: T.color.surface.wash.roselle,
-    borderRadius: T.radius.md,
+    backgroundColor: t.color.surface.wash.roselle,
+    borderRadius: t.radius.md,
     padding: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   errorPanelText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,            // 15sp (was hand-rolled 14, no lineHeight)
-    lineHeight: T.type.body.lineHeight,    // 25
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,            // 15sp (was hand-rolled 14, no lineHeight)
+    lineHeight: t.type.body.lineHeight,    // 25
+    color: t.color.text.primary,
     flex: 1,
   },
   retryBtn: { paddingLeft: 12, minHeight: 48, justifyContent: 'center' },
   retryBtnText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,            // 15sp (was hand-rolled 14, no lineHeight)
-    lineHeight: T.type.body.lineHeight,    // 25
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,            // 15sp (was hand-rolled 14, no lineHeight)
+    lineHeight: t.type.body.lineHeight,    // 25
+    color: t.color.text.primary,
   },
 
   // Footer / Save button
@@ -1360,31 +1377,31 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 16,
     borderTopWidth: 1,
-    borderTopColor: T.color.surface.divider,
+    borderTopColor: t.color.surface.divider,
     // elev/2 equivalent for the bottom action bar (design-system §5.12)
-    shadowColor: T.color.text.heading,
+    shadowColor: t.color.text.heading,
     shadowOffset: { width: 0, height: -2 },
     shadowOpacity: 0.06,
     shadowRadius: 8,
     elevation: 4,
-    backgroundColor: T.color.surface.base,
+    backgroundColor: t.color.surface.base,
   },
   saveBtn: {
-    height: T.button.primary.height,        // 52dp
-    backgroundColor: T.button.primary.bg,
-    borderRadius: T.button.primary.radius,  // 12dp — was hard-coded 999/pill; primary CTA uses radius.md
+    height: t.button.primary.height,        // 52dp
+    backgroundColor: t.button.primary.bg,
+    borderRadius: t.button.primary.radius,  // 12dp — was hard-coded 999/pill; primary CTA uses radius.md
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: T.button.primary.height,     // a11y ≥ 48dp
+    minHeight: t.button.primary.height,     // a11y ≥ 48dp
   },
   saveBtnDisabled: {
-    backgroundColor: T.scrim.amber,
+    backgroundColor: t.scrim.amber,
   },
   saveBtnText: {
-    fontFamily: T.type.bodyLarge.fontFamily,
-    fontSize: T.type.bodyLarge.size,        // 17sp
-    lineHeight: T.type.bodyLarge.lineHeight, // 28 (was hand-rolled 17/22 — 22 fails Thai LH rule)
-    color: T.color.text.onDark,
+    fontFamily: t.type.bodyLarge.fontFamily,
+    fontSize: t.type.bodyLarge.size,        // 17sp
+    lineHeight: t.type.bodyLarge.lineHeight, // 28 (was hand-rolled 17/22 — 22 fails Thai LH rule)
+    color: t.color.text.onDark,
   },
 
   // Saved confirmation (§5.1)
@@ -1395,26 +1412,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   savedStamp: {
-    fontFamily: T.type.heading2.fontFamily,
-    fontSize: T.type.heading2.size,
-    lineHeight: T.type.heading2.lineHeight,
+    fontFamily: t.type.heading2.fontFamily,
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
     // text.botanical (jade-800, #2F5042, 8.36:1 AAA on ivory-100) — the
     // correct semantic token for body/confirmation TEXT. list.bar.health is
     // meant for the 3dp list-row accent bar, not text; using it here risked
     // silently drifting to a low-contrast list-bar value if that token were
     // ever repointed (e.g. dark-mode jade-200 ≈1.38:1 — an invisible "saved"
     // confirmation would be a real regression).
-    color: T.color.text.botanical, // jade-800 done stamp
+    color: t.color.text.botanical, // jade-800 done stamp
     textAlign: 'center',
   },
   savedEcho: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,             // 15sp (was hand-rolled 15/22 — 22 fails Thai LH rule)
-    lineHeight: T.type.body.lineHeight,     // 25
-    color: T.color.text.heading,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,             // 15sp (was hand-rolled 15/22 — 22 fails Thai LH rule)
+    lineHeight: t.type.body.lineHeight,     // 25
+    color: t.color.text.heading,
     textAlign: 'center',
-    backgroundColor: T.color.surface.subtle,
-    borderRadius: T.radius.md,
+    backgroundColor: t.color.surface.subtle,
+    borderRadius: t.radius.md,
     padding: 14,
   },
   savedActions: {
@@ -1425,68 +1442,70 @@ const styles = StyleSheet.create({
   savedSecondaryBtn: {
     height: 48,
     paddingHorizontal: 20,
-    backgroundColor: T.input.bg,
+    backgroundColor: t.input.bg,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    borderRadius: T.radius.pill,            // 999 — was hard-coded literal
+    borderColor: t.color.surface.divider,
+    borderRadius: t.radius.pill,            // 999 — was hard-coded literal
     alignItems: 'center',
     justifyContent: 'center',
   },
   savedSecondaryBtnText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,             // 15sp (was hand-rolled 15, no lineHeight)
-    lineHeight: T.type.body.lineHeight,     // 25
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,             // 15sp (was hand-rolled 15, no lineHeight)
+    lineHeight: t.type.body.lineHeight,     // 25
+    color: t.color.text.primary,
   },
   savedPrimaryBtn: {
     height: 48,
     paddingHorizontal: 24,
-    backgroundColor: T.button.primary.bg,
-    borderRadius: T.radius.pill,            // 999 — was hard-coded literal
+    backgroundColor: t.button.primary.bg,
+    borderRadius: t.radius.pill,            // 999 — was hard-coded literal
     alignItems: 'center',
     justifyContent: 'center',
   },
   savedPrimaryBtnText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,             // 15sp (was hand-rolled 15, no lineHeight)
-    lineHeight: T.type.body.lineHeight,     // 25
-    color: T.color.text.onDark,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,             // 15sp (was hand-rolled 15, no lineHeight)
+    lineHeight: t.type.body.lineHeight,     // 25
+    color: t.color.text.onDark,
   },
 
   bottomSpacer: { height: 8 },
 });
+}
 
 // ─── Field styles (shared across value regions) ───────────────────────────────
 
-const fieldStyles = StyleSheet.create({
+function makeFieldStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   regionContainer: { gap: 6 },
   numericRow: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    borderRadius: T.radius.md,
-    backgroundColor: T.input.bg,
+    borderColor: t.color.surface.divider,
+    borderRadius: t.radius.md,
+    backgroundColor: t.input.bg,
     paddingHorizontal: 14,
     minHeight: 56,
   },
   numericInput: {
     flex: 1,
-    fontFamily: T.type.heading1.fontFamily, // tabular figures — Sarabun (was bodyLarge/22 hand-rolled)
-    fontSize: T.type.heading1.size,         // 24sp — nearest standard token to the 22sp hero value
-    lineHeight: T.type.heading1.lineHeight, // 39 — Thai LH ≥1.6×
-    color: T.color.text.heading,
+    fontFamily: t.type.heading1.fontFamily, // tabular figures — Sarabun (was bodyLarge/22 hand-rolled)
+    fontSize: t.type.heading1.size,         // 24sp — nearest standard token to the 22sp hero value
+    lineHeight: t.type.heading1.lineHeight, // 39 — Thai LH ≥1.6×
+    color: t.color.text.heading,
     paddingVertical: 12,
   },
   numericInputHint: {
     // Hint state: keep ink colour (NEVER status/attention amber — capture-ui §4)
-    color: T.color.text.heading,
+    color: t.color.text.heading,
   },
   unitLabel: {
-    fontFamily: T.type.bodyLarge.fontFamily,
-    fontSize: T.type.bodyLarge.size,        // 17sp (was hand-rolled 16/24)
-    lineHeight: T.type.bodyLarge.lineHeight, // 28
-    color: T.color.text.primary,
+    fontFamily: t.type.bodyLarge.fontFamily,
+    fontSize: t.type.bodyLarge.size,        // 17sp (was hand-rolled 16/24)
+    lineHeight: t.type.bodyLarge.lineHeight, // 28
+    color: t.color.text.primary,
     marginLeft: 8,
   },
   // BP: systolic / diastolic row
@@ -1494,39 +1513,39 @@ const fieldStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    borderRadius: T.radius.md,
-    backgroundColor: T.input.bg,
+    borderColor: t.color.surface.divider,
+    borderRadius: t.radius.md,
+    backgroundColor: t.input.bg,
     paddingHorizontal: 14,
     minHeight: 56,
   },
   bpField: {
-    fontFamily: T.type.heading1.fontFamily,  // (was bodyLarge/22 hand-rolled — matches numericInput hero pairing)
-    fontSize: T.type.heading1.size,          // 24sp
-    lineHeight: T.type.heading1.lineHeight,  // 39
-    color: T.color.text.heading,
+    fontFamily: t.type.heading1.fontFamily,  // (was bodyLarge/22 hand-rolled — matches numericInput hero pairing)
+    fontSize: t.type.heading1.size,          // 24sp
+    lineHeight: t.type.heading1.lineHeight,  // 39
+    color: t.color.text.heading,
     paddingVertical: 12,
     width: 70,
     textAlign: 'center',
   },
   bpSeparator: {
-    fontFamily: T.type.heading1.fontFamily,
-    fontSize: T.type.heading1.size,          // 24sp (was hand-rolled 22, no lineHeight)
-    lineHeight: T.type.heading1.lineHeight,  // 39
-    color: T.color.text.primary,
+    fontFamily: t.type.heading1.fontFamily,
+    fontSize: t.type.heading1.size,          // 24sp (was hand-rolled 22, no lineHeight)
+    lineHeight: t.type.heading1.lineHeight,  // 39
+    color: t.color.text.primary,
     paddingHorizontal: 4,
   },
   // Text input for swelling/lochia/symptom
   textInput: {
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    borderRadius: T.radius.md,
+    borderColor: t.color.surface.divider,
+    borderRadius: t.radius.md,
     padding: 14,
-    fontFamily: T.type.bodyLarge.fontFamily,
-    fontSize: T.type.bodyLarge.size,         // 17sp (was hand-rolled 16/25)
-    lineHeight: T.type.bodyLarge.lineHeight, // 28
-    color: T.color.text.heading,
-    backgroundColor: T.input.bg,
+    fontFamily: t.type.bodyLarge.fontFamily,
+    fontSize: t.type.bodyLarge.size,         // 17sp (was hand-rolled 16/25)
+    lineHeight: t.type.bodyLarge.lineHeight, // 28
+    color: t.color.text.heading,
+    backgroundColor: t.input.bg,
     minHeight: 88,
     textAlignVertical: 'top',
   },
@@ -1537,15 +1556,15 @@ const fieldStyles = StyleSheet.create({
     gap: 6,
   },
   hintIcon: {
-    fontSize: T.type.caption.size,           // 13sp (was hand-rolled 13, no lineHeight)
-    lineHeight: T.type.caption.lineHeight,   // 21
-    color: T.color.text.primary, // ink/soft (explicitly NOT status/attention amber)
+    fontSize: t.type.caption.size,           // 13sp (was hand-rolled 13, no lineHeight)
+    lineHeight: t.type.caption.lineHeight,   // 21
+    color: t.color.text.primary, // ink/soft (explicitly NOT status/attention amber)
   },
   hintText: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,           // 13sp (was hand-rolled 13/19 — 19/13=1.462× fails Thai rule)
-    lineHeight: T.type.caption.lineHeight,   // 21 — 1.615×
-    color: T.color.text.primary, // ink/soft (capture-ui §4: never amber)
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,           // 13sp (was hand-rolled 13/19 — 19/13=1.462× fails Thai rule)
+    lineHeight: t.type.caption.lineHeight,   // 21 — 1.615×
+    color: t.color.text.primary, // ink/soft (capture-ui §4: never amber)
     flex: 1,
   },
 
@@ -1554,33 +1573,33 @@ const fieldStyles = StyleSheet.create({
 
   /** Wrapper block for plan name + from-label + dose line. */
   medPlanBlock: {
-    backgroundColor: T.input.bg,
+    backgroundColor: t.input.bg,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    borderRadius: T.radius.md,
+    borderColor: t.color.surface.divider,
+    borderRadius: t.radius.md,
     padding: 14,
     gap: 2,
   },
   /** Plan name line — verbatim, semi-bold (INV-M4). */
   medPlanName: {
-    fontFamily: T.type.heading2.fontFamily,
-    fontSize: T.type.bodyLarge.size,        // 17sp (was hand-rolled 16/24)
-    lineHeight: T.type.bodyLarge.lineHeight, // 28
-    color: T.color.text.heading, // verbatim, never coloured (INV-M4)
+    fontFamily: t.type.heading2.fontFamily,
+    fontSize: t.type.bodyLarge.size,        // 17sp (was hand-rolled 16/24)
+    lineHeight: t.type.bodyLarge.lineHeight, // 28
+    color: t.color.text.heading, // verbatim, never coloured (INV-M4)
   },
   /** "จากแผนยา" / "From plan" secondary label below the plan name. */
   medPlanFrom: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,          // 13sp (was hand-rolled 13/19 — fails Thai LH rule)
-    lineHeight: T.type.caption.lineHeight,  // 21
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,          // 13sp (was hand-rolled 13/19 — fails Thai LH rule)
+    lineHeight: t.type.caption.lineHeight,  // 21
+    color: t.color.text.primary,
   },
   /** "ขนาด 1 เม็ด" dose line — verbatim (INV-M4). */
   medDose: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,          // 13sp (was hand-rolled 14/21)
-    lineHeight: T.type.caption.lineHeight,  // 21
-    color: T.color.text.primary, // neutral, never coloured (INV-M4)
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,          // 13sp (was hand-rolled 14/21)
+    lineHeight: t.type.caption.lineHeight,  // 21
+    color: t.color.text.primary, // neutral, never coloured (INV-M4)
   },
   /**
    * Status section: label + chip row for taken / missed.
@@ -1591,10 +1610,10 @@ const fieldStyles = StyleSheet.create({
     gap: 6,
   },
   medStatusLabel: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,          // 13sp (was hand-rolled 13/19 — fails Thai LH rule)
-    lineHeight: T.type.caption.lineHeight,  // 21
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,          // 13sp (was hand-rolled 13/19 — fails Thai LH rule)
+    lineHeight: t.type.caption.lineHeight,  // 21
+    color: t.color.text.primary,
   },
   /** Row containing the taken and missed chips (equal-weight flex row). */
   medStatusChips: {
@@ -1603,10 +1622,12 @@ const fieldStyles = StyleSheet.create({
     flexWrap: 'wrap',
   },
 });
+}
 
 // ─── Segmented control styles ─────────────────────────────────────────────────
 
-const segStyles = StyleSheet.create({
+function makeSegStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   row: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -1617,40 +1638,42 @@ const segStyles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 999, // radius/pill
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    backgroundColor: T.input.bg,
+    borderColor: t.color.surface.divider,
+    backgroundColor: t.input.bg,
     minHeight: 48, // a11y ≥ 48dp (blocker #5)
     justifyContent: 'center',
     alignItems: 'center',
   },
   chipSelected: {
-    backgroundColor: T.color.surface.wash.roselle,
-    borderColor: T.color.list.bar.pregnancy,
+    backgroundColor: t.color.surface.wash.roselle,
+    borderColor: t.color.list.bar.pregnancy,
   },
   chipText: {
-    fontFamily: T.type.bodyLarge.fontFamily,
-    fontSize: T.type.caption.size,          // 13sp (was hand-rolled 14/20 — 20/14=1.429× fails Thai rule)
-    lineHeight: T.type.caption.lineHeight,  // 21
-    color: T.color.text.primary,
+    fontFamily: t.type.bodyLarge.fontFamily,
+    fontSize: t.type.caption.size,          // 13sp (was hand-rolled 14/20 — 20/14=1.429× fails Thai rule)
+    lineHeight: t.type.caption.lineHeight,  // 21
+    color: t.color.text.primary,
   },
   chipTextSelected: {
-    fontFamily: T.type.heading2.fontFamily,
-    color: T.color.text.primary,
+    fontFamily: t.type.heading2.fontFamily,
+    color: t.color.text.primary,
   },
 });
+}
 
 // ─── iOS Date picker sheet styles ─────────────────────────────────────────────
 
-const pickerStyles = StyleSheet.create({
+function makePickerStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: T.scrim.color,
+    backgroundColor: t.scrim.color,
     justifyContent: 'flex-end',
   },
   card: {
-    backgroundColor: T.color.surface.base,
-    borderTopLeftRadius: T.radius.lg,
-    borderTopRightRadius: T.radius.lg,
+    backgroundColor: t.color.surface.base,
+    borderTopLeftRadius: t.radius.lg,
+    borderTopRightRadius: t.radius.lg,
     paddingBottom: 32,
   },
   btnRow: {
@@ -1659,21 +1682,22 @@ const pickerStyles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: T.color.surface.divider,
+    borderBottomColor: t.color.surface.divider,
   },
   cancelBtn: { minHeight: 48, justifyContent: 'center' as const },
   cancelText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,             // 15sp (was hand-rolled 15, no lineHeight)
-    lineHeight: T.type.body.lineHeight,     // 25
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,             // 15sp (was hand-rolled 15, no lineHeight)
+    lineHeight: t.type.body.lineHeight,     // 25
+    color: t.color.text.primary,
   },
   doneBtn: { minHeight: 48, justifyContent: 'center' as const },
   doneText: {
-    fontFamily: T.type.heading2.fontFamily,
-    fontSize: T.type.body.size,             // 15sp (was hand-rolled 15, no lineHeight)
-    lineHeight: T.type.body.lineHeight,     // 25
-    color: T.color.accent.interactive,
+    fontFamily: t.type.heading2.fontFamily,
+    fontSize: t.type.body.size,             // 15sp (was hand-rolled 15, no lineHeight)
+    lineHeight: t.type.body.lineHeight,     // 25
+    color: t.color.accent.interactive,
   },
   picker: { alignSelf: 'center' as const },
 });
+}

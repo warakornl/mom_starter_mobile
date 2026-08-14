@@ -9,7 +9,7 @@
  *   'postpartum' — baby footprint icon + age line + warm note + postpartum disclaimer
  *
  * S5 (legal §5): disclaimer is ALWAYS-ON in both variants. NEVER conditionally hidden.
- *   Color: T.color.text.primary (roselle-700 #7A3A52, 7.70:1 AAA). Font: 13sp Regular,
+ *   Color: theme.color.text.primary (roselle-700 #7A3A52, 7.70:1 AAA). Font: 13sp Regular,
  *   LH 21sp (T.type.caption — meets §0 R2 Thai ≥1.6× rule).
  *   NEVER use #94818A/11pt (withdrawn per design-reviewer B1).
  *
@@ -42,7 +42,7 @@ import {
 } from 'react-native';
 import { useT } from '../i18n/LanguageContext';
 import { interpolate } from '../i18n/messages';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { getBabySizeEntry, formatWeightDisplay } from '../pregnancy/babySizeData';
 import { formatPostpartumAgeForSection } from './babySizeSectionHelpers';
 import type { GestationalAge } from '../pregnancy/gestationalAge';
@@ -112,6 +112,8 @@ function DisclaimerModal({
   body: string;
   closeLabel: string;
 }): React.JSX.Element {
+  const { t: theme } = useTheme();
+  const modalStyles = makeModalStyles(theme);
   return (
     <Modal
       visible={visible}
@@ -132,7 +134,7 @@ function DisclaimerModal({
               accessibilityLabel={closeLabel}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <CloseIcon color={T.color.text.primary} size={18} />
+              <CloseIcon color={theme.color.text.primary} size={18} />
             </TouchableOpacity>
           </View>
           <ScrollView style={modalStyles.body} contentContainerStyle={modalStyles.bodyContent}>
@@ -144,42 +146,43 @@ function DisclaimerModal({
   );
 }
 
-const modalStyles = StyleSheet.create({
+function makeModalStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: T.scrim.color,          // roselle-900-tinted scrim (was rgba(0,0,0,0.4))
+    backgroundColor: t.scrim.color,          // roselle-900-tinted scrim (was rgba(0,0,0,0.4))
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: T.color.surface.base,   // ivory-100 #FBF6F1
-    borderTopLeftRadius: T.radius.lg,        // 20dp
-    borderTopRightRadius: T.radius.lg,
+    backgroundColor: t.color.surface.base,   // ivory-100 #FBF6F1
+    borderTopLeftRadius: t.radius.lg,        // 20dp
+    borderTopRightRadius: t.radius.lg,
     maxHeight: '80%',
-    paddingBottom: T.spacing[8],             // 32dp
+    paddingBottom: t.spacing[8],             // 32dp
   },
   handle: {
     width: 40,
     height: 4,
-    backgroundColor: T.color.surface.subtle, // ivory-200 (nearest surface token; was #C8B9C0)
+    backgroundColor: t.color.surface.subtle, // ivory-200 (nearest surface token; was #C8B9C0)
     borderRadius: 2,
     alignSelf: 'center',
-    marginTop: T.spacing[3],                 // 12dp
-    marginBottom: T.spacing[2],              // 8dp
+    marginTop: t.spacing[3],                 // 12dp
+    marginBottom: t.spacing[2],              // 8dp
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: T.spacing[6],         // 24dp
-    paddingVertical: T.spacing[3],           // 12dp
+    paddingHorizontal: t.spacing[6],         // 24dp
+    paddingVertical: t.spacing[3],           // 12dp
     borderBottomWidth: 1,
-    borderBottomColor: T.color.surface.divider, // #E8DDD5 (was #EBE1D9)
+    borderBottomColor: t.color.surface.divider, // #E8DDD5 (was #EBE1D9)
   },
   title: {
     flex: 1,
-    fontFamily: T.type.heading2.fontFamily,  // Sarabun-SemiBold
-    fontSize: T.type.heading2.size,          // 20sp
-    lineHeight: T.type.heading2.lineHeight,  // 33sp — Thai LH rule
-    color: T.color.text.heading,             // roselle-900 #4A2230
+    fontFamily: t.type.heading2.fontFamily,  // Sarabun-SemiBold
+    fontSize: t.type.heading2.size,          // 20sp
+    lineHeight: t.type.heading2.lineHeight,  // 33sp — Thai LH rule
+    color: t.color.text.heading,             // roselle-900 #4A2230
   },
   closeBtn: {
     minHeight: 48,
@@ -188,19 +191,23 @@ const modalStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   body: { flex: 1 },
-  bodyContent: { padding: T.spacing[6] },    // 24dp
+  bodyContent: { padding: t.spacing[6] },    // 24dp
   bodyText: {
-    fontFamily: T.type.body.fontFamily,      // Sarabun-Regular
-    fontSize: T.type.body.size,              // 15sp
-    lineHeight: T.type.body.lineHeight,      // 25sp — Thai LH rule
-    color: T.color.text.heading,             // roselle-900 #4A2230
+    fontFamily: t.type.body.fontFamily,      // Sarabun-Regular
+    fontSize: t.type.body.size,              // 15sp
+    lineHeight: t.type.body.lineHeight,      // 25sp — Thai LH rule
+    color: t.color.text.heading,             // roselle-900 #4A2230
   },
 });
+}
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export function BabySizeSection(props: BabySizeSectionProps): React.JSX.Element | null {
   const { t, locale } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
+  const babySizeStyles = makeBabySizeStyles(theme);
   const [modalVisible, setModalVisible] = useState(false);
 
   // ── Pregnant variant ────────────────────────────────────────────────────────
@@ -252,7 +259,7 @@ export function BabySizeSection(props: BabySizeSectionProps): React.JSX.Element 
             accessibilityLabel={a11yLabel}
           >
             {/* Icon: decorative — merged into parent's accessible element */}
-            <FruitIcon color={T.color.accent.identity} size={28} />
+            <FruitIcon color={theme.color.accent.identity} size={28} />
             <View style={babySizeStyles.textCol}>
               {/* Primary line: fruit name */}
               <Text style={babySizeStyles.primaryLinePink}>{fruitName}</Text>
@@ -330,7 +337,7 @@ export function BabySizeSection(props: BabySizeSectionProps): React.JSX.Element 
           accessibilityLabel={ppA11yLabel}
         >
           {/* BabyFootprintIcon: decorative — merged into parent's accessible element */}
-          <BabyFootprintIcon color={T.color.accent.botanical} size={28} />
+          <BabyFootprintIcon color={theme.color.accent.botanical} size={28} />
           <View style={babySizeStyles.textCol}>
             {/* Primary line: age */}
             <Text style={babySizeStyles.primaryLineInk}>{ageLabel}</Text>
@@ -377,74 +384,77 @@ export function BabySizeSection(props: BabySizeSectionProps): React.JSX.Element 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 // Reuses HomeTabScreen's section/sectionLabel tokens. New styles below.
 
-const styles = StyleSheet.create({
-  section: { gap: T.spacing[2] },            // 8dp
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
+  section: { gap: t.spacing[2] },            // 8dp
   sectionLabel: {
-    fontFamily: T.type.label.fontFamily,     // Sarabun-SemiBold
-    fontSize: T.type.label.size,             // 15sp
-    lineHeight: T.type.label.lineHeight,     // 24sp — Thai LH rule (was 16, hardcoded)
-    letterSpacing: T.type.label.letterSpacing, // 0 — Thai: zero tracking, no uppercase
-    color: T.color.text.botanical,           // jade-800 #2F5042
-    marginTop: T.spacing[4],                 // 16dp
-    marginBottom: T.spacing[2],              // 8dp
+    fontFamily: t.type.label.fontFamily,     // Sarabun-SemiBold
+    fontSize: t.type.label.size,             // 15sp
+    lineHeight: t.type.label.lineHeight,     // 24sp — Thai LH rule (was 16, hardcoded)
+    letterSpacing: t.type.label.letterSpacing, // 0 — Thai: zero tracking, no uppercase
+    color: t.color.text.botanical,           // jade-800 #2F5042
+    marginTop: t.spacing[4],                 // 16dp
+    marginBottom: t.spacing[2],              // 8dp
   },
 });
+}
 
-const babySizeStyles = StyleSheet.create({
+function makeBabySizeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: T.spacing[3],                       // 12dp
+    gap: t.spacing[3],                       // 12dp
   },
   textCol: {
     flex: 1,
-    gap: T.spacing[1],                       // 4dp
+    gap: t.spacing[1],                       // 4dp
   },
   primaryLinePink: {
     // Fruit name — pregnant variant
-    fontFamily: T.type.label.fontFamily,     // Sarabun-SemiBold
-    fontSize: T.type.label.size,             // 15sp
-    lineHeight: T.type.label.lineHeight,     // 24sp — Thai LH rule
-    color: T.color.accent.identity,          // roselle-500 #B85C78 (was #A8505A)
+    fontFamily: t.type.label.fontFamily,     // Sarabun-SemiBold
+    fontSize: t.type.label.size,             // 15sp
+    lineHeight: t.type.label.lineHeight,     // 24sp — Thai LH rule
+    color: t.color.accent.identity,          // roselle-500 #B85C78 (was #A8505A)
   },
   primaryLineInk: {
     // Baby age — postpartum variant
-    fontFamily: T.type.label.fontFamily,     // Sarabun-SemiBold
-    fontSize: T.type.label.size,             // 15sp
-    lineHeight: T.type.label.lineHeight,     // 24sp — Thai LH rule
-    color: T.color.text.heading,             // roselle-900 #4A2230 (was #3A2A30)
+    fontFamily: t.type.label.fontFamily,     // Sarabun-SemiBold
+    fontSize: t.type.label.size,             // 15sp
+    lineHeight: t.type.label.lineHeight,     // 24sp — Thai LH rule
+    color: t.color.text.heading,             // roselle-900 #4A2230 (was #3A2A30)
   },
   secondaryLine: {
-    fontFamily: T.type.caption.fontFamily,   // Sarabun-Regular
-    fontSize: T.type.caption.size,           // 13sp
-    lineHeight: T.type.caption.lineHeight,   // 21sp — Thai LH rule (was 19, 1.46×)
-    color: T.color.text.primary,             // roselle-700 #7A3A52 (was #5F4A52)
+    fontFamily: t.type.caption.fontFamily,   // Sarabun-Regular
+    fontSize: t.type.caption.size,           // 13sp
+    lineHeight: t.type.caption.lineHeight,   // 21sp — Thai LH rule (was 19, 1.46×)
+    color: t.color.text.primary,             // roselle-700 #7A3A52 (was #5F4A52)
   },
   /**
    * disclaimer — LEGALLY MANDATORY (S5). Always-on in both variants.
-   * Color: T.color.text.primary (roselle-700, 7.70:1 AAA). Font: 13sp Regular,
+   * Color: t.color.text.primary (roselle-700, 7.70:1 AAA). Font: 13sp Regular,
    * LH 21sp (1.615× — meets §0 R2 Thai stacked-tone-mark rule; was 19/1.46×).
    * NEVER change to #94818A/11pt (withdrawn per design-reviewer B1).
    */
   disclaimer: {
-    fontFamily: T.type.caption.fontFamily,   // Sarabun-Regular
-    fontSize: T.type.caption.size,           // 13sp
-    lineHeight: T.type.caption.lineHeight,   // 21sp — Thai LH rule ✓
-    color: T.color.text.primary,             // roselle-700 #7A3A52 (was #5F4A52)
-    marginTop: T.spacing[2],                 // 8dp
+    fontFamily: t.type.caption.fontFamily,   // Sarabun-Regular
+    fontSize: t.type.caption.size,           // 13sp
+    lineHeight: t.type.caption.lineHeight,   // 21sp — Thai LH rule ✓
+    color: t.color.text.primary,             // roselle-700 #7A3A52 (was #5F4A52)
+    marginTop: t.spacing[2],                 // 8dp
   },
   /**
    * sourceRibbon — G-size-2 research pass source attribution.
    * Pregnant variant only (postpartum has no size numbers).
-   * Color: T.color.text.primary (roselle-700). Font: 11sp Regular, LH 18sp (1.636×).
+   * Color: t.color.text.primary (roselle-700). Font: 11sp Regular, LH 18sp (1.636×).
    * NEVER use #94818A (withdrawn per design-reviewer B1 — too low contrast for small text).
    */
   sourceRibbon: {
-    fontFamily: T.type.micro.fontFamily,     // Sarabun-Regular
-    fontSize: T.type.micro.size,             // 11sp
-    lineHeight: T.type.micro.lineHeight,     // 18sp — Thai LH rule (was 16, 1.45×)
-    color: T.color.text.primary,             // roselle-700 #7A3A52 (was #5F4A52)
-    marginTop: T.spacing[1],                 // 4dp
+    fontFamily: t.type.micro.fontFamily,     // Sarabun-Regular
+    fontSize: t.type.micro.size,             // 11sp
+    lineHeight: t.type.micro.lineHeight,     // 18sp — Thai LH rule (was 16, 1.45×)
+    color: t.color.text.primary,             // roselle-700 #7A3A52 (was #5F4A52)
+    marginTop: t.spacing[1],                 // 4dp
   },
   /**
    * disclaimerLinkRow — ≥48dp tap target (design B3 / a11y touch-target rule).
@@ -456,10 +466,10 @@ const babySizeStyles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   disclaimerLink: {
-    fontFamily: T.type.caption.fontFamily,   // Sarabun-Regular
-    fontSize: T.type.caption.size,           // 13sp
-    lineHeight: T.type.caption.lineHeight,   // 21sp — Thai LH rule
-    color: T.color.accent.identity,          // roselle-500 #B85C78 (was #A8505A)
+    fontFamily: t.type.caption.fontFamily,   // Sarabun-Regular
+    fontSize: t.type.caption.size,           // 13sp
+    lineHeight: t.type.caption.lineHeight,   // 21sp — Thai LH rule
+    color: t.color.accent.identity,          // roselle-500 #B85C78 (was #A8505A)
     textDecorationLine: 'underline',
   },
   /**
@@ -467,6 +477,7 @@ const babySizeStyles = StyleSheet.create({
    * Postpartum variant has no source ribbon, so this closes the section gap.
    */
   postpartumBottomSpacer: {
-    height: T.spacing[4],                    // 16dp
+    height: t.spacing[4],                    // 16dp
   },
 });
+}

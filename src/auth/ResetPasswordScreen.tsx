@@ -59,7 +59,7 @@ import type { TokenStorage } from './tokenStorage';
 import { InMemoryTokenStorage } from './tokenStorage';
 import { useT } from '../i18n/LanguageContext';
 import { clearResetToken } from '../deepLink/resetDeepLink';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { EyeIcon } from '../icons/EyeIcon';
 import { EyeOffIcon } from '../icons/EyeOffIcon';
 
@@ -104,6 +104,8 @@ export function ResetPasswordScreen({
   onRequestNewLink,
 }: ResetPasswordScreenProps): React.JSX.Element {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   // Form state
   const [newPassword, setNewPassword] = useState('');
@@ -271,7 +273,7 @@ export function ResetPasswordScreen({
             secureTextEntry={!showNewPassword}
             autoComplete="new-password"
             textContentType="newPassword"
-            placeholderTextColor={T.input.placeholder}
+            placeholderTextColor={theme.input.placeholder}
             accessibilityLabel={t('reset.newPasswordLabel')}
             editable={!loading}
           />
@@ -284,9 +286,9 @@ export function ResetPasswordScreen({
           >
             <View accessibilityElementsHidden={true}>
               {showNewPassword ? (
-                <EyeOffIcon color={T.color.text.primary} size={18} />
+                <EyeOffIcon color={theme.color.text.primary} size={18} />
               ) : (
-                <EyeIcon color={T.color.text.primary} size={18} />
+                <EyeIcon color={theme.color.text.primary} size={18} />
               )}
             </View>
           </TouchableOpacity>
@@ -316,7 +318,7 @@ export function ResetPasswordScreen({
             secureTextEntry={!showConfirm}
             autoComplete="new-password"
             textContentType="newPassword"
-            placeholderTextColor={T.input.placeholder}
+            placeholderTextColor={theme.input.placeholder}
             accessibilityLabel={t('reset.confirmLabel')}
             editable={!loading}
           />
@@ -329,9 +331,9 @@ export function ResetPasswordScreen({
           >
             <View accessibilityElementsHidden={true}>
               {showConfirm ? (
-                <EyeOffIcon color={T.color.text.primary} size={18} />
+                <EyeOffIcon color={theme.color.text.primary} size={18} />
               ) : (
-                <EyeIcon color={T.color.text.primary} size={18} />
+                <EyeIcon color={theme.color.text.primary} size={18} />
               )}
             </View>
           </TouchableOpacity>
@@ -355,7 +357,7 @@ export function ResetPasswordScreen({
           accessibilityLabel={t('reset.submit')}
         >
           {loading ? (
-            <ActivityIndicator color={T.button.primary.text} size="small" />
+            <ActivityIndicator color={theme.button.primary.text} size="small" />
           ) : (
             <Text style={styles.submitText}>{t('reset.submit')}</Text>
           )}
@@ -370,17 +372,18 @@ export function ResetPasswordScreen({
 // Expose resetStrings for use by RootNavigator's successToast
 export { resetStrings };
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   flex: {
     flex: 1,
-    backgroundColor: T.color.surface.base,           // #FBF6F1
+    backgroundColor: t.color.surface.base,           // #FBF6F1
   },
 
   scroll: {
     flexGrow: 1,
-    paddingHorizontal: T.spacing[6],                  // 24dp
-    paddingTop: T.spacing[8],                         // 32dp (token, was raw 32)
-    paddingBottom: T.spacing[10],                     // 40dp (token, was raw 40)
+    paddingHorizontal: t.spacing[6],                  // 24dp
+    paddingTop: t.spacing[8],                         // 32dp (token, was raw 32)
+    paddingBottom: t.spacing[10],                     // 40dp (token, was raw 40)
   },
 
   // ── Centered states (token_invalid, missing_token) ──
@@ -388,46 +391,46 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: T.spacing[8],                  // 32dp (token, was raw 32)
-    backgroundColor: T.color.surface.base,            // #FBF6F1
+    paddingHorizontal: t.spacing[8],                  // 32dp (token, was raw 32)
+    backgroundColor: t.color.surface.base,            // #FBF6F1
   },
   stateTitle: {
-    fontFamily: T.type.body.fontFamily,               // Sarabun-Regular
-    fontSize: T.type.body.size,                       // 15sp
-    color: T.color.text.heading,                      // #4A2230 roselle-900
+    fontFamily: t.type.body.fontFamily,               // Sarabun-Regular
+    fontSize: t.type.body.size,                       // 15sp
+    color: t.color.text.heading,                      // #4A2230 roselle-900
     textAlign: 'center',
-    lineHeight: T.type.body.lineHeight,               // 25
-    marginBottom: T.spacing[6],                       // 24dp
+    lineHeight: t.type.body.lineHeight,               // 25
+    marginBottom: t.spacing[6],                       // 24dp
     letterSpacing: 0,
   },
 
   // ── Feedback strips / cards ──
   offlineStrip: {
-    backgroundColor: T.color.surface.subtle,          // #F5EDE6 (not #FBF3EE)
-    borderRadius: T.radius.sm,                        // 6dp
-    paddingVertical: T.spacing[3],                    // 12dp (token, was raw 10 — matches serverCard)
-    paddingHorizontal: T.spacing[4],                  // 16dp (token, was raw 14)
-    marginBottom: T.spacing[3],                       // 12dp
+    backgroundColor: t.color.surface.subtle,          // #F5EDE6 (not #FBF3EE)
+    borderRadius: t.radius.sm,                        // 6dp
+    paddingVertical: t.spacing[3],                    // 12dp (token, was raw 10 — matches serverCard)
+    paddingHorizontal: t.spacing[4],                  // 16dp (token, was raw 14)
+    marginBottom: t.spacing[3],                       // 12dp
   },
   offlineText: {
-    fontFamily: T.type.body.fontFamily,               // Sarabun-Regular
-    fontSize: T.type.body.size,                       // 15sp
-    color: T.color.text.primary,                      // #7A3A52 roselle-700
+    fontFamily: t.type.body.fontFamily,               // Sarabun-Regular
+    fontSize: t.type.body.size,                       // 15sp
+    color: t.color.text.primary,                      // #7A3A52 roselle-700
     letterSpacing: 0,
   },
   serverCard: {
-    backgroundColor: T.color.surface.subtle,          // #F5EDE6 (not #FBF3EE)
-    borderRadius: T.radius.sm,                        // 6dp
+    backgroundColor: t.color.surface.subtle,          // #F5EDE6 (not #FBF3EE)
+    borderRadius: t.radius.sm,                        // 6dp
     borderWidth: 1,
-    borderColor: T.color.surface.divider,             // #E8DDD5 (not #EBE1D9)
-    paddingVertical: T.spacing[3],                    // 12dp (token, was raw 12)
-    paddingHorizontal: T.spacing[4],                  // 16dp (token, was raw 14)
-    marginBottom: T.spacing[3],                       // 12dp
+    borderColor: t.color.surface.divider,             // #E8DDD5 (not #EBE1D9)
+    paddingVertical: t.spacing[3],                    // 12dp (token, was raw 12)
+    paddingHorizontal: t.spacing[4],                  // 16dp (token, was raw 14)
+    marginBottom: t.spacing[3],                       // 12dp
   },
   serverCardText: {
-    fontFamily: T.type.body.fontFamily,               // Sarabun-Regular
-    fontSize: T.type.body.size,                       // 15sp
-    color: T.color.text.primary,                      // #7A3A52
+    fontFamily: t.type.body.fontFamily,               // Sarabun-Regular
+    fontSize: t.type.body.size,                       // 15sp
+    color: t.color.text.primary,                      // #7A3A52
     textAlign: 'center',
     letterSpacing: 0,
   },
@@ -435,45 +438,45 @@ const styles = StyleSheet.create({
   // ── Form ──
   title: {
     // 🔴 was fontSize 24 / lineHeight 38 = 1.583× — FAILS Thai ≥1.6× rule.
-    // Use T.type.heading1 verbatim (24/39 = 1.625×, the token pair for this size).
-    fontFamily: T.type.heading1.fontFamily,           // Sarabun-SemiBold
-    fontSize: T.type.heading1.size,                   // 24sp
-    lineHeight: T.type.heading1.lineHeight,           // 39 (1.625× — Thai rule)
-    color: T.color.text.heading,                      // #4A2230 roselle-900
-    marginBottom: T.spacing[5],                       // 20dp (token, was raw 20)
+    // Use t.type.heading1 verbatim (24/39 = 1.625×, the token pair for this size).
+    fontFamily: t.type.heading1.fontFamily,           // Sarabun-SemiBold
+    fontSize: t.type.heading1.size,                   // 24sp
+    lineHeight: t.type.heading1.lineHeight,           // 39 (1.625× — Thai rule)
+    color: t.color.text.heading,                      // #4A2230 roselle-900
+    marginBottom: t.spacing[5],                       // 20dp (token, was raw 20)
     letterSpacing: 0,
   },
   label: {
-    fontFamily: T.type.body.fontFamily,               // Sarabun-Regular
-    fontSize: T.type.body.size,                       // 15sp
-    lineHeight: T.type.body.lineHeight,               // 25
-    color: T.color.text.heading,                      // #4A2230
-    marginBottom: T.spacing[1],                       // 4dp (was 6)
+    fontFamily: t.type.body.fontFamily,               // Sarabun-Regular
+    fontSize: t.type.body.size,                       // 15sp
+    lineHeight: t.type.body.lineHeight,               // 25
+    color: t.color.text.heading,                      // #4A2230
+    marginBottom: t.spacing[1],                       // 4dp (was 6)
     letterSpacing: 0,
   },
   labelSpacing: {
-    marginTop: T.spacing[3],                          // 12dp
+    marginTop: t.spacing[3],                          // 12dp
   },
   input: {
-    height: T.input.height,                           // 52dp
+    height: t.input.height,                           // 52dp
     borderWidth: 1,
-    borderColor: T.input.border.default,              // #E8DDD5
-    borderRadius: T.radius.md,                        // 12dp
-    paddingHorizontal: T.spacing[3],                  // 12dp
-    fontFamily: T.type.bodyLarge.fontFamily,          // Sarabun-Regular
-    fontSize: T.type.body.size,                       // 15sp
-    color: T.input.text,                              // #4A2230 roselle-900
-    backgroundColor: T.input.bg,                      // #F5EDE6 ivory-200 (NOT white)
+    borderColor: t.input.border.default,              // #E8DDD5
+    borderRadius: t.radius.md,                        // 12dp
+    paddingHorizontal: t.spacing[3],                  // 12dp
+    fontFamily: t.type.bodyLarge.fontFamily,          // Sarabun-Regular
+    fontSize: t.type.body.size,                       // 15sp
+    color: t.input.text,                              // #4A2230 roselle-900
+    backgroundColor: t.input.bg,                      // #F5EDE6 ivory-200 (NOT white)
     flex: 1,
     letterSpacing: 0,
   },
   inputError: {
-    borderColor: T.input.border.error,                // #B85C78 roselle-500 (NOT #A8505A)
+    borderColor: t.input.border.error,                // #B85C78 roselle-500 (NOT #A8505A)
   },
   passwordRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: T.spacing[1],                       // 4dp
+    marginBottom: t.spacing[1],                       // 4dp
   },
   passwordInput: {
     marginBottom: 0,
@@ -483,55 +486,56 @@ const styles = StyleSheet.create({
     // now width:48 + height:52 (matches input) + hitSlop on the touchable
     // (added at both call sites) reaches ≥48dp in both dimensions.
     width: 48,
-    height: T.input.height,                           // 52dp (match input)
+    height: t.input.height,                           // 52dp (match input)
     alignItems: 'center',
     justifyContent: 'center',
   },
   passwordHint: {
-    fontFamily: T.type.caption.fontFamily,            // Sarabun-Regular
-    fontSize: T.type.caption.size,                    // 13sp
-    lineHeight: T.type.caption.lineHeight,            // 21
-    color: T.color.text.primary,                      // #7A3A52 (NOT banned #94818A)
-    marginBottom: T.spacing[1],                       // 4dp
+    fontFamily: t.type.caption.fontFamily,            // Sarabun-Regular
+    fontSize: t.type.caption.size,                    // 13sp
+    lineHeight: t.type.caption.lineHeight,            // 21
+    color: t.color.text.primary,                      // #7A3A52 (NOT banned #94818A)
+    marginBottom: t.spacing[1],                       // 4dp
     letterSpacing: 0,
   },
   fieldError: {
-    fontFamily: T.type.caption.fontFamily,            // Sarabun-Regular
-    fontSize: T.type.caption.size,                    // 13sp
-    lineHeight: T.type.caption.lineHeight,            // 21
-    color: T.input.errorText,                         // #7A3A52 roselle-700 (NOT #A8505A)
-    marginBottom: T.spacing[1],                       // 4dp (was 6)
+    fontFamily: t.type.caption.fontFamily,            // Sarabun-Regular
+    fontSize: t.type.caption.size,                    // 13sp
+    lineHeight: t.type.caption.lineHeight,            // 21
+    color: t.input.errorText,                         // #7A3A52 roselle-700 (NOT #A8505A)
+    marginBottom: t.spacing[1],                       // 4dp (was 6)
     letterSpacing: 0,
   },
 
   // ── Revoke notice (SEC-INV-4) ──
   revokeNotice: {
-    fontFamily: T.type.caption.fontFamily,            // Sarabun-Regular
-    fontSize: T.type.caption.size,                    // 13sp
-    lineHeight: T.type.caption.lineHeight,            // 21
-    color: T.color.text.primary,                      // #7A3A52 (NOT raw #5F4A52)
-    marginTop: T.spacing[3],                          // 12dp
-    marginBottom: T.spacing[1],                       // 4dp
+    fontFamily: t.type.caption.fontFamily,            // Sarabun-Regular
+    fontSize: t.type.caption.size,                    // 13sp
+    lineHeight: t.type.caption.lineHeight,            // 21
+    color: t.color.text.primary,                      // #7A3A52 (NOT raw #5F4A52)
+    marginTop: t.spacing[3],                          // 12dp
+    marginBottom: t.spacing[1],                       // 4dp
     letterSpacing: 0,
   },
 
   // ── Submit button — amber-700 CTA, 52dp height ──
   submitButton: {
-    height: T.button.primary.height,                  // 52dp
-    backgroundColor: T.button.primary.bg,             // #9A5F0A amber-700 (NOT #A8505A)
-    borderRadius: T.button.primary.radius,            // 14dp
+    height: t.button.primary.height,                  // 52dp
+    backgroundColor: t.button.primary.bg,             // #9A5F0A amber-700 (NOT #A8505A)
+    borderRadius: t.button.primary.radius,            // 14dp
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: T.spacing[4],                          // 16dp
+    marginTop: t.spacing[4],                          // 16dp
   },
   submitText: {
-    fontFamily: T.type.label.fontFamily,              // Sarabun-SemiBold
-    fontSize: T.type.label.size,                      // 15sp
-    lineHeight: T.type.label.lineHeight,              // 25
-    color: T.button.primary.text,                     // #FBF6F1
+    fontFamily: t.type.label.fontFamily,              // Sarabun-SemiBold
+    fontSize: t.type.label.size,                      // 15sp
+    lineHeight: t.type.label.lineHeight,              // 25
+    color: t.button.primary.text,                     // #FBF6F1
     letterSpacing: 0,
   },
   buttonDisabled: {
     opacity: 0.45,
   },
 });
+}

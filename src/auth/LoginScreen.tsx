@@ -12,12 +12,12 @@
  *   - fieldError/wrongCreds: T.input.errorText roselle-700
  *   - Primary CTA: T.button.primary.* amber-700
  *   - primaryButtonDisabled: rgba(154,95,10,0.45) (NOT old rose #DDA0A6)
- *   - dividerLine: T.color.surface.divider; dividerText: T.color.text.primary
- *   - Google button: T.color.surface.subtle bg (NOT white)
- *   - comingSoonBadge: T.color.surface.divider bg; T.color.text.primary text
- *   - successBanner bg: T.color.surface.wash.jade jade-100; text: T.color.text.botanical jade-800
- *   - offlineStrip bg: T.color.surface.subtle
- *   - serverCard bg: T.color.surface.subtle; border: T.color.surface.divider
+ *   - dividerLine: theme.color.surface.divider; dividerText: theme.color.text.primary
+ *   - Google button: theme.color.surface.subtle bg (NOT white)
+ *   - comingSoonBadge: theme.color.surface.divider bg; theme.color.text.primary text
+ *   - successBanner bg: theme.color.surface.wash.jade jade-100; text: theme.color.text.botanical jade-800
+ *   - offlineStrip bg: theme.color.surface.subtle
+ *   - serverCard bg: theme.color.surface.subtle; border: theme.color.surface.divider
  *   - Fonts: Sarabun throughout (no IBMPlexSans)
  */
 
@@ -44,7 +44,7 @@ import { InMemoryTokenStorage, type TokenStorage } from './tokenStorage';
 import { createAuthClient } from './authApiClient';
 import { useT } from '../i18n/LanguageContext';
 import { takePendingLoginSuccessToast } from './loginSuccessToast';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { EyeIcon } from '../icons/EyeIcon';
 import { EyeOffIcon } from '../icons/EyeOffIcon';
 
@@ -84,6 +84,8 @@ export function LoginScreen({
   tokenStorage,
 }: LoginScreenProps): React.JSX.Element {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   // Form state
   const [email, setEmail] = useState('');
@@ -218,7 +220,7 @@ export function LoginScreen({
           }}
           onBlur={handleEmailBlur}
           placeholder={t('login.emailPlaceholder')}
-          placeholderTextColor={T.input.placeholder}        // #7A3A52 — NOT #94818A
+          placeholderTextColor={theme.input.placeholder}        // #7A3A52 — NOT #94818A
           autoCapitalize="none"
           autoComplete="email"
           keyboardType="email-address"
@@ -242,7 +244,7 @@ export function LoginScreen({
             autoComplete="current-password"
             textContentType="password"
             accessibilityLabel={t('login.passwordLabel')}
-            placeholderTextColor={T.input.placeholder}
+            placeholderTextColor={theme.input.placeholder}
           />
           <TouchableOpacity
             style={styles.eyeButton}
@@ -253,9 +255,9 @@ export function LoginScreen({
           >
             <View accessibilityElementsHidden={true}>
               {showPassword ? (
-                <EyeOffIcon color={T.color.text.primary} size={20} />
+                <EyeOffIcon color={theme.color.text.primary} size={20} />
               ) : (
-                <EyeIcon color={T.color.text.primary} size={20} />
+                <EyeIcon color={theme.color.text.primary} size={20} />
               )}
             </View>
           </TouchableOpacity>
@@ -286,7 +288,7 @@ export function LoginScreen({
           accessibilityState={{ disabled: !canSubmit || loading, busy: loading }}
         >
           {loading ? (
-            <ActivityIndicator color={T.color.text.onDark} size="small" />
+            <ActivityIndicator color={theme.color.text.onDark} size="small" />
           ) : (
             <Text style={styles.primaryButtonText}>{t('login.submit')}</Text>
           )}
@@ -339,49 +341,50 @@ export function LoginScreen({
 
 // ─── Styles — ALL values from T.* tokens; NO inline hex ──────────────────────
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   flex: {
     flex: 1,
-    backgroundColor: T.color.surface.base,        // #FBF6F1
+    backgroundColor: t.color.surface.base,        // #FBF6F1
   },
   scroll: {
     flexGrow: 1,
-    padding: T.spacing[6],                         // 24dp
+    padding: t.spacing[6],                         // 24dp
   },
 
   title: {
-    fontFamily: T.type.heading1.fontFamily,        // Sarabun-SemiBold
-    fontSize: T.type.heading1.size,                // 24sp
-    lineHeight: T.type.heading1.lineHeight,        // 39
-    color: T.color.text.heading,                   // #4A2230 roselle-900
-    marginBottom: T.spacing[8],                    // 32dp
+    fontFamily: t.type.heading1.fontFamily,        // Sarabun-SemiBold
+    fontSize: t.type.heading1.size,                // 24sp
+    lineHeight: t.type.heading1.lineHeight,        // 39
+    color: t.color.text.heading,                   // #4A2230 roselle-900
+    marginBottom: t.spacing[8],                    // 32dp
   },
 
   label: {
-    fontFamily: T.type.label.fontFamily,           // Sarabun-SemiBold
-    fontSize: T.type.label.size,                   // 15sp
-    lineHeight: T.type.label.lineHeight,           // 24
-    color: T.color.text.botanical,                 // #2F5042 jade-800 (8.36:1 AAA)
-    marginBottom: T.spacing[1],                    // 4dp (was 6, using 4 to align to 4dp grid)
-    marginTop: T.spacing[4],                       // 16dp
+    fontFamily: t.type.label.fontFamily,           // Sarabun-SemiBold
+    fontSize: t.type.label.size,                   // 15sp
+    lineHeight: t.type.label.lineHeight,           // 24
+    color: t.color.text.botanical,                 // #2F5042 jade-800 (8.36:1 AAA)
+    marginBottom: t.spacing[1],                    // 4dp (was 6, using 4 to align to 4dp grid)
+    marginTop: t.spacing[4],                       // 16dp
     letterSpacing: 0,
   },
 
   input: {
-    height: T.input.height,                        // 52dp
+    height: t.input.height,                        // 52dp
     borderWidth: 1,
-    borderColor: T.input.border.default,           // #E8DDD5
-    borderRadius: T.radius.md,                     // 12dp
-    backgroundColor: T.input.bg,                   // #F5EDE6 ivory-200 (NOT white)
-    paddingHorizontal: T.spacing[4],               // 16dp
-    fontSize: T.type.bodyLarge.size,               // 17sp
-    lineHeight: T.type.bodyLarge.lineHeight,       // 28
-    color: T.input.text,                           // #4A2230 roselle-900
-    fontFamily: T.type.bodyLarge.fontFamily,       // Sarabun-Regular
+    borderColor: t.input.border.default,           // #E8DDD5
+    borderRadius: t.radius.md,                     // 12dp
+    backgroundColor: t.input.bg,                   // #F5EDE6 ivory-200 (NOT white)
+    paddingHorizontal: t.spacing[4],               // 16dp
+    fontSize: t.type.bodyLarge.size,               // 17sp
+    lineHeight: t.type.bodyLarge.lineHeight,       // 28
+    color: t.input.text,                           // #4A2230 roselle-900
+    fontFamily: t.type.bodyLarge.fontFamily,       // Sarabun-Regular
     letterSpacing: 0,
   },
   inputError: {
-    borderColor: T.input.border.error,             // #B85C78 roselle-500 (NOT old #C0762B)
+    borderColor: t.input.border.error,             // #B85C78 roselle-500 (NOT old #C0762B)
   },
 
   passwordRow: { flexDirection: 'row', alignItems: 'center' },
@@ -389,88 +392,88 @@ const styles = StyleSheet.create({
   eyeButton: {
     position: 'absolute',
     right: 0,
-    height: T.input.height,                        // 52dp
-    width: T.input.height,                         // 52dp (≥48dp tap target)
+    height: t.input.height,                        // 52dp
+    width: t.input.height,                         // 52dp (≥48dp tap target)
     justifyContent: 'center',
     alignItems: 'center',
   },
 
   fieldError: {
-    fontFamily: T.type.body.fontFamily,            // Sarabun-Regular
-    fontSize: T.type.body.size,                    // 15sp
-    lineHeight: T.type.body.lineHeight,            // 25
-    color: T.input.errorText,                      // #7A3A52 roselle-700
-    marginTop: T.spacing[1],                       // 4dp
+    fontFamily: t.type.body.fontFamily,            // Sarabun-Regular
+    fontSize: t.type.body.size,                    // 15sp
+    lineHeight: t.type.body.lineHeight,            // 25
+    color: t.input.errorText,                      // #7A3A52 roselle-700
+    marginTop: t.spacing[1],                       // 4dp
     letterSpacing: 0,
   },
 
   passwordHint: {
-    fontFamily: T.type.caption.fontFamily,         // Sarabun-Regular
-    fontSize: T.type.caption.size,                 // 13sp
-    lineHeight: T.type.caption.lineHeight,         // 21
-    color: T.color.text.primary,                   // #7A3A52 (NOT #94818A — BANNED)
-    marginTop: T.spacing[1],                       // 4dp
+    fontFamily: t.type.caption.fontFamily,         // Sarabun-Regular
+    fontSize: t.type.caption.size,                 // 13sp
+    lineHeight: t.type.caption.lineHeight,         // 21
+    color: t.color.text.primary,                   // #7A3A52 (NOT #94818A — BANNED)
+    marginTop: t.spacing[1],                       // 4dp
     letterSpacing: 0,
   },
 
   wrongCreds: {
-    fontFamily: T.type.body.fontFamily,            // Sarabun-Regular
-    fontSize: T.type.body.size,                    // 15sp
-    lineHeight: T.type.body.lineHeight,            // 25
-    color: T.color.text.primary,                   // #7A3A52
-    marginTop: T.spacing[2],                       // 8dp
-    marginBottom: T.spacing[1],                    // 4dp
+    fontFamily: t.type.body.fontFamily,            // Sarabun-Regular
+    fontSize: t.type.body.size,                    // 15sp
+    lineHeight: t.type.body.lineHeight,            // 25
+    color: t.color.text.primary,                   // #7A3A52
+    marginTop: t.spacing[2],                       // 8dp
+    marginBottom: t.spacing[1],                    // 4dp
     letterSpacing: 0,
   },
 
   primaryButton: {
-    height: T.button.primary.height,               // 52dp
-    backgroundColor: T.button.primary.bg,          // #9A5F0A amber-700
-    borderRadius: T.button.primary.radius,         // 12dp
+    height: t.button.primary.height,               // 52dp
+    backgroundColor: t.button.primary.bg,          // #9A5F0A amber-700
+    borderRadius: t.button.primary.radius,         // 12dp
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: T.spacing[6],                       // 24dp
+    marginTop: t.spacing[6],                       // 24dp
   },
   primaryButtonDisabled: {
     // amber-700 at 45% opacity per spec §1.4 (NOT old rose #DDA0A6) — token, not inline rgba
-    backgroundColor: T.scrim.amber,
+    backgroundColor: t.scrim.amber,
   },
   primaryButtonText: {
-    fontFamily: T.type.label.fontFamily,           // Sarabun-SemiBold
-    fontSize: T.type.body.size,                    // 15sp
-    lineHeight: T.type.body.lineHeight,            // 25
-    color: T.color.text.onDark,                    // #FFFFFF
+    fontFamily: t.type.label.fontFamily,           // Sarabun-SemiBold
+    fontSize: t.type.body.size,                    // 15sp
+    lineHeight: t.type.body.lineHeight,            // 25
+    color: t.color.text.onDark,                    // #FFFFFF
     letterSpacing: 0,
   },
 
   dividerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: T.spacing[4],                  // 16dp
+    marginVertical: t.spacing[4],                  // 16dp
   },
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: T.color.surface.divider,      // #E8DDD5
+    backgroundColor: t.color.surface.divider,      // #E8DDD5
   },
   dividerText: {
-    fontFamily: T.type.caption.fontFamily,         // Sarabun-Regular
-    fontSize: T.type.caption.size,                 // 13sp
-    lineHeight: T.type.caption.lineHeight,         // 21
-    color: T.color.text.primary,                   // #7A3A52 (NOT #94818A — BANNED)
-    marginHorizontal: T.spacing[3],                // 12dp
+    fontFamily: t.type.caption.fontFamily,         // Sarabun-Regular
+    fontSize: t.type.caption.size,                 // 13sp
+    lineHeight: t.type.caption.lineHeight,         // 21
+    color: t.color.text.primary,                   // #7A3A52 (NOT #94818A — BANNED)
+    marginHorizontal: t.spacing[3],                // 12dp
     letterSpacing: 0,
   },
 
   googleButton: {
-    height: T.button.primary.height,               // 52dp
+    height: t.button.primary.height,               // 52dp
     borderWidth: 1,
-    borderColor: T.color.surface.divider,          // #E8DDD5
-    borderRadius: T.radius.md,                     // 12dp
-    backgroundColor: T.color.surface.subtle,       // #F5EDE6 (NOT white)
+    borderColor: t.color.surface.divider,          // #E8DDD5
+    borderRadius: t.radius.md,                     // 12dp
+    backgroundColor: t.color.surface.subtle,       // #F5EDE6 (NOT white)
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: T.spacing[4],               // 16dp
+    paddingHorizontal: t.spacing[4],               // 16dp
   },
   googleButtonDisabled: {
     opacity: 0.55,
@@ -478,85 +481,86 @@ const styles = StyleSheet.create({
   googleButtonInner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: T.spacing[2],                             // 8dp
+    gap: t.spacing[2],                             // 8dp
   },
   googleButtonText: {
-    fontFamily: T.type.body.fontFamily,            // Sarabun-Regular
-    fontSize: T.type.body.size,                    // 15sp
-    lineHeight: T.type.body.lineHeight,            // 25
-    color: T.color.text.primary,                   // #7A3A52 (disabled opacity via parent)
+    fontFamily: t.type.body.fontFamily,            // Sarabun-Regular
+    fontSize: t.type.body.size,                    // 15sp
+    lineHeight: t.type.body.lineHeight,            // 25
+    color: t.color.text.primary,                   // #7A3A52 (disabled opacity via parent)
     letterSpacing: 0,
   },
   comingSoonBadge: {
-    backgroundColor: T.color.surface.divider,      // #E8DDD5
-    borderRadius: T.radius.sm,                     // 6dp
-    paddingHorizontal: T.spacing[1],               // 4dp (approx)
+    backgroundColor: t.color.surface.divider,      // #E8DDD5
+    borderRadius: t.radius.sm,                     // 6dp
+    paddingHorizontal: t.spacing[1],               // 4dp (approx)
     paddingVertical: 2,
   },
   comingSoonBadgeText: {
-    fontFamily: T.type.micro.fontFamily,           // Sarabun-Regular
-    fontSize: T.type.micro.size,                   // 11sp → type.micro
-    lineHeight: T.type.micro.lineHeight,           // 18
-    color: T.color.text.primary,                   // #7A3A52
+    fontFamily: t.type.micro.fontFamily,           // Sarabun-Regular
+    fontSize: t.type.micro.size,                   // 11sp → type.micro
+    lineHeight: t.type.micro.lineHeight,           // 18
+    color: t.color.text.primary,                   // #7A3A52
     letterSpacing: 0,
   },
 
-  quietLink: { marginTop: T.spacing[4], alignItems: 'center' },
+  quietLink: { marginTop: t.spacing[4], alignItems: 'center' },
   quietLinkText: {
-    fontFamily: T.type.body.fontFamily,            // Sarabun-Regular
-    fontSize: T.type.body.size,                    // 15sp
-    lineHeight: T.type.body.lineHeight,            // 25
-    color: T.color.text.primary,                   // #7A3A52
+    fontFamily: t.type.body.fontFamily,            // Sarabun-Regular
+    fontSize: t.type.body.size,                    // 15sp
+    lineHeight: t.type.body.lineHeight,            // 25
+    color: t.color.text.primary,                   // #7A3A52
     letterSpacing: 0,
   },
 
   // §3.3 success banner — jade-100 wash (#E4EDE7); jade-800 text (7.18:1 AAA)
   successBanner: {
-    backgroundColor: T.color.surface.wash.jade,    // #E4EDE7
-    borderRadius: T.radius.sm,                     // 6dp (was 8)
+    backgroundColor: t.color.surface.wash.jade,    // #E4EDE7
+    borderRadius: t.radius.sm,                     // 6dp (was 8)
     borderWidth: 1,
-    borderColor: T.color.surface.divider,          // #E8DDD5
-    padding: T.spacing[3],                         // 12dp
-    marginBottom: T.spacing[3],                    // 12dp
+    borderColor: t.color.surface.divider,          // #E8DDD5
+    padding: t.spacing[3],                         // 12dp
+    marginBottom: t.spacing[3],                    // 12dp
   },
   successBannerText: {
-    fontFamily: T.type.body.fontFamily,            // Sarabun-Regular
-    fontSize: T.type.body.size,                    // 15sp
-    lineHeight: T.type.body.lineHeight,            // 25
-    color: T.color.text.botanical,                 // #2F5042 jade-800 (7.18:1 on jade-100 AAA)
+    fontFamily: t.type.body.fontFamily,            // Sarabun-Regular
+    fontSize: t.type.body.size,                    // 15sp
+    lineHeight: t.type.body.lineHeight,            // 25
+    color: t.color.text.botanical,                 // #2F5042 jade-800 (7.18:1 on jade-100 AAA)
     letterSpacing: 0,
   },
 
   offlineStrip: {
-    backgroundColor: T.color.surface.subtle,       // #F5EDE6 (NOT #FBF3EE)
-    borderRadius: T.radius.sm,                     // 6dp
-    padding: T.spacing[3],                         // 12dp
-    marginBottom: T.spacing[3],                    // 12dp
+    backgroundColor: t.color.surface.subtle,       // #F5EDE6 (NOT #FBF3EE)
+    borderRadius: t.radius.sm,                     // 6dp
+    padding: t.spacing[3],                         // 12dp
+    marginBottom: t.spacing[3],                    // 12dp
     flexDirection: 'row',
     alignItems: 'center',
   },
   offlineText: {
-    fontFamily: T.type.body.fontFamily,            // Sarabun-Regular
-    fontSize: T.type.body.size,                    // 15sp
-    lineHeight: T.type.body.lineHeight,            // 25
-    color: T.color.text.primary,                   // #7A3A52
+    fontFamily: t.type.body.fontFamily,            // Sarabun-Regular
+    fontSize: t.type.body.size,                    // 15sp
+    lineHeight: t.type.body.lineHeight,            // 25
+    color: t.color.text.primary,                   // #7A3A52
     flex: 1,
     letterSpacing: 0,
   },
   serverCard: {
-    backgroundColor: T.color.surface.subtle,       // #F5EDE6 (NOT white)
-    borderRadius: T.radius.md,                     // 12dp
-    padding: T.spacing[4],                         // 16dp
-    marginBottom: T.spacing[4],                    // 16dp
+    backgroundColor: t.color.surface.subtle,       // #F5EDE6 (NOT white)
+    borderRadius: t.radius.md,                     // 12dp
+    padding: t.spacing[4],                         // 16dp
+    marginBottom: t.spacing[4],                    // 16dp
     borderWidth: 1,
-    borderColor: T.color.surface.divider,          // #E8DDD5
+    borderColor: t.color.surface.divider,          // #E8DDD5
   },
   serverCardText: {
-    fontFamily: T.type.body.fontFamily,            // Sarabun-Regular
-    fontSize: T.type.body.size,                    // 15sp
-    lineHeight: T.type.body.lineHeight,            // 25
-    color: T.color.text.primary,                   // #7A3A52
+    fontFamily: t.type.body.fontFamily,            // Sarabun-Regular
+    fontSize: t.type.body.size,                    // 15sp
+    lineHeight: t.type.body.lineHeight,            // 25
+    color: t.color.text.primary,                   // #7A3A52
     textAlign: 'center',
     letterSpacing: 0,
   },
 });
+}

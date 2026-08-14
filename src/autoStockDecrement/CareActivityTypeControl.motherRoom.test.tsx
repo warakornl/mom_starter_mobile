@@ -33,6 +33,14 @@ jest.mock('../i18n/LanguageContext', () => ({
     locale: 'th',
   })),
 }));
+jest.mock('../theme/ThemeContext', () => ({
+  useTheme: jest.fn(() => ({
+    mode: 'light',
+    setMode: jest.fn(),
+    resolvedScheme: 'light',
+    t: jest.requireActual('../theme/tokens').tokens.light,
+  })),
+}));
 
 // ─── Imports ──────────────────────────────────────────────────────────────────
 

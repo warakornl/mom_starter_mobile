@@ -53,8 +53,7 @@ import { buildBeforeRemoveHandler } from './profileEditBeforeRemoveHandler';
 import type { BeforeRemoveEvent } from './profileEditBeforeRemoveHandler';
 import type { EditGetOutcome } from './profileEditLogic';
 import { useT } from '../i18n/LanguageContext';
-import { T } from '../theme/tokens';
-
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 // ─── Navigation interface (minimal — only what AC-15 needs) ───────────────────
 
 /**
@@ -131,6 +130,8 @@ export function ProfileEditScreen({
   onSessionExpired,
 }: ProfileEditScreenProps): React.JSX.Element {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   // ── State machine ────────────────────────────────────────────────────────────
   const [outcome, setOutcome] = useState<EditGetOutcome>({ type: 'loading' });
@@ -213,7 +214,7 @@ export function ProfileEditScreen({
       <SafeAreaView style={styles.centeredContainer}>
         <ActivityIndicator
           size="large"
-          color={T.color.accent.interactive}
+          color={theme.color.accent.interactive}
           testID="profile-edit-loading"
           accessibilityLabel={t('profile.editLoading')}
         />
@@ -284,7 +285,7 @@ export function ProfileEditScreen({
   if (outcome.type !== 'show-form') {
     return (
       <SafeAreaView style={styles.centeredContainer}>
-        <ActivityIndicator size="large" color={T.color.accent.interactive} />
+        <ActivityIndicator size="large" color={theme.color.accent.interactive} />
       </SafeAreaView>
     );
   }
@@ -375,64 +376,65 @@ export function ProfileEditScreen({
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-// ห้องแม่ Phase 2 B4: all token references migrated to semantic T.* namespace.
-const styles = StyleSheet.create({
+// ห้องแม่ Phase 2 B4: all token references migrated to semantic theme.* namespace.
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   centeredContainer: {
     flex: 1,
-    backgroundColor: T.color.surface.base,
+    backgroundColor: t.color.surface.base,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
     gap: 16,
   },
   loadingText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.primary,
     textAlign: 'center',
     marginTop: 12,
   },
   noticeText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.primary,
     textAlign: 'center',
   },
   retryBtn: {
-    minHeight: T.button.primary.height,
+    minHeight: t.button.primary.height,
     paddingHorizontal: 24,
-    backgroundColor: T.button.primary.bg,
-    borderRadius: T.radius.pill,
+    backgroundColor: t.button.primary.bg,
+    borderRadius: t.radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 8,
   },
   retryBtnText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.text.onDark,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.text.onDark,
   },
   formContainer: {
     flex: 1,
-    backgroundColor: T.color.surface.base,
+    backgroundColor: t.color.surface.base,
   },
   // AC-10: Conflict banner — warm amber (not alarming red), calm tone
   conflictBanner: {
-    backgroundColor: T.color.surface.wash.amber,
-    borderColor: T.color.surface.divider,
+    backgroundColor: t.color.surface.wash.amber,
+    borderColor: t.color.surface.divider,
     borderWidth: 1,
-    borderRadius: T.radius.md,
+    borderRadius: t.radius.md,
     padding: 12,
     margin: 16,
     marginBottom: 0,
   },
   conflictBannerText: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
   },
   // pregnancy-loss-recording-ui.md §2.2 — quiet entry link (Screen A / Screen C).
   // Plain text only, no fill, no icon, no badge (INV-ENTRY-3). ≥48dp tap target
@@ -443,17 +445,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minHeight: 48,
     paddingVertical: 12,
-    marginTop: T.spacing[6], // 24dp — keeps it visually distant from the Save CTA
+    marginTop: t.spacing[6], // 24dp — keeps it visually distant from the Save CTA
   },
   lossEntryLinkText: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary, // roselle-700, 7.70:1 AAA — quiet via size/placement, not under-contrast
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary, // roselle-700, 7.70:1 AAA — quiet via size/placement, not under-contrast
   },
   lossEntryChevron: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.secondary, // jade-600 — decorative chevron only
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.secondary, // jade-600 — decorative chevron only
   },
 });
+}

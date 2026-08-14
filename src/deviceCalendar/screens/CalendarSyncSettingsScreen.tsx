@@ -14,7 +14,7 @@
  *  - OS_DENIED (permission withdrawn on iOS/Android) → CS-6 attention banner
  *  - OFFLINE   (network unavailable)           → CS-9 offline strip (non-blocking)
  *
- * Tokens: ห้องแม่ palette — consume T.color/T.spacing/T.radius/T.type only.
+ * Tokens: ห้องแม่ palette — consume theme.color/theme.spacing/theme.radius/theme.type only.
  * Trace: screens spec §3, ui-spec CS-4/CS-6/CS-8/CS-9, compliance §4.
  *
  * SECURITY: no health data passed in navigation params (SD-9).
@@ -33,7 +33,7 @@ import {
   Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { T } from '../../theme/tokens';
+import { useTheme, type ThemeTokens } from '../../theme/ThemeContext';
 import { useT } from '../../i18n/LanguageContext';
 import { CalendarSyncConsentSheet } from './CalendarSyncConsentSheet';
 
@@ -80,6 +80,8 @@ export function CalendarSyncSettingsScreen({
   onToggleOn,
 }: CalendarSyncSettingsScreenProps) {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const s = makeStyles(theme);
   const [showConsentSheet, setShowConsentSheet] = useState(false);
 
   // Toggle handler — if turning ON and no consent yet, show consent sheet first
@@ -221,10 +223,10 @@ export function CalendarSyncSettingsScreen({
               accessibilityRole="switch"
               accessibilityLabel={t('calendarSync.toggleLabel')}
               accessibilityState={{ checked: featureEnabled }}
-              thumbColor={T.color.surface.base}
+              thumbColor={theme.color.surface.base}
               trackColor={{
-                false: T.color.surface.divider,
-                true:  T.color.accent.interactive,
+                false: theme.color.surface.divider,
+                true:  theme.color.accent.interactive,
               }}
             />
           </View>
@@ -278,154 +280,156 @@ export function CalendarSyncSettingsScreen({
 
 // ─── Styles — ห้องแม่ tokens only (no inline hex/px) ──────────────────────────
 
-const s = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   screen: {
     flex:            1,
-    backgroundColor: T.color.surface.base,
+    backgroundColor: t.color.surface.base,
   },
   backBtn: {
-    padding:          T.spacing[4],
-    paddingBottom:    T.spacing[2],
+    padding:          t.spacing[4],
+    paddingBottom:    t.spacing[2],
     minHeight:        48,
     justifyContent:   'center',
   },
   backBtnText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize:   T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color:      T.color.accent.interactive,
+    fontFamily: t.type.body.fontFamily,
+    fontSize:   t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color:      t.color.accent.interactive,
   },
   scroll: {
-    padding:     T.spacing[4],
-    paddingBottom: T.spacing[10],
+    padding:     t.spacing[4],
+    paddingBottom: t.spacing[10],
   },
   heading: {
-    fontFamily:  T.type.heading1.fontFamily,
-    fontSize:    T.type.heading1.size,
-    lineHeight:  T.type.heading1.lineHeight,
-    color:       T.color.text.heading,
-    marginBottom: T.spacing[1],
+    fontFamily:  t.type.heading1.fontFamily,
+    fontSize:    t.type.heading1.size,
+    lineHeight:  t.type.heading1.lineHeight,
+    color:       t.color.text.heading,
+    marginBottom: t.spacing[1],
   },
   subtitle: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize:   T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color:      T.color.text.secondary,
-    marginBottom: T.spacing[6],
+    fontFamily: t.type.body.fontFamily,
+    fontSize:   t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color:      t.color.text.secondary,
+    marginBottom: t.spacing[6],
   },
   offlineStrip: {
-    backgroundColor: T.color.surface.subtle,
-    borderRadius:    T.radius.sm,
-    padding:         T.spacing[3],
-    marginBottom:    T.spacing[4],
+    backgroundColor: t.color.surface.subtle,
+    borderRadius:    t.radius.sm,
+    padding:         t.spacing[3],
+    marginBottom:    t.spacing[4],
   },
   offlineStripText: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize:   T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color:      T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize:   t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color:      t.color.text.primary,
   },
   attentionBanner: {
-    backgroundColor: T.color.surface.wash.amber,
-    borderRadius:    T.radius.md,
-    padding:         T.spacing[4],
-    marginBottom:    T.spacing[4],
+    backgroundColor: t.color.surface.wash.amber,
+    borderRadius:    t.radius.md,
+    padding:         t.spacing[4],
+    marginBottom:    t.spacing[4],
   },
   attentionTitle: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize:   T.type.label.size,
-    lineHeight: T.type.label.lineHeight,
-    color:      T.color.state.attention,
-    marginBottom: T.spacing[1],
+    fontFamily: t.type.label.fontFamily,
+    fontSize:   t.type.label.size,
+    lineHeight: t.type.label.lineHeight,
+    color:      t.color.state.attention,
+    marginBottom: t.spacing[1],
   },
   attentionBody: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize:   T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color:      T.color.text.primary,
-    marginBottom: T.spacing[3],
+    fontFamily: t.type.caption.fontFamily,
+    fontSize:   t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color:      t.color.text.primary,
+    marginBottom: t.spacing[3],
   },
   attentionBtn: {
     alignSelf:    'flex-start',
-    borderRadius: T.radius.pill,
+    borderRadius: t.radius.pill,
     borderWidth:  1,
-    borderColor:  T.color.state.attention,
-    paddingVertical:   T.spacing[1],
-    paddingHorizontal: T.spacing[3],
+    borderColor:  t.color.state.attention,
+    paddingVertical:   t.spacing[1],
+    paddingHorizontal: t.spacing[3],
     minHeight: 48, // 🔴 fix: was 36 — below ≥48dp touch-target minimum
     justifyContent: 'center',
   },
   attentionBtnText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize:   T.type.label.size,
-    lineHeight: T.type.label.lineHeight,
-    color:      T.color.state.attention,
+    fontFamily: t.type.label.fontFamily,
+    fontSize:   t.type.label.size,
+    lineHeight: t.type.label.lineHeight,
+    color:      t.color.state.attention,
   },
   section: {
-    backgroundColor: T.color.surface.base,
-    borderColor:     T.color.surface.divider,
+    backgroundColor: t.color.surface.base,
+    borderColor:     t.color.surface.divider,
     borderWidth:     1,
-    borderRadius:    T.radius.md,
-    marginBottom:    T.spacing[3],
+    borderRadius:    t.radius.md,
+    marginBottom:    t.spacing[3],
     overflow:        'hidden',
   },
   row: {
     flexDirection:  'row',
     alignItems:     'center',
     justifyContent: 'space-between',
-    paddingVertical:   T.spacing[4],
-    paddingHorizontal: T.spacing[4],
+    paddingVertical:   t.spacing[4],
+    paddingHorizontal: t.spacing[4],
     minHeight:      56,
   },
   rowContent: {
     flex:       1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap:        T.spacing[2],
+    gap:        t.spacing[2],
   },
   rowLabel: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize:   T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color:      T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize:   t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color:      t.color.text.primary,
     flex: 1,
   },
   rowRight: {
     flexDirection: 'row',
     alignItems:    'center',
-    gap:           T.spacing[1],
+    gap:           t.spacing[1],
   },
   rowValue: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize:   T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color:      T.color.text.secondary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize:   t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color:      t.color.text.secondary,
   },
   chevron: {
-    fontFamily: T.type.body.fontFamily,
+    fontFamily: t.type.body.fontFamily,
     fontSize:   18,
     lineHeight: 22,
-    color:      T.color.text.secondary,
+    color:      t.color.text.secondary,
   },
   statusEnabled: {
-    backgroundColor: T.color.surface.wash.jade,
-    borderRadius:    T.radius.sm,
-    paddingVertical:   T.spacing[0],
-    paddingHorizontal: T.spacing[2],
+    backgroundColor: t.color.surface.wash.jade,
+    borderRadius:    t.radius.sm,
+    paddingVertical:   t.spacing[0],
+    paddingHorizontal: t.spacing[2],
   },
   statusDisabled: {
-    backgroundColor: T.color.surface.subtle,
-    borderRadius:    T.radius.sm,
-    paddingVertical:   T.spacing[0],
-    paddingHorizontal: T.spacing[2],
+    backgroundColor: t.color.surface.subtle,
+    borderRadius:    t.radius.sm,
+    paddingVertical:   t.spacing[0],
+    paddingHorizontal: t.spacing[2],
   },
   statusText: {
-    fontFamily: T.type.micro.fontFamily,
-    fontSize:   T.type.micro.size,
-    lineHeight: T.type.micro.lineHeight,
-    color:      T.color.text.primary,
+    fontFamily: t.type.micro.fontFamily,
+    fontSize:   t.type.micro.size,
+    lineHeight: t.type.micro.lineHeight,
+    color:      t.color.text.primary,
   },
   destructive: {
-    color: T.color.state.error,
+    color: t.color.state.error,
   },
 });
+}

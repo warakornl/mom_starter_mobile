@@ -50,7 +50,7 @@ import { v4 as uuidv4 } from 'uuid';
 
 import type { TokenStorage } from '../auth/tokenStorage';
 import { useT } from '../i18n/LanguageContext';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { supplySyncStore } from '../sync/supplySyncStore';
 import { createSyncClient } from '../sync/syncClient';
 import type { SupplyItemRecord } from '../sync/syncTypes';
@@ -120,6 +120,8 @@ export function SubUnitSetupScreen(
 ): React.JSX.Element {
   const { supplyItemId, onBack } = props;
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   // Synchronous read — supplySyncStore is always populated from local DB.
   // INV-ASD-8: we destructure only the fields we render; usesRemainingInOpenContainer
@@ -322,19 +324,20 @@ export function SubUnitSetupScreen(
 // ─── Styles ───────────────────────────────────────────────────────────────────
 // ALL values from ห้องแม่ tokens — ZERO inline hex/px literals (outside tokens.ts).
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: T.color.surface.base,
+    backgroundColor: t.color.surface.base,
   },
   navBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: T.spacing[4],
-    paddingVertical: T.spacing[3],
-    backgroundColor: T.color.surface.base,
+    paddingHorizontal: t.spacing[4],
+    paddingVertical: t.spacing[3],
+    backgroundColor: t.color.surface.base,
     borderBottomWidth: 1,
-    borderBottomColor: T.color.surface.divider,
+    borderBottomColor: t.color.surface.divider,
   },
   backBtn: {
     minWidth: 48,
@@ -343,154 +346,155 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   backText: {
-    color: T.color.accent.interactive,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
+    color: t.color.accent.interactive,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
   },
   navTitle: {
     flex: 1,
-    color: T.color.text.heading,
-    fontSize: T.type.heading2.size,
-    lineHeight: T.type.heading2.lineHeight,
-    fontWeight: T.type.heading2.fontWeight,
-    fontFamily: T.type.heading2.fontFamily,
+    color: t.color.text.heading,
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    fontWeight: t.type.heading2.fontWeight,
+    fontFamily: t.type.heading2.fontFamily,
   },
   centeredState: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    gap: T.spacing[4],
+    gap: t.spacing[4],
   },
   notFoundText: {
-    color: T.color.text.secondary,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    fontFamily: T.type.body.fontFamily,
+    color: t.color.text.secondary,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    fontFamily: t.type.body.fontFamily,
   },
   scrollContent: {
-    paddingVertical: T.spacing[4],
+    paddingVertical: t.spacing[4],
   },
   section: {
-    marginHorizontal: T.spacing[4],
-    marginBottom: T.spacing[6],
-    backgroundColor: T.color.surface.base,
-    borderRadius: T.radius.md,
-    padding: T.spacing[4],
+    marginHorizontal: t.spacing[4],
+    marginBottom: t.spacing[6],
+    backgroundColor: t.color.surface.base,
+    borderRadius: t.radius.md,
+    padding: t.spacing[4],
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
+    borderColor: t.color.surface.divider,
   },
   sectionTitle: {
-    color: T.color.text.botanical,
-    fontSize: T.type.heading2.size,
-    lineHeight: T.type.heading2.lineHeight,
-    fontWeight: T.type.heading2.fontWeight,
-    fontFamily: T.type.heading2.fontFamily,
-    marginBottom: T.spacing[3],
+    color: t.color.text.botanical,
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    fontWeight: t.type.heading2.fontWeight,
+    fontFamily: t.type.heading2.fontFamily,
+    marginBottom: t.spacing[3],
   },
   fieldLabel: {
-    color: T.color.text.primary,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    fontFamily: T.type.body.fontFamily,
-    marginTop: T.spacing[3],
-    marginBottom: T.spacing[2],
+    color: t.color.text.primary,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    fontFamily: t.type.body.fontFamily,
+    marginTop: t.spacing[3],
+    marginBottom: t.spacing[2],
   },
   stepperRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: T.spacing[4],
-    marginVertical: T.spacing[3],
+    gap: t.spacing[4],
+    marginVertical: t.spacing[3],
   },
   stepperBtn: {
     minWidth: 48,
     minHeight: 48,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: T.color.surface.subtle,
-    borderRadius: T.radius.sm,
+    backgroundColor: t.color.surface.subtle,
+    borderRadius: t.radius.sm,
   },
   // Visible disabled state (review fix) — at min/max the stepper button must
-  // look disabled, not just silently ignore taps. Uses T.scrim.amber (existing
+  // look disabled, not just silently ignore taps. Uses t.scrim.amber (existing
   // disabled-CTA overlay token) rather than an ad-hoc opacity value.
   stepperBtnDisabled: {
-    backgroundColor: T.scrim.amber,
+    backgroundColor: t.scrim.amber,
   },
   stepperBtnText: {
-    color: T.color.text.heading,
-    fontSize: T.type.bodyLarge.size,
-    lineHeight: T.type.bodyLarge.lineHeight,
-    fontFamily: T.type.heading2.fontFamily,
-    fontWeight: T.type.heading2.fontWeight,
+    color: t.color.text.heading,
+    fontSize: t.type.bodyLarge.size,
+    lineHeight: t.type.bodyLarge.lineHeight,
+    fontFamily: t.type.heading2.fontFamily,
+    fontWeight: t.type.heading2.fontWeight,
   },
   stepperBtnTextDisabled: {
-    color: T.color.text.secondary,
+    color: t.color.text.secondary,
   },
   stepperCount: {
-    color: T.color.text.heading,
-    fontSize: T.type.heading2.size,
-    lineHeight: T.type.heading2.lineHeight,
-    fontFamily: T.type.heading2.fontFamily,
-    fontWeight: T.type.heading2.fontWeight,
+    color: t.color.text.heading,
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    fontFamily: t.type.heading2.fontFamily,
+    fontWeight: t.type.heading2.fontWeight,
     minWidth: 48,
     textAlign: 'center',
   },
   d4Advisory: {
-    backgroundColor: T.color.surface.wash.amber,
-    borderRadius: T.radius.sm,
-    padding: T.spacing[3],
-    marginTop: T.spacing[2],
-    marginBottom: T.spacing[3],
+    backgroundColor: t.color.surface.wash.amber,
+    borderRadius: t.radius.sm,
+    padding: t.spacing[3],
+    marginTop: t.spacing[2],
+    marginBottom: t.spacing[3],
   },
   d4AdvisoryText: {
-    color: T.color.text.heading,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    fontFamily: T.type.body.fontFamily,
+    color: t.color.text.heading,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    fontFamily: t.type.body.fontFamily,
   },
   actionRow: {
     flexDirection: 'row',
-    gap: T.spacing[3],
-    marginHorizontal: T.spacing[4],
-    marginBottom: T.spacing[6],
+    gap: t.spacing[3],
+    marginHorizontal: t.spacing[4],
+    marginBottom: t.spacing[6],
   },
   cancelBtnRow: {
     flex: 1,
     minHeight: 48,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: T.radius.md,
+    borderRadius: t.radius.md,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
+    borderColor: t.color.surface.divider,
   },
   cancelBtn: {
     minHeight: 48,
-    paddingHorizontal: T.spacing[6],
+    paddingHorizontal: t.spacing[6],
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: T.radius.md,
+    borderRadius: t.radius.md,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
+    borderColor: t.color.surface.divider,
   },
   cancelBtnText: {
-    color: T.color.text.primary,
-    fontSize: T.type.label.size,
-    lineHeight: T.type.label.lineHeight,
-    fontFamily: T.type.label.fontFamily,
-    fontWeight: T.type.label.fontWeight,
+    color: t.color.text.primary,
+    fontSize: t.type.label.size,
+    lineHeight: t.type.label.lineHeight,
+    fontFamily: t.type.label.fontFamily,
+    fontWeight: t.type.label.fontWeight,
   },
   confirmBtn: {
     flex: 1,
     minHeight: 48,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: T.radius.md,
-    backgroundColor: T.color.accent.interactive,
+    borderRadius: t.radius.md,
+    backgroundColor: t.color.accent.interactive,
   },
   confirmBtnText: {
-    color: T.color.surface.base,
-    fontSize: T.type.label.size,
-    lineHeight: T.type.label.lineHeight,
-    fontFamily: T.type.label.fontFamily,
-    fontWeight: T.type.label.fontWeight,
+    color: t.color.surface.base,
+    fontSize: t.type.label.size,
+    lineHeight: t.type.label.lineHeight,
+    fontFamily: t.type.label.fontFamily,
+    fontWeight: t.type.label.fontWeight,
   },
 });
+}

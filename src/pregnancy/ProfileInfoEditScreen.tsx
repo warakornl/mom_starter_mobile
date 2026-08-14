@@ -47,7 +47,7 @@ import {
   runInfoEntryGet,
   runInfoSave,
 } from './profileInfoEditRuntimeWiring';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import type { InfoScreenState } from './profileInfoEditRuntimeWiring';
 import {
   validateNameInput,
@@ -112,6 +112,8 @@ export function ProfileInfoEditScreen({
   navigation,
 }: ProfileInfoEditScreenProps): React.JSX.Element {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   // ── Unsaved-changes guard (mobile-reviewer fix, cluster 6 review) ───────────
   // Mirrors ProfileEditScreen's AC-15 dirty-tracking: set true on any
@@ -257,7 +259,7 @@ export function ProfileInfoEditScreen({
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor={T.input.placeholder}
+          placeholderTextColor={theme.input.placeholder}
           maxLength={105} // slight buffer; strict 100-char validated before PUT
           autoCorrect={false}
           testID={testID}
@@ -271,7 +273,7 @@ export function ProfileInfoEditScreen({
   if (screenState.mode === 'loading') {
     return (
       <SafeAreaView style={styles.container} testID="profile-info-edit-loading">
-        <ActivityIndicator size="large" color={T.color.accent.interactive} style={styles.loadingSpinner} />
+        <ActivityIndicator size="large" color={theme.color.accent.interactive} style={styles.loadingSpinner} />
         <Text style={styles.loadingText}>{t('profile.editLoading')}</Text>
       </SafeAreaView>
     );
@@ -386,7 +388,7 @@ export function ProfileInfoEditScreen({
             testID="profile-info-edit-save-btn"
           >
             {isSaving ? (
-              <ActivityIndicator size="small" color={T.color.text.onDark} />
+              <ActivityIndicator size="small" color={theme.color.text.onDark} />
             ) : (
               <Text style={styles.saveBtnText}>{t('profileInfo.save')}</Text>
             )}
@@ -398,12 +400,13 @@ export function ProfileInfoEditScreen({
 }
 
 // ─── Styles ────────────────────────────────────────────────────────────────────
-// ห้องแม่ Phase 2 B4: all token references migrated to semantic T.* namespace.
+// ห้องแม่ Phase 2 B4: all token references migrated to semantic theme.* namespace.
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: T.color.surface.base,
+    backgroundColor: t.color.surface.base,
   },
   keyboardAvoid: {
     flex: 1,
@@ -418,14 +421,14 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     textAlign: 'center',
-    color: T.color.text.primary,
-    fontSize: T.type.caption.size,
+    color: t.color.text.primary,
+    fontSize: t.type.caption.size,
   },
   errorMessage: {
     margin: 20,
     textAlign: 'center',
-    color: T.color.text.primary,
-    fontSize: T.type.caption.size,
+    color: t.color.text.primary,
+    fontSize: t.type.caption.size,
   },
   // mobile-reviewer fix (cluster 6 review): was paddingVertical:10 (~41dp
   // total) → explicit minHeight ≥48dp tap target.
@@ -433,87 +436,88 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     minHeight: 48,
     paddingHorizontal: 20,
-    backgroundColor: T.button.primary.bg,
-    borderRadius: T.radius.sm,
+    backgroundColor: t.button.primary.bg,
+    borderRadius: t.radius.sm,
     alignSelf: 'center',
     alignItems: 'center',
     justifyContent: 'center',
   },
   retryBtnText: {
-    color: T.color.text.onDark,
-    fontSize: T.type.caption.size,
+    color: t.color.text.onDark,
+    fontSize: t.type.caption.size,
     fontWeight: '600',
   },
   subtitle: {
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
     marginBottom: 24,
-    lineHeight: T.type.caption.lineHeight,
+    lineHeight: t.type.caption.lineHeight,
   },
   fieldContainer: {
     marginBottom: 20,
   },
   fieldLabel: {
-    fontSize: T.type.caption.size,
+    fontSize: t.type.caption.size,
     fontWeight: '600',
-    color: T.color.text.heading,
+    color: t.color.text.heading,
     marginBottom: 6,
   },
   optionalTag: {
     fontWeight: '400',
-    color: T.color.text.primary,
-    fontSize: T.type.micro.size,
+    color: t.color.text.primary,
+    fontSize: t.type.micro.size,
   },
   // mobile-reviewer fix (cluster 6 review): was paddingVertical:10 (<52dp
-  // total, below T.input.height) and missing fontFamily. Now uses
-  // T.input.height as an explicit minHeight and Sarabun-Regular fontFamily.
+  // total, below t.input.height) and missing fontFamily. Now uses
+  // t.input.height as an explicit minHeight and Sarabun-Regular fontFamily.
   input: {
     borderWidth: 1,
-    borderColor: T.input.border.default,
-    borderRadius: T.radius.sm,
-    minHeight: T.input.height,
+    borderColor: t.input.border.default,
+    borderRadius: t.radius.sm,
+    minHeight: t.input.height,
     paddingVertical: 12,
     paddingHorizontal: 12,
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.input.text,
-    backgroundColor: T.input.bg,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.input.text,
+    backgroundColor: t.input.bg,
   },
   inputError: {
-    borderColor: T.input.border.error,
+    borderColor: t.input.border.error,
   },
   errorText: {
-    color: T.input.errorText,
-    fontSize: T.type.micro.size,
+    color: t.input.errorText,
+    fontSize: t.type.micro.size,
     marginTop: 4,
   },
   privacyNote: {
-    fontSize: T.type.micro.size,
-    color: T.color.text.primary,
+    fontSize: t.type.micro.size,
+    color: t.color.text.primary,
     marginTop: 8,
     marginBottom: 24,
-    lineHeight: T.type.micro.lineHeight,
+    lineHeight: t.type.micro.lineHeight,
   },
   saveErrorText: {
-    color: T.input.errorText,
-    fontSize: T.type.caption.size,
+    color: t.input.errorText,
+    fontSize: t.type.caption.size,
     marginBottom: 12,
     textAlign: 'center',
   },
   saveBtn: {
-    backgroundColor: T.button.primary.bg,
+    backgroundColor: t.button.primary.bg,
     paddingVertical: 14,
-    borderRadius: T.button.primary.radius,
+    borderRadius: t.button.primary.radius,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: T.button.primary.height,
+    minHeight: t.button.primary.height,
   },
   saveBtnDisabled: {
-    backgroundColor: T.scrim.amber,
+    backgroundColor: t.scrim.amber,
   },
   saveBtnText: {
-    color: T.color.text.onDark,
-    fontSize: T.type.body.size,
+    color: t.color.text.onDark,
+    fontSize: t.type.body.size,
     fontWeight: '700',
   },
 });
+}

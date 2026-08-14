@@ -54,7 +54,7 @@ import type { Locale } from '../auth/types';
 import { toCivilDate, toCivilTime, parseCivilDate, parseCivilTime } from './dateTimePickerFormat';
 import { setPendingCalendarFocusDate } from './pendingCalendarFocusDate';
 import { reanchor } from '../notifications';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { CloseIcon } from '../icons/CloseIcon';
 import type { Lifecycle } from '../pregnancy/types';
 
@@ -140,6 +140,8 @@ export function ReminderFormScreen({
   lifecycle,
 }: ReminderFormScreenProps): React.JSX.Element {
   const { t, locale } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
   const isEdit = !!existingReminder;
 
   // Parse existing startAt into date + time parts
@@ -454,7 +456,7 @@ export function ReminderFormScreen({
         value={displayTitle}
         onChangeText={setDisplayTitle}
         placeholder={t('reminder.titlePlaceholder')}
-        placeholderTextColor={T.input.placeholder}
+        placeholderTextColor={theme.input.placeholder}
         autoFocus={!isEdit}
       />
       {titleError ? <Text style={styles.errorText}>{titleError}</Text> : null}
@@ -603,7 +605,7 @@ export function ReminderFormScreen({
             onChangeText={setInterval}
             keyboardType="number-pad"
             placeholder="1"
-            placeholderTextColor={T.input.placeholder}
+            placeholderTextColor={theme.input.placeholder}
           />
           {fieldError('interval') ? (
             <Text style={styles.errorText}>{fieldError('interval')}</Text>
@@ -681,7 +683,7 @@ export function ReminderFormScreen({
                   // announced with no meaning to screen readers.
                   accessibilityLabel={`${t('general.clear')} ${t('reminder.fieldTimesOfDay')} ${idx + 1}`}
                 >
-                  <CloseIcon color={T.color.text.primary} size={16} />
+                  <CloseIcon color={theme.color.text.primary} size={16} />
                 </TouchableOpacity>
               )}
             </View>
@@ -727,7 +729,7 @@ export function ReminderFormScreen({
                 accessibilityLabel={t('general.clear')}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <CloseIcon color={T.color.text.primary} size={16} />
+                <CloseIcon color={theme.color.text.primary} size={16} />
               </TouchableOpacity>
             ) : null}
           </View>
@@ -743,8 +745,8 @@ export function ReminderFormScreen({
         <Switch
           value={active}
           onValueChange={setActive}
-          trackColor={{ true: T.color.list.bar.pregnancy, false: T.color.surface.divider }}
-          thumbColor={T.color.text.onDark}
+          trackColor={{ true: theme.color.list.bar.pregnancy, false: theme.color.surface.divider }}
+          thumbColor={theme.color.text.onDark}
         />
       </View>
 
@@ -842,115 +844,116 @@ export function ReminderFormScreen({
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: T.color.surface.base, padding: T.spacing[4] },
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
+  container: { flex: 1, backgroundColor: t.color.surface.base, padding: t.spacing[4] },
   label: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.botanical,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.botanical,
     fontWeight: '600',
-    marginTop: T.spacing[4],
-    marginBottom: T.spacing[1],
+    marginTop: t.spacing[4],
+    marginBottom: t.spacing[1],
   },
   // 🟡 fix: was a hardcoded ~48dp-ish input (paddingV 12 + fontSize 15, no
-  // explicit minHeight) — now uses T.input.height (52dp) per token contract.
+  // explicit minHeight) — now uses t.input.height (52dp) per token contract.
   input: {
-    fontFamily: T.type.bodyLarge.fontFamily,
-    backgroundColor: T.input.bg,
-    borderRadius: T.radius.sm,
+    fontFamily: t.type.bodyLarge.fontFamily,
+    backgroundColor: t.input.bg,
+    borderRadius: t.radius.sm,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    paddingHorizontal: T.spacing[4],
-    minHeight: T.input.height,
+    borderColor: t.color.surface.divider,
+    paddingHorizontal: t.spacing[4],
+    minHeight: t.input.height,
     fontSize: 15,
-    color: T.color.text.heading,
+    color: t.color.text.heading,
   },
-  inputError: { borderColor: T.input.border.error },
+  inputError: { borderColor: t.input.border.error },
   errorText: {
-    fontFamily: T.type.caption.fontFamily,
+    fontFamily: t.type.caption.fontFamily,
     fontSize: 12,
-    color: T.input.errorText,
-    marginTop: T.spacing[1],
+    color: t.input.errorText,
+    marginTop: t.spacing[1],
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: T.spacing[4],
-    marginBottom: T.spacing[1],
+    marginTop: t.spacing[4],
+    marginBottom: t.spacing[1],
   },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: T.spacing[2], marginBottom: T.spacing[1] },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing[2], marginBottom: t.spacing[1] },
   // 🟡 fix: chips were ~32-36dp tall (paddingV 6 + ~18sp text) — below ≥48dp
   // touch target. Added explicit minHeight + centered content.
   chip: {
-    paddingHorizontal: T.spacing[3],
-    paddingVertical: T.spacing[2],
+    paddingHorizontal: t.spacing[3],
+    paddingVertical: t.spacing[2],
     minHeight: 48,
     justifyContent: 'center',
-    borderRadius: T.radius.sm,
+    borderRadius: t.radius.sm,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    backgroundColor: T.input.bg,
+    borderColor: t.color.surface.divider,
+    backgroundColor: t.input.bg,
   },
   /** byDay chips are square-ish for uniform weekday labels (จ/อ/พ etc.) */
   byDayChip: {
-    paddingHorizontal: T.spacing[2],
+    paddingHorizontal: t.spacing[2],
     minWidth: 48,
     alignItems: 'center',
   },
   chipSelected: {
-    backgroundColor: T.color.surface.wash.roselle,
-    borderColor: T.color.list.bar.pregnancy,
+    backgroundColor: t.color.surface.wash.roselle,
+    borderColor: t.color.list.bar.pregnancy,
   },
   chipText: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
   },
-  chipTextSelected: { color: T.color.text.primary, fontWeight: '600' },
+  chipTextSelected: { color: t.color.text.primary, fontWeight: '600' },
 
   // ── Milestone preset section (B2 ห้องแม่) ──
   presetSection: { marginTop: 4 },
   presetChip: {
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: T.radius.md,
+    borderRadius: t.radius.md,
     borderWidth: 1,
-    borderColor: T.color.list.bar.pregnancy,
-    backgroundColor: T.color.surface.wash.roselle,
+    borderColor: t.color.list.bar.pregnancy,
+    backgroundColor: t.color.surface.wash.roselle,
     minHeight: 48,
     justifyContent: 'center',
   },
   presetChipText: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
     fontWeight: '600',
   },
 
   // ── Picker field (replaces TextInput for date/time) ──
-  // 🟡 fix: aligned to T.input.height (52dp) + token padding, matching `input`.
+  // 🟡 fix: aligned to t.input.height (52dp) + token padding, matching `input`.
   pickerField: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: T.input.bg,
-    borderRadius: T.radius.sm,
+    backgroundColor: t.input.bg,
+    borderRadius: t.radius.sm,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    paddingHorizontal: T.spacing[4],
-    minHeight: T.input.height,
+    borderColor: t.color.surface.divider,
+    paddingHorizontal: t.spacing[4],
+    minHeight: t.input.height,
   },
   pickerFieldText: {
-    fontFamily: T.type.bodyLarge.fontFamily,
+    fontFamily: t.type.bodyLarge.fontFamily,
     flex: 1,
     fontSize: 15,
-    color: T.color.text.heading,
+    color: t.color.text.heading,
   },
-  pickerFieldPlaceholder: { color: T.color.text.primary },
-  pickerChevron: { fontSize: 18, color: T.color.text.primary, marginLeft: T.spacing[2] },
+  pickerFieldPlaceholder: { color: t.color.text.primary },
+  pickerChevron: { fontSize: 18, color: t.color.text.primary, marginLeft: t.spacing[2] },
 
   // Times-of-day row
-  todRow: { flexDirection: 'row', alignItems: 'center', marginBottom: T.spacing[2] },
+  todRow: { flexDirection: 'row', alignItems: 'center', marginBottom: t.spacing[2] },
   todPickerField: { flex: 1 },
   // 🟡 fix: was padding:10 (~36x36 with a 16sp glyph) — below ≥48dp touch target.
   todRemoveBtn: {
@@ -958,18 +961,18 @@ const styles = StyleSheet.create({
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: T.spacing[2],
+    marginLeft: t.spacing[2],
   },
   addTimeBtn: {
-    marginTop: T.spacing[1],
-    marginBottom: T.spacing[1],
-    paddingVertical: T.spacing[3],
+    marginTop: t.spacing[1],
+    marginBottom: t.spacing[1],
+    paddingVertical: t.spacing[3],
     minHeight: 48,
     justifyContent: 'center',
   },
   addTimeBtnText: {
-    fontFamily: T.type.caption.fontFamily,
-    color: T.color.text.botanical,
+    fontFamily: t.type.caption.fontFamily,
+    color: t.color.text.botanical,
     fontSize: 14,
     fontWeight: '600',
   },
@@ -983,29 +986,29 @@ const styles = StyleSheet.create({
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: T.spacing[2],
+    marginLeft: t.spacing[2],
   },
 
   // 🟡 fix: removed fontStyle:'italic' — faux-italic on Sarabun (no true italic
   // face shipped) renders as a synthetic shear that distorts Thai glyph shapes.
   carryForwardNote: {
-    fontFamily: T.type.caption.fontFamily,
+    fontFamily: t.type.caption.fontFamily,
     fontSize: 11,
-    color: T.color.text.primary,
-    marginTop: T.spacing[4],
-    marginBottom: T.spacing[1],
+    color: t.color.text.primary,
+    marginTop: t.spacing[4],
+    marginBottom: t.spacing[1],
   },
 
   // ── Bottom-sheet picker modal (iOS) ──
   pickerOverlay: {
     flex: 1,
-    backgroundColor: T.scrim.color,
+    backgroundColor: t.scrim.color,
     justifyContent: 'flex-end',
   },
   pickerCard: {
-    backgroundColor: T.color.surface.base,
-    borderTopLeftRadius: T.radius.lg,
-    borderTopRightRadius: T.radius.lg,
+    backgroundColor: t.color.surface.base,
+    borderTopLeftRadius: t.radius.lg,
+    borderTopRightRadius: t.radius.lg,
     paddingBottom: 32,
   },
   pickerBtnRow: {
@@ -1014,61 +1017,62 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: T.color.surface.divider,
+    borderBottomColor: t.color.surface.divider,
   },
   pickerCancelBtn: { minHeight: 44, justifyContent: 'center' },
   pickerCancelText: {
-    fontFamily: T.type.bodyLarge.fontFamily,
+    fontFamily: t.type.bodyLarge.fontFamily,
     fontSize: 15,
-    color: T.color.text.primary,
+    color: t.color.text.primary,
   },
   pickerTitle: {
-    fontFamily: T.type.bodyLarge.fontFamily,
+    fontFamily: t.type.bodyLarge.fontFamily,
     fontSize: 15,
-    color: T.color.text.heading,
+    color: t.color.text.heading,
     fontWeight: '600',
     textAlign: 'center',
   },
   pickerDoneBtn: { minHeight: 44, justifyContent: 'center' },
   pickerDoneText: {
-    fontFamily: T.type.bodyLarge.fontFamily,
+    fontFamily: t.type.bodyLarge.fontFamily,
     fontSize: 15,
-    color: T.color.accent.interactive,
+    color: t.color.accent.interactive,
     fontWeight: '600',
   },
   iosPicker: { alignSelf: 'center' },
 
   saveBtn: {
-    backgroundColor: T.button.primary.bg,
-    borderRadius: T.radius.md,
+    backgroundColor: t.button.primary.bg,
+    borderRadius: t.radius.md,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 24,
   },
   saveBtnText: {
-    fontFamily: T.type.bodyLarge.fontFamily,
-    color: T.color.text.onDark,
+    fontFamily: t.type.bodyLarge.fontFamily,
+    color: t.color.text.onDark,
     fontSize: 16,
     fontWeight: '700',
   },
   deleteBtn: {
-    borderColor: T.color.list.bar.pregnancy,
+    borderColor: t.color.list.bar.pregnancy,
     borderWidth: 1,
-    borderRadius: T.radius.md,
+    borderRadius: t.radius.md,
     paddingVertical: 12,
     alignItems: 'center',
     marginTop: 12,
   },
   deleteBtnText: {
-    fontFamily: T.type.bodyLarge.fontFamily,
-    color: T.color.text.primary,
+    fontFamily: t.type.bodyLarge.fontFamily,
+    color: t.color.text.primary,
     fontSize: 15,
     fontWeight: '600',
   },
   cancelBtn: { paddingVertical: 12, alignItems: 'center', marginTop: 8, marginBottom: 32 },
   cancelBtnText: {
-    fontFamily: T.type.bodyLarge.fontFamily,
-    color: T.color.text.primary,
+    fontFamily: t.type.bodyLarge.fontFamily,
+    color: t.color.text.primary,
     fontSize: 15,
   },
 });
+}

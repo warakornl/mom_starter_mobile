@@ -74,7 +74,7 @@ import { v4 as uuidv4 } from 'uuid';
 
 import type { TokenStorage } from '../auth/tokenStorage';
 import { useT } from '../i18n/LanguageContext';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { consentStore } from '../consent/consentStore';
 import { feedingSessionStore as defaultFeedingSessionStore } from './feedingSessionStore';
 import type { FeedingSessionStore } from './feedingSessionStore';
@@ -156,6 +156,8 @@ export function FeedingLogScreen({
   _markerStore = defaultMarkerStore,
 }: FeedingLogScreenProps): React.JSX.Element {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   // ── Kind state ────────────────────────────────────────────────────────────
   // Initial kind: 'breastfeed' (most common postpartum first action).
@@ -507,10 +509,11 @@ export function FeedingLogScreen({
 //     elevation: 4 — not in T.elev tokens (those use positive height + baked opacity)
 // All button heights use T.button.primary.height (52) — matches T.input.height.
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: T.color.surface.base,
+    backgroundColor: t.color.surface.base,
   },
 
   // ── Header ────────────────────────────────────────────────────────────────
@@ -518,10 +521,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: T.spacing[4],
-    paddingVertical: T.spacing[3],
+    paddingHorizontal: t.spacing[4],
+    paddingVertical: t.spacing[3],
     borderBottomWidth: 1,
-    borderBottomColor: T.color.surface.divider,
+    borderBottomColor: t.color.surface.divider,
   },
   headerCloseBtn: {
     minWidth: 60,
@@ -529,16 +532,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerCloseText: {
-    fontFamily: T.type.bodyLarge.fontFamily,
-    fontSize: T.type.bodyLarge.size,
-    lineHeight: T.type.bodyLarge.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.bodyLarge.fontFamily,
+    fontSize: t.type.bodyLarge.size,
+    lineHeight: t.type.bodyLarge.lineHeight,
+    color: t.color.text.primary,
   },
   headerTitle: {
-    fontFamily: T.type.heading2.fontFamily,
-    fontSize: T.type.heading2.size,
-    lineHeight: T.type.heading2.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.heading2.fontFamily,
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    color: t.color.text.heading,
     flex: 1,
     textAlign: 'center',
   },
@@ -547,69 +550,69 @@ const styles = StyleSheet.create({
   // ── Body ─────────────────────────────────────────────────────────────────
   body: { flex: 1 },
   bodyContent: {
-    paddingHorizontal: T.spacing[4],
-    paddingTop: T.spacing[4],
-    paddingBottom: T.spacing[2],
-    gap: T.spacing[4],
+    paddingHorizontal: t.spacing[4],
+    paddingTop: t.spacing[4],
+    paddingBottom: t.spacing[2],
+    gap: t.spacing[4],
   },
 
   // ── Consent advisory ──────────────────────────────────────────────────────
   consentAdvisory: {
-    backgroundColor: T.color.surface.wash.amber,
-    borderRadius: T.radius.sm,
-    padding: T.spacing[3],
+    backgroundColor: t.color.surface.wash.amber,
+    borderRadius: t.radius.sm,
+    padding: t.spacing[3],
   },
   consentAdvisoryText: {
-    color: T.color.text.heading,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    fontFamily: T.type.body.fontFamily,
+    color: t.color.text.heading,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    fontFamily: t.type.body.fontFamily,
   },
   consentCtaBtn: {
-    marginTop: T.spacing[2],
+    marginTop: t.spacing[2],
     minHeight: 48,
     justifyContent: 'center',
   },
   consentCtaText: {
-    color: T.color.accent.interactive,
-    fontSize: T.type.label.size,
-    lineHeight: T.type.label.lineHeight,
-    fontFamily: T.type.label.fontFamily,
-    fontWeight: T.type.label.fontWeight,
+    color: t.color.accent.interactive,
+    fontSize: t.type.label.size,
+    lineHeight: t.type.label.lineHeight,
+    fontFamily: t.type.label.fontFamily,
+    fontWeight: t.type.label.fontWeight,
   },
 
   // ── Kind chip row ─────────────────────────────────────────────────────────
   chipRow: {
     flexDirection: 'row',
-    gap: T.spacing[2],
+    gap: t.spacing[2],
     flexWrap: 'wrap',
   },
   chip: {
-    paddingHorizontal: T.spacing[3],
-    paddingVertical: T.spacing[2],
-    borderRadius: T.radius.pill,
+    paddingHorizontal: t.spacing[3],
+    paddingVertical: t.spacing[2],
+    borderRadius: t.radius.pill,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    backgroundColor: T.color.surface.subtle,
+    borderColor: t.color.surface.divider,
+    backgroundColor: t.color.surface.subtle,
     minHeight: 48,
     justifyContent: 'center',
     alignItems: 'center',
   },
   chipActive: {
-    borderColor: T.color.accent.interactive,
-    backgroundColor: T.color.surface.wash.roselle,
+    borderColor: t.color.accent.interactive,
+    backgroundColor: t.color.surface.wash.roselle,
   },
   chipLabel: {
-    color: T.color.text.primary,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    fontFamily: T.type.body.fontFamily,
+    color: t.color.text.primary,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    fontFamily: t.type.body.fontFamily,
   },
   chipLabelActive: {
-    color: T.color.accent.interactive,
-    fontFamily: T.type.label.fontFamily,
-    fontWeight: T.type.label.fontWeight,
-    lineHeight: T.type.label.lineHeight,
+    color: t.color.accent.interactive,
+    fontFamily: t.type.label.fontFamily,
+    fontWeight: t.type.label.fontWeight,
+    lineHeight: t.type.label.lineHeight,
   },
 
   // ── Formula section ───────────────────────────────────────────────────────
@@ -620,31 +623,31 @@ const styles = StyleSheet.create({
 
   // ── Error panel ───────────────────────────────────────────────────────────
   errorPanel: {
-    backgroundColor: T.color.surface.wash.roselle,
-    borderRadius: T.radius.sm,
-    padding: T.spacing[3],
+    backgroundColor: t.color.surface.wash.roselle,
+    borderRadius: t.radius.sm,
+    padding: t.spacing[3],
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   errorText: {
-    color: T.color.text.primary,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    fontFamily: T.type.body.fontFamily,
+    color: t.color.text.primary,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    fontFamily: t.type.body.fontFamily,
     flex: 1,
   },
   retryBtn: {
-    paddingLeft: T.spacing[3],
+    paddingLeft: t.spacing[3],
     minHeight: 48,
     justifyContent: 'center',
   },
   retryBtnText: {
-    color: T.color.accent.interactive,
-    fontSize: T.type.label.size,
-    lineHeight: T.type.label.lineHeight,
-    fontFamily: T.type.label.fontFamily,
-    fontWeight: T.type.label.fontWeight,
+    color: t.color.accent.interactive,
+    fontSize: t.type.label.size,
+    lineHeight: t.type.label.lineHeight,
+    fontFamily: t.type.label.fontFamily,
+    fontWeight: t.type.label.fontWeight,
   },
 
   // ── Saved state ───────────────────────────────────────────────────────────
@@ -652,69 +655,70 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: T.spacing[4],
-    padding: T.spacing[6],
+    gap: t.spacing[4],
+    padding: t.spacing[6],
   },
   savedText: {
-    fontFamily: T.type.heading2.fontFamily,
-    fontSize: T.type.heading2.size,
-    lineHeight: T.type.heading2.lineHeight,
-    color: T.color.list.bar.health,
+    fontFamily: t.type.heading2.fontFamily,
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    color: t.color.list.bar.health,
     textAlign: 'center',
   },
   closeBtn: {
-    backgroundColor: T.button.primary.bg,
-    borderRadius: T.radius.pill,
-    paddingHorizontal: T.spacing[6],
+    backgroundColor: t.button.primary.bg,
+    borderRadius: t.radius.pill,
+    paddingHorizontal: t.spacing[6],
     minHeight: 48,
     justifyContent: 'center',
     alignItems: 'center',
   },
   closeBtnText: {
-    color: T.color.text.onDark,
-    fontFamily: T.type.label.fontFamily,
-    fontWeight: T.type.label.fontWeight,
-    fontSize: T.type.label.size,
-    lineHeight: T.type.label.lineHeight,
+    color: t.color.text.onDark,
+    fontFamily: t.type.label.fontFamily,
+    fontWeight: t.type.label.fontWeight,
+    fontSize: t.type.label.size,
+    lineHeight: t.type.label.lineHeight,
   },
 
   // ── Footer / save button ──────────────────────────────────────────────────
   footer: {
-    paddingHorizontal: T.spacing[4],
-    paddingTop: T.spacing[3],
-    paddingBottom: T.spacing[4],
+    paddingHorizontal: t.spacing[4],
+    paddingTop: t.spacing[3],
+    paddingBottom: t.spacing[4],
     borderTopWidth: 1,
-    borderTopColor: T.color.surface.divider,
-    backgroundColor: T.color.surface.base,
-    shadowColor: T.color.text.heading,
+    borderTopColor: t.color.surface.divider,
+    backgroundColor: t.color.surface.base,
+    shadowColor: t.color.text.heading,
     shadowOffset: { width: 0, height: -2 },
     shadowOpacity: 0.06,
     shadowRadius: 8,
     elevation: 4,
   },
   saveBtn: {
-    height: T.button.primary.height,
-    backgroundColor: T.button.primary.bg,
-    // Review fix: align CTA shape with T.button.primary.radius (the ONE
+    height: t.button.primary.height,
+    backgroundColor: t.button.primary.bg,
+    // Review fix: align CTA shape with t.button.primary.radius (the ONE
     // primary-CTA treatment) — was radius.pill (999), inconsistent with
     // every other primary Save/Confirm button in this cluster.
-    borderRadius: T.button.primary.radius,
+    borderRadius: t.button.primary.radius,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: T.button.primary.height,
+    minHeight: t.button.primary.height,
   },
   saveBtnDisabled: {
     // Review fix: ad-hoc opacity → the shared disabled-CTA overlay token
-    // (T.scrim.amber), matching ExpensesScreen's saveBtnDisabled treatment.
-    backgroundColor: T.scrim.amber,
+    // (t.scrim.amber), matching ExpensesScreen's saveBtnDisabled treatment.
+    backgroundColor: t.scrim.amber,
   },
   saveBtnText: {
-    fontFamily: T.type.label.fontFamily,
-    fontWeight: T.type.label.fontWeight,
-    fontSize: T.type.bodyLarge.size,
-    lineHeight: T.type.bodyLarge.lineHeight,
-    color: T.color.text.onDark,
+    fontFamily: t.type.label.fontFamily,
+    fontWeight: t.type.label.fontWeight,
+    fontSize: t.type.bodyLarge.size,
+    lineHeight: t.type.bodyLarge.lineHeight,
+    color: t.color.text.onDark,
   },
 
-  bottomSpacer: { height: T.spacing[2] },
+  bottomSpacer: { height: t.spacing[2] },
 });
+}

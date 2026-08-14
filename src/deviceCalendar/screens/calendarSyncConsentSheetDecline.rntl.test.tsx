@@ -24,6 +24,12 @@ import React, { useState } from 'react';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react-native';
 
 import { CalendarSyncConsentSheet } from './CalendarSyncConsentSheet';
+import { ThemeProvider } from '../../theme/ThemeContext';
+
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: jest.fn(() => Promise.resolve(null)),
+  setItemAsync: jest.fn(() => Promise.resolve()),
+}));
 
 /**
  * Minimal harness reproducing CalendarSyncSettingsScreen's actual wiring:
@@ -33,12 +39,16 @@ import { CalendarSyncConsentSheet } from './CalendarSyncConsentSheet';
 function Harness() {
   const [visible, setVisible] = useState(true);
   return (
-    <CalendarSyncConsentSheet
-      visible={visible}
-      onGrant={jest.fn().mockResolvedValue(undefined)}
-      onDecline={() => setVisible(false)}
-      locale="th"
-    />
+    <ThemeProvider>
+
+      <CalendarSyncConsentSheet
+        visible={visible}
+        onGrant={jest.fn().mockResolvedValue(undefined)}
+        onDecline={() => setVisible(false)}
+        locale="th"
+      />
+
+    </ThemeProvider>
   );
 }
 
@@ -72,15 +82,19 @@ describe('CalendarSyncConsentSheet — CS-1b decline reassurance reachability', 
     function HarnessWithSpy() {
       const [visible, setVisible] = useState(true);
       return (
-        <CalendarSyncConsentSheet
-          visible={visible}
-          onGrant={jest.fn().mockResolvedValue(undefined)}
-          onDecline={() => {
-            onDecline();
-            setVisible(false);
-          }}
-          locale="th"
-        />
+        <ThemeProvider>
+
+          <CalendarSyncConsentSheet
+            visible={visible}
+            onGrant={jest.fn().mockResolvedValue(undefined)}
+            onDecline={() => {
+              onDecline();
+              setVisible(false);
+            }}
+            locale="th"
+          />
+
+        </ThemeProvider>
       );
     }
 
@@ -110,15 +124,19 @@ describe('CalendarSyncConsentSheet — CS-1b decline reassurance reachability', 
     function HarnessManualClose() {
       const [visible, setVisible] = useState(true);
       return (
-        <CalendarSyncConsentSheet
-          visible={visible}
-          onGrant={jest.fn().mockResolvedValue(undefined)}
-          onDecline={() => {
-            onDecline();
-            setVisible(false);
-          }}
-          locale="th"
-        />
+        <ThemeProvider>
+
+          <CalendarSyncConsentSheet
+            visible={visible}
+            onGrant={jest.fn().mockResolvedValue(undefined)}
+            onDecline={() => {
+              onDecline();
+              setVisible(false);
+            }}
+            locale="th"
+          />
+
+        </ThemeProvider>
       );
     }
 

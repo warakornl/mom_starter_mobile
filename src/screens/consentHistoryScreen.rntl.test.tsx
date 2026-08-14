@@ -14,6 +14,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 import { ConsentHistoryScreen } from './ConsentHistoryScreen';
 import { LanguageProvider } from '../i18n/LanguageContext';
+import { ThemeProvider } from '../theme/ThemeContext';
 import type { TokenStorage } from '../auth/tokenStorage';
 
 const TOKEN_STORAGE: TokenStorage = {
@@ -50,13 +51,15 @@ describe('ConsentHistoryScreen — loading state', () => {
     );
 
     render(
+      <ThemeProvider>
       <LanguageProvider>
         <ConsentHistoryScreen
           tokenStorage={TOKEN_STORAGE}
           apiBaseUrl="https://api.test.invalid"
           onBack={jest.fn()}
         />
-      </LanguageProvider>,
+      </LanguageProvider>
+      </ThemeProvider>,
     );
 
     expect(screen.getByTestId('consent-history-screen-skeleton')).toBeTruthy();
@@ -77,13 +80,15 @@ describe('ConsentHistoryScreen — success state (real GET, real render)', () =>
     global.fetch = fetchMock;
 
     render(
+      <ThemeProvider>
       <LanguageProvider>
         <ConsentHistoryScreen
           tokenStorage={TOKEN_STORAGE}
           apiBaseUrl="https://api.test.invalid"
           onBack={jest.fn()}
         />
-      </LanguageProvider>,
+      </LanguageProvider>
+      </ThemeProvider>,
     );
 
     await waitFor(() => {
@@ -121,13 +126,15 @@ describe('ConsentHistoryScreen — success state (real GET, real render)', () =>
     );
 
     render(
+      <ThemeProvider>
       <LanguageProvider>
         <ConsentHistoryScreen
           tokenStorage={TOKEN_STORAGE}
           apiBaseUrl="https://api.test.invalid"
           onBack={jest.fn()}
         />
-      </LanguageProvider>,
+      </LanguageProvider>
+      </ThemeProvider>,
     );
 
     const rows = await screen.findAllByTestId('consent-history-item');
@@ -144,13 +151,15 @@ describe('ConsentHistoryScreen — EMPTY state', () => {
     );
 
     render(
+      <ThemeProvider>
       <LanguageProvider>
         <ConsentHistoryScreen
           tokenStorage={TOKEN_STORAGE}
           apiBaseUrl="https://api.test.invalid"
           onBack={jest.fn()}
         />
-      </LanguageProvider>,
+      </LanguageProvider>
+      </ThemeProvider>,
     );
 
     await waitFor(() => {
@@ -168,13 +177,15 @@ describe('ConsentHistoryScreen — ERROR state + retry', () => {
     global.fetch = fetchMock;
 
     render(
+      <ThemeProvider>
       <LanguageProvider>
         <ConsentHistoryScreen
           tokenStorage={TOKEN_STORAGE}
           apiBaseUrl="https://api.test.invalid"
           onBack={jest.fn()}
         />
-      </LanguageProvider>,
+      </LanguageProvider>
+      </ThemeProvider>,
     );
 
     await waitFor(() => {
@@ -194,13 +205,15 @@ describe('ConsentHistoryScreen — ERROR state + retry', () => {
     global.fetch = jest.fn().mockRejectedValue(new Error('Network request failed'));
 
     render(
+      <ThemeProvider>
       <LanguageProvider>
         <ConsentHistoryScreen
           tokenStorage={TOKEN_STORAGE}
           apiBaseUrl="https://api.test.invalid"
           onBack={jest.fn()}
         />
-      </LanguageProvider>,
+      </LanguageProvider>
+      </ThemeProvider>,
     );
 
     await waitFor(() => {
@@ -217,13 +230,15 @@ describe('ConsentHistoryScreen — back navigation', () => {
     const onBack = jest.fn();
 
     render(
+      <ThemeProvider>
       <LanguageProvider>
         <ConsentHistoryScreen
           tokenStorage={TOKEN_STORAGE}
           apiBaseUrl="https://api.test.invalid"
           onBack={onBack}
         />
-      </LanguageProvider>,
+      </LanguageProvider>
+      </ThemeProvider>,
     );
 
     // Wait for the screen to settle past the skeleton (avoids grabbing the

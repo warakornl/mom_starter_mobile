@@ -28,8 +28,7 @@
 
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { T } from '../theme/tokens';
-
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 export interface AccentRowProps {
   /** Row semantic type — drives accent bar color. */
   type: 'pregnancy' | 'health';
@@ -59,10 +58,12 @@ export function AccentRow({
   onPress,
   accessibilityLabel,
 }: AccentRowProps): React.JSX.Element {
+  const { t } = useTheme();
+  const styles = makeStyles(t);
   const accentColor =
     type === 'pregnancy'
-      ? T.list.row.accentBar.pregnancy   // roselle-500 #B85C78
-      : T.list.row.accentBar.health;     // jade-800   #2F5042
+      ? t.list.row.accentBar.pregnancy   // roselle-500 #B85C78
+      : t.list.row.accentBar.health;     // jade-800   #2F5042
 
   const a11yLabel =
     accessibilityLabel ??
@@ -149,28 +150,29 @@ export function AccentRow({
 
 // ─── Styles (tokens only — no inline hex or px) ───────────────────────────────
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   touchable: {
-    minHeight: T.list.row.minHeight,       // 56dp — ≥48dp tap target
+    minHeight: t.list.row.minHeight,       // 56dp — ≥48dp tap target
   },
   row: {
     flexDirection: 'row',
     alignItems: 'stretch',
-    minHeight: T.list.row.minHeight,
-    paddingHorizontal: T.spacing[4],       // 16dp
-    paddingVertical: T.spacing[3],         // 12dp
+    minHeight: t.list.row.minHeight,
+    paddingHorizontal: t.spacing[4],       // 16dp
+    paddingVertical: t.spacing[3],         // 12dp
   },
   accentBar: {
-    width: T.list.row.accentBar.width,     // 3dp
+    width: t.list.row.accentBar.width,     // 3dp
     borderRadius: 2,
-    marginRight: T.spacing[3],             // 12dp gap after bar
+    marginRight: t.spacing[3],             // 12dp gap after bar
     alignSelf: 'stretch',
   },
   contentZone: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: T.spacing[2],                     // 8dp between label and value
+    gap: t.spacing[2],                     // 8dp between label and value
   },
   labelCol: {
     flex: 1,
@@ -181,25 +183,26 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   titleText: {
-    fontFamily: T.type.label.fontFamily,   // Sarabun-SemiBold
-    fontSize: T.type.label.size,           // 15sp
-    lineHeight: T.type.label.lineHeight,   // 24sp (1.6× — Thai rule)
-    color: T.color.text.primary,           // roselle-700 #7A3A52
+    fontFamily: t.type.label.fontFamily,   // Sarabun-SemiBold
+    fontSize: t.type.label.size,           // 15sp
+    lineHeight: t.type.label.lineHeight,   // 24sp (1.6× — Thai rule)
+    color: t.color.text.primary,           // roselle-700 #7A3A52
   },
   valueText: {
-    fontFamily: T.type.label.fontFamily,   // Sarabun-SemiBold
-    fontSize: T.type.label.size,           // 15sp
-    lineHeight: T.type.label.lineHeight,   // 24sp
-    color: T.color.text.primary,           // roselle-700 #7A3A52
+    fontFamily: t.type.label.fontFamily,   // Sarabun-SemiBold
+    fontSize: t.type.label.size,           // 15sp
+    lineHeight: t.type.label.lineHeight,   // 24sp
+    color: t.color.text.primary,           // roselle-700 #7A3A52
     textAlign: 'right',
   },
   subtitleText: {
-    fontFamily: T.type.caption.fontFamily, // Sarabun-Regular
+    fontFamily: t.type.caption.fontFamily, // Sarabun-Regular
     // §0 R4: jade-600 is text.secondary — it's ≥15sp constraint is for body text.
     // Caption (13sp) text should use text.primary or a safe dark token.
     // Using caption color via text.botanical (#2F5042) which is jade-800 — safe at any size.
-    fontSize: T.type.caption.size,         // 13sp (jade-600 constraint is for text.secondary)
-    lineHeight: T.type.caption.lineHeight, // 21sp
-    color: T.color.text.botanical,         // jade-800 #2F5042 (7.84:1 AAA — safe at 13sp)
+    fontSize: t.type.caption.size,         // 13sp (jade-600 constraint is for text.secondary)
+    lineHeight: t.type.caption.lineHeight, // 21sp
+    color: t.color.text.botanical,         // jade-800 #2F5042 (7.84:1 AAA — safe at 13sp)
   },
 });
+}

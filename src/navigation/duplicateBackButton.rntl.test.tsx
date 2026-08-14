@@ -35,6 +35,7 @@ import { render, screen, waitFor } from '@testing-library/react-native';
 
 import { RootNavigator } from './RootNavigator';
 import { LanguageProvider } from '../i18n/LanguageContext';
+import { ThemeProvider } from '../theme/ThemeContext';
 import type { RootStackParamList } from './types';
 import type { TokenStorage } from '../auth/tokenStorage';
 
@@ -47,7 +48,8 @@ const mockTokenStorage: TokenStorage = {
 function renderAt(initialRoute: keyof RootStackParamList) {
   const ref = createNavigationContainerRef<RootStackParamList>();
   return render(
-    <LanguageProvider>
+    <ThemeProvider>
+      <LanguageProvider>
       <NavigationContainer
         ref={ref}
         onReady={() => {
@@ -57,7 +59,8 @@ function renderAt(initialRoute: keyof RootStackParamList) {
       >
         <RootNavigator tokenStorage={mockTokenStorage} apiBaseUrl="https://api.test.invalid" />
       </NavigationContainer>
-    </LanguageProvider>,
+    </LanguageProvider>
+      </ThemeProvider>,
   );
 }
 

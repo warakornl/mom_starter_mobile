@@ -34,6 +34,14 @@ jest.mock('react', () => {
 jest.mock('../i18n/LanguageContext', () => ({
   useT: () => ({ t: (k: string) => k, locale: 'th' }),
 }));
+jest.mock('../theme/ThemeContext', () => ({
+  useTheme: jest.fn(() => ({
+    mode: 'light',
+    setMode: jest.fn(),
+    resolvedScheme: 'light',
+    t: jest.requireActual('../theme/tokens').tokens.light,
+  })),
+}));
 
 // Suggestion store returns a state where at least one catalog entry would
 // normally be offerable for a pregnant T2 context (default 'offered' state —

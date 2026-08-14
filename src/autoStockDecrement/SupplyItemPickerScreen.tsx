@@ -43,7 +43,7 @@ import { v4 as uuidv4 } from 'uuid';
 
 import type { TokenStorage } from '../auth/tokenStorage';
 import { useT } from '../i18n/LanguageContext';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { supplySyncStore } from '../sync/supplySyncStore';
 import { consumptionMappingStore } from './consumptionMappingStore';
 import { createConsumptionMappingSyncClient } from '../sync/syncClient';
@@ -148,6 +148,8 @@ export function SupplyItemPickerScreen(
 ): React.JSX.Element {
   const { activityType, onBack, onPicked } = props;
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   const items = sortBySuggestedCategory(supplySyncStore.getSupplyItems(), activityType);
   // How many leading rows belong to the suggested category — used to render a
@@ -256,19 +258,20 @@ export function SupplyItemPickerScreen(
 // ─── Styles ───────────────────────────────────────────────────────────────────
 // ALL values from ห้องแม่ tokens — ZERO inline hex/px literals (outside tokens.ts).
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: T.color.surface.base,
+    backgroundColor: t.color.surface.base,
   },
   navBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: T.spacing[4],
-    paddingVertical: T.spacing[3],
-    backgroundColor: T.color.surface.base,
+    paddingHorizontal: t.spacing[4],
+    paddingVertical: t.spacing[3],
+    backgroundColor: t.color.surface.base,
     borderBottomWidth: 1,
-    borderBottomColor: T.color.surface.divider,
+    borderBottomColor: t.color.surface.divider,
   },
   backBtn: {
     minWidth: 48,
@@ -277,63 +280,64 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   backText: {
-    color: T.color.accent.interactive,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
+    color: t.color.accent.interactive,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
   },
   navTitle: {
     flex: 1,
-    color: T.color.text.heading,
-    fontSize: T.type.heading2.size,
-    lineHeight: T.type.heading2.lineHeight,
-    fontWeight: T.type.heading2.fontWeight,
-    fontFamily: T.type.heading2.fontFamily,
+    color: t.color.text.heading,
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    fontWeight: t.type.heading2.fontWeight,
+    fontFamily: t.type.heading2.fontFamily,
   },
   emptyState: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: T.spacing[6],
+    paddingHorizontal: t.spacing[6],
   },
   emptyStateText: {
-    color: T.color.text.secondary,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    fontFamily: T.type.body.fontFamily,
+    color: t.color.text.secondary,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    fontFamily: t.type.body.fontFamily,
     textAlign: 'center',
   },
   listFlex: {
     flex: 1,
   },
   list: {
-    padding: T.spacing[4],
+    padding: t.spacing[4],
   },
   row: {
     minHeight: 48,
     justifyContent: 'center',
-    paddingVertical: T.spacing[3],
-    paddingHorizontal: T.spacing[3],
+    paddingVertical: t.spacing[3],
+    paddingHorizontal: t.spacing[3],
   },
   itemName: {
-    color: T.color.text.heading,
-    fontSize: T.type.bodyLarge.size,
-    lineHeight: T.type.bodyLarge.lineHeight,
-    fontFamily: T.type.bodyLarge.fontFamily,
+    color: t.color.text.heading,
+    fontSize: t.type.bodyLarge.size,
+    lineHeight: t.type.bodyLarge.lineHeight,
+    fontFamily: t.type.bodyLarge.fontFamily,
   },
   // "แนะนำ" (suggested) group label — review fix, makes the suggested-first
   // sort visible. text.secondary (jade-600) at label size (15sp) satisfies R4.
   groupLabel: {
-    color: T.color.text.secondary,
-    fontSize: T.type.label.size,
-    lineHeight: T.type.label.lineHeight,
-    fontFamily: T.type.label.fontFamily,
-    fontWeight: T.type.label.fontWeight,
-    paddingHorizontal: T.spacing[3],
-    paddingTop: T.spacing[2],
-    paddingBottom: T.spacing[1],
+    color: t.color.text.secondary,
+    fontSize: t.type.label.size,
+    lineHeight: t.type.label.lineHeight,
+    fontFamily: t.type.label.fontFamily,
+    fontWeight: t.type.label.fontWeight,
+    paddingHorizontal: t.spacing[3],
+    paddingTop: t.spacing[2],
+    paddingBottom: t.spacing[1],
   },
   separator: {
     height: 1,
-    backgroundColor: T.color.surface.divider,
+    backgroundColor: t.color.surface.divider,
   },
 });
+}

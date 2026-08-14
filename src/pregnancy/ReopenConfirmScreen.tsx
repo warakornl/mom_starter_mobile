@@ -59,7 +59,7 @@ import {
 } from 'react-native';
 import type { TokenStorage } from '../auth/tokenStorage';
 import { useT } from '../i18n/LanguageContext';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { runReopenEntryGet, runReopenConfirm } from './reopenEntryRuntimeWiring';
 import type { ReopenEntryGetOutcome } from './lossEventLogic';
 import type { PregnancyProfile } from './types';
@@ -100,6 +100,8 @@ export function ReopenConfirmScreen({
   onSessionExpired,
 }: ReopenConfirmScreenProps): React.JSX.Element {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   const [outcome, setOutcome] = useState<ReopenEntryGetOutcome>({ type: 'loading' });
   const [submitting, setSubmitting] = useState(false);
@@ -144,7 +146,7 @@ export function ReopenConfirmScreen({
     return (
       <SafeAreaView style={styles.container} testID="reopen-confirm-loading">
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color={T.color.accent.interactive} />
+          <ActivityIndicator size="large" color={theme.color.accent.interactive} />
         </View>
       </SafeAreaView>
     );
@@ -222,7 +224,7 @@ export function ReopenConfirmScreen({
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color={T.color.accent.interactive} />
+          <ActivityIndicator size="large" color={theme.color.accent.interactive} />
         </View>
       </SafeAreaView>
     );
@@ -283,7 +285,7 @@ export function ReopenConfirmScreen({
           accessibilityState={{ disabled: submitting }}
         >
           {submitting ? (
-            <ActivityIndicator size="small" color={T.color.text.primary} />
+            <ActivityIndicator size="small" color={theme.color.text.primary} />
           ) : (
             <Text style={styles.quietLinkText}>{t('stopTracking.reopen.confirm.quietConfirm')}</Text>
           )}
@@ -295,8 +297,9 @@ export function ReopenConfirmScreen({
 
 // ─── Styles — ห้องแม่ tokens ONLY ──────────────────────────────────────────────
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: T.color.surface.base },
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
+  container: { flex: 1, backgroundColor: t.color.surface.base },
   centered: {
     flex: 1,
     alignItems: 'center',
@@ -307,42 +310,42 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: { padding: 24, gap: 16 },
   title: {
-    fontFamily: T.type.heading1.fontFamily,
-    fontSize: T.type.heading1.size,
-    lineHeight: T.type.heading1.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.heading1.fontFamily,
+    fontSize: t.type.heading1.size,
+    lineHeight: t.type.heading1.lineHeight,
+    color: t.color.text.heading,
   },
   body: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.primary,
   },
   divider: {
     height: 1,
-    backgroundColor: T.color.surface.divider,
+    backgroundColor: t.color.surface.divider,
     marginVertical: 8,
   },
   noticeText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.primary,
     textAlign: 'center',
   },
   errorBox: {
-    backgroundColor: T.color.surface.subtle,
-    borderRadius: T.radius.md,
+    backgroundColor: t.color.surface.subtle,
+    borderRadius: t.radius.md,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
+    borderColor: t.color.surface.divider,
     padding: 16,
     gap: 8,
   },
   errorText: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
   },
   retryLink: {
     minHeight: 44,
@@ -350,26 +353,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   retryLinkText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
     textDecorationLine: 'underline',
   },
   goBackBtn: {
-    height: T.button.primary.height,
-    backgroundColor: T.button.primary.bg,
-    borderRadius: T.radius.pill,
+    height: t.button.primary.height,
+    backgroundColor: t.button.primary.bg,
+    borderRadius: t.radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 8,
   },
   goBackBtnDisabled: {
-    backgroundColor: T.scrim.amber,
+    backgroundColor: t.scrim.amber,
   },
   goBackBtnText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.text.onDark,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.text.onDark,
   },
   quietLink: {
     minHeight: 48,
@@ -378,9 +381,10 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   quietLinkText: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
   },
 });
+}

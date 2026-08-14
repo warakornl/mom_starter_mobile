@@ -48,8 +48,7 @@ import { consentStore } from '../consent/consentStore';
 import { consentQueue } from '../consent/consentSync';
 import { useT } from '../i18n/LanguageContext';
 import type { Locale } from '../auth/types';
-import { T } from '../theme/tokens';
-
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 // ─── Consent text version ─────────────────────────────────────────────────────
 
 /** Returns the consent text version tag for the given locale. */
@@ -90,6 +89,8 @@ export function ConsentScreen({
   onContinue,
 }: ConsentScreenProps): React.JSX.Element {
   const { t, locale } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   // ── Per-consent state ────────────────────────────────────────────────────────
   const [generalHealthGranted, setGeneralHealthGranted] = useState(false);
@@ -341,8 +342,8 @@ export function ConsentScreen({
                 }
               }}
               disabled={isSubmitting}
-              trackColor={{ false: T.color.surface.divider, true: T.color.accent.interactive }}
-              thumbColor={T.color.surface.base}
+              trackColor={{ false: theme.color.surface.divider, true: theme.color.accent.interactive }}
+              thumbColor={theme.color.surface.base}
               accessibilityLabel={`${t('consent.cloud_storage.title')}, ${cloudStorageGranted ? 'เปิดอยู่' : 'ปิดอยู่'}`}
               accessibilityRole="switch"
             />
@@ -414,7 +415,7 @@ export function ConsentScreen({
           accessibilityLabel={t('consent.screen.continue_btn')}
         >
           {isSubmitting ? (
-            <ActivityIndicator color={T.button.primary.text} size="small" />
+            <ActivityIndicator color={theme.button.primary.text} size="small" />
           ) : (
             <Text style={styles.continueBtnLabel}>
               {t('consent.screen.continue_btn')}
@@ -491,120 +492,121 @@ export function ConsentScreen({
   );
 }
 
-// ─── Styles — ALL values from T.* tokens; NO inline hex ──────────────────────
+// ─── Styles — ALL values from theme.* tokens; NO inline hex ──────────────────────
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: T.color.surface.base,             // #FBF6F1
+    backgroundColor: t.color.surface.base,             // #FBF6F1
   },
   scroll: {
-    padding: T.spacing[5],                              // 20dp (token, was raw 20)
-    paddingBottom: T.spacing[10],                       // 40dp (token, was raw 40)
+    padding: t.spacing[5],                              // 20dp (token, was raw 20)
+    paddingBottom: t.spacing[10],                       // 40dp (token, was raw 40)
   },
 
   // Title / subtitle
   displayTitle: {
     // 🟡 was made-up 28/45 (not a token pair) → nearest token is heading1 (24/39,
     // 1.625×) since display (32/52) reads oversized for this screen's title role.
-    fontFamily: T.type.heading1.fontFamily,             // Sarabun-SemiBold
-    fontSize: T.type.heading1.size,                     // 24sp
-    lineHeight: T.type.heading1.lineHeight,             // 39 (1.625× — Thai rule)
-    color: T.color.text.heading,                        // #4A2230 roselle-900
-    marginBottom: T.spacing[2],                         // 8dp
+    fontFamily: t.type.heading1.fontFamily,             // Sarabun-SemiBold
+    fontSize: t.type.heading1.size,                     // 24sp
+    lineHeight: t.type.heading1.lineHeight,             // 39 (1.625× — Thai rule)
+    color: t.color.text.heading,                        // #4A2230 roselle-900
+    marginBottom: t.spacing[2],                         // 8dp
     letterSpacing: 0,
   },
   subtitle: {
-    fontFamily: T.type.body.fontFamily,                 // Sarabun-Regular
-    fontSize: T.type.body.size,                         // 15sp
-    lineHeight: T.type.body.lineHeight,                 // 25
-    color: T.color.text.primary,                        // #7A3A52 roselle-700 (NOT #5F4A52)
-    marginBottom: T.spacing[6],                         // 24dp
+    fontFamily: t.type.body.fontFamily,                 // Sarabun-Regular
+    fontSize: t.type.body.size,                         // 15sp
+    lineHeight: t.type.body.lineHeight,                 // 25
+    color: t.color.text.primary,                        // #7A3A52 roselle-700 (NOT #5F4A52)
+    marginBottom: t.spacing[6],                         // 24dp
     letterSpacing: 0,
   },
 
   // Card (both items)
   card: {
-    backgroundColor: T.color.surface.subtle,            // #F5EDE6 ivory-200 (NOT white)
-    borderRadius: T.radius.lg,                          // 20dp (token, was raw 20)
+    backgroundColor: t.color.surface.subtle,            // #F5EDE6 ivory-200 (NOT white)
+    borderRadius: t.radius.lg,                          // 20dp (token, was raw 20)
     borderWidth: 1,
-    borderColor: T.color.surface.divider,               // #E8DDD5 (NOT #EBE1D9)
-    padding: T.spacing[4],                              // 16dp
-    marginBottom: T.spacing[4],                         // 16dp
+    borderColor: t.color.surface.divider,               // #E8DDD5 (NOT #EBE1D9)
+    padding: t.spacing[4],                              // 16dp
+    marginBottom: t.spacing[4],                         // 16dp
     elevation: 1,
-    shadowColor: T.color.text.heading,                  // #4A2230 (NOT raw #3A2A30)
+    shadowColor: t.color.text.heading,                  // #4A2230 (NOT raw #3A2A30)
     shadowOpacity: 0.04,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 1 },
   },
   cardGranted: {
-    backgroundColor: T.color.surface.wash.jade,         // #E4EDE7 jade-100 (NOT sage #EBF2EC)
-    borderColor: T.color.surface.divider,               // #E8DDD5
+    backgroundColor: t.color.surface.wash.jade,         // #E4EDE7 jade-100 (NOT sage #EBF2EC)
+    borderColor: t.color.surface.divider,               // #E8DDD5
   },
   cardTitle: {
-    fontFamily: T.type.heading2.fontFamily,             // Sarabun-SemiBold
-    fontSize: T.type.heading2.size,                     // 20sp (was 18)
-    lineHeight: T.type.heading2.lineHeight,             // 33
-    color: T.color.text.heading,                        // #4A2230
-    marginTop: T.spacing[1],                            // 4dp
-    marginBottom: T.spacing[1],                         // 4dp (was 6)
+    fontFamily: t.type.heading2.fontFamily,             // Sarabun-SemiBold
+    fontSize: t.type.heading2.size,                     // 20sp (was 18)
+    lineHeight: t.type.heading2.lineHeight,             // 33
+    color: t.color.text.heading,                        // #4A2230
+    marginTop: t.spacing[1],                            // 4dp
+    marginBottom: t.spacing[1],                         // 4dp (was 6)
     letterSpacing: 0,
   },
   cardBody: {
-    fontFamily: T.type.body.fontFamily,                 // Sarabun-Regular
-    fontSize: T.type.body.size,                         // 15sp
-    lineHeight: T.type.body.lineHeight,                 // 25
-    color: T.color.text.primary,                        // #7A3A52 roselle-700 (NOT #5F4A52)
-    marginBottom: T.spacing[1],                         // 4dp (was 6)
+    fontFamily: t.type.body.fontFamily,                 // Sarabun-Regular
+    fontSize: t.type.body.size,                         // 15sp
+    lineHeight: t.type.body.lineHeight,                 // 25
+    color: t.color.text.primary,                        // #7A3A52 roselle-700 (NOT #5F4A52)
+    marginBottom: t.spacing[1],                         // 4dp (was 6)
     letterSpacing: 0,
   },
   // DESIGN-REVIEWER GATE: cardCaption MUST use type.caption (13sp) + text.primary (7.70:1)
   cardCaption: {
-    fontFamily: T.type.caption.fontFamily,              // Sarabun-Regular
-    fontSize: T.type.caption.size,                      // 13sp
-    lineHeight: T.type.caption.lineHeight,              // 21
-    color: T.color.text.primary,                        // #7A3A52 roselle-700 (NOT banned #94818A)
-    marginBottom: T.spacing[3],                         // 12dp
+    fontFamily: t.type.caption.fontFamily,              // Sarabun-Regular
+    fontSize: t.type.caption.size,                      // 13sp
+    lineHeight: t.type.caption.lineHeight,              // 21
+    color: t.color.text.primary,                        // #7A3A52 roselle-700 (NOT banned #94818A)
+    marginBottom: t.spacing[3],                         // 12dp
     letterSpacing: 0,
   },
 
   // Status marks — decorative (accessibilityElementsHidden)
   markDue: {
     fontSize: 18,
-    color: T.color.text.primary,                        // #7A3A52 roselle-700
-    marginBottom: T.spacing[1],                         // 4dp
+    color: t.color.text.primary,                        // #7A3A52 roselle-700
+    marginBottom: t.spacing[1],                         // 4dp
   },
   markGranted: {
     fontSize: 18,
-    color: T.color.text.botanical,                      // #2F5042 jade-800 (NOT sage #4A7A56)
-    marginBottom: T.spacing[1],                         // 4dp
+    color: t.color.text.botanical,                      // #2F5042 jade-800 (NOT sage #4A7A56)
+    marginBottom: t.spacing[1],                         // 4dp
   },
 
   // Grant button (general_health item 1)
   grantBtn: {
-    backgroundColor: T.color.surface.subtle,            // #F5EDE6 ivory-200 (NOT white)
+    backgroundColor: t.color.surface.subtle,            // #F5EDE6 ivory-200 (NOT white)
     borderWidth: 1.5,
-    borderColor: T.color.accent.interactive,            // #9A5F0A amber-700 (NOT #A8505A)
-    borderRadius: T.radius.sm,                          // 6dp (was 8)
+    borderColor: t.color.accent.interactive,            // #9A5F0A amber-700 (NOT #A8505A)
+    borderRadius: t.radius.sm,                          // 6dp (was 8)
     paddingVertical: 12,
-    paddingHorizontal: T.spacing[4],                    // 16dp
+    paddingHorizontal: t.spacing[4],                    // 16dp
     alignItems: 'center',
     minHeight: 52,                                      // ≥52dp touch target
     justifyContent: 'center',
   },
   grantBtnGranted: {
-    backgroundColor: T.color.surface.wash.jade,         // jade-100 (NOT sage #EBF2EC)
-    borderColor: T.color.text.botanical,                // jade-800 (NOT sage #4A7A56)
+    backgroundColor: t.color.surface.wash.jade,         // jade-100 (NOT sage #EBF2EC)
+    borderColor: t.color.text.botanical,                // jade-800 (NOT sage #4A7A56)
   },
   grantBtnLabel: {
-    fontFamily: T.type.label.fontFamily,                // Sarabun-SemiBold
-    fontSize: T.type.label.size,                        // 15sp
-    lineHeight: T.type.label.lineHeight,                // 25
-    color: T.color.text.primary,                        // #7A3A52 roselle-700 (NOT #A8505A)
+    fontFamily: t.type.label.fontFamily,                // Sarabun-SemiBold
+    fontSize: t.type.label.size,                        // 15sp
+    lineHeight: t.type.label.lineHeight,                // 25
+    color: t.color.text.primary,                        // #7A3A52 roselle-700 (NOT #A8505A)
     letterSpacing: 0,
   },
   grantBtnLabelGranted: {
-    color: T.color.text.botanical,                      // jade-800 (NOT sage #3D6647)
+    color: t.color.text.botanical,                      // jade-800 (NOT sage #3D6647)
   },
 
   // cloud_storage toggle row
@@ -612,16 +614,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: T.spacing[2],                         // 8dp
+    marginBottom: t.spacing[2],                         // 8dp
   },
   cloudStorageTextGroup: {
     flex: 1,
   },
   offNote: {
-    fontFamily: T.type.caption.fontFamily,              // Sarabun-Regular
-    fontSize: T.type.caption.size,                      // 13sp
-    lineHeight: T.type.caption.lineHeight,              // 21
-    color: T.color.text.primary,                        // #7A3A52 (NOT banned #94818A)
+    fontFamily: t.type.caption.fontFamily,              // Sarabun-Regular
+    fontSize: t.type.caption.size,                      // 13sp
+    lineHeight: t.type.caption.lineHeight,              // 21
+    color: t.color.text.primary,                        // #7A3A52 (NOT banned #94818A)
     letterSpacing: 0,
   },
 
@@ -629,95 +631,95 @@ const styles = StyleSheet.create({
   policyRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: T.spacing[4],                         // 16dp
+    marginBottom: t.spacing[4],                         // 16dp
   },
   caption: {
-    fontFamily: T.type.caption.fontFamily,              // Sarabun-Regular
-    fontSize: T.type.caption.size,                      // 13sp
-    lineHeight: T.type.caption.lineHeight,              // 21
-    color: T.color.text.primary,                        // #7A3A52 (NOT banned #94818A)
+    fontFamily: t.type.caption.fontFamily,              // Sarabun-Regular
+    fontSize: t.type.caption.size,                      // 13sp
+    lineHeight: t.type.caption.lineHeight,              // 21
+    color: t.color.text.primary,                        // #7A3A52 (NOT banned #94818A)
     letterSpacing: 0,
   },
   policyLink: {
-    fontFamily: T.type.caption.fontFamily,              // Sarabun-Regular
-    fontSize: T.type.caption.size,                      // 13sp
-    lineHeight: T.type.caption.lineHeight,              // 21
-    color: T.color.accent.interactive,                  // amber-700 (NOT #A8505A)
+    fontFamily: t.type.caption.fontFamily,              // Sarabun-Regular
+    fontSize: t.type.caption.size,                      // 13sp
+    lineHeight: t.type.caption.lineHeight,              // 21
+    color: t.color.accent.interactive,                  // amber-700 (NOT #A8505A)
     letterSpacing: 0,
   },
 
   // Error panel
   errorPanel: {
-    backgroundColor: T.color.surface.subtle,            // #F5EDE6 (NOT #F5F0ED)
-    borderRadius: T.radius.sm,                          // 6dp
-    padding: T.spacing[3],                              // 12dp
-    marginBottom: T.spacing[3],                         // 12dp
+    backgroundColor: t.color.surface.subtle,            // #F5EDE6 (NOT #F5F0ED)
+    borderRadius: t.radius.sm,                          // 6dp
+    padding: t.spacing[3],                              // 12dp
+    marginBottom: t.spacing[3],                         // 12dp
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
   errorPanelText: {
     flex: 1,
-    fontFamily: T.type.body.fontFamily,                 // Sarabun-Regular
-    fontSize: T.type.body.size,                         // 15sp
-    lineHeight: T.type.body.lineHeight,                 // 25
-    color: T.color.text.primary,                        // #7A3A52 (NOT #5F4A52)
+    fontFamily: t.type.body.fontFamily,                 // Sarabun-Regular
+    fontSize: t.type.body.size,                         // 15sp
+    lineHeight: t.type.body.lineHeight,                 // 25
+    color: t.color.text.primary,                        // #7A3A52 (NOT #5F4A52)
     letterSpacing: 0,
   },
   retryBtn: {
-    marginLeft: T.spacing[3],                           // 12dp
-    paddingHorizontal: T.spacing[3],                    // 12dp
+    marginLeft: t.spacing[3],                           // 12dp
+    paddingHorizontal: t.spacing[3],                    // 12dp
     minHeight: 48,                                      // ≥48dp touch target (was paddingVertical 4)
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: T.radius.sm,                          // 6dp (was 6)
+    borderRadius: t.radius.sm,                          // 6dp (was 6)
     borderWidth: 1,
-    borderColor: T.color.text.primary,                  // #7A3A52 (NOT #A8505A)
+    borderColor: t.color.text.primary,                  // #7A3A52 (NOT #A8505A)
   },
   retryBtnLabel: {
-    fontFamily: T.type.label.fontFamily,                // Sarabun-SemiBold
-    fontSize: T.type.body.size,                         // 15sp
-    color: T.color.text.primary,                        // #7A3A52 (NOT #A8505A)
+    fontFamily: t.type.label.fontFamily,                // Sarabun-SemiBold
+    fontSize: t.type.body.size,                         // 15sp
+    color: t.color.text.primary,                        // #7A3A52 (NOT #A8505A)
     letterSpacing: 0,
   },
 
   // Continue button — amber-700 CTA
   continueBtn: {
-    backgroundColor: T.button.primary.bg,               // #9A5F0A amber-700 (NOT #A8505A)
-    borderRadius: T.button.primary.radius,              // 14dp
-    minHeight: T.button.primary.height,                 // 52dp
+    backgroundColor: t.button.primary.bg,               // #9A5F0A amber-700 (NOT #A8505A)
+    borderRadius: t.button.primary.radius,              // 14dp
+    minHeight: t.button.primary.height,                 // 52dp
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: T.spacing[3],                         // 12dp
+    marginBottom: t.spacing[3],                         // 12dp
   },
   continueBtnDisabled: {
     opacity: 0.6,
   },
   continueBtnLabel: {
-    fontFamily: T.type.label.fontFamily,                // Sarabun-SemiBold
-    fontSize: T.type.label.size,                        // 15sp
-    lineHeight: T.type.label.lineHeight,                // 25
-    color: T.button.primary.text,                       // #FBF6F1 (NOT raw #FFFFFF)
+    fontFamily: t.type.label.fontFamily,                // Sarabun-SemiBold
+    fontSize: t.type.label.size,                        // 15sp
+    lineHeight: t.type.label.lineHeight,                // 25
+    color: t.button.primary.text,                       // #FBF6F1 (NOT raw #FFFFFF)
     letterSpacing: 0,
   },
 
   // Health required note
   healthRequiredNote: {
-    fontFamily: T.type.body.fontFamily,                 // Sarabun-Regular
-    fontSize: T.type.body.size,                         // 15sp
-    lineHeight: T.type.body.lineHeight,                 // 25
-    color: T.color.text.primary,                        // #7A3A52 (NOT #5F4A52)
+    fontFamily: t.type.body.fontFamily,                 // Sarabun-Regular
+    fontSize: t.type.body.size,                         // 15sp
+    lineHeight: t.type.body.lineHeight,                 // 25
+    color: t.color.text.primary,                        // #7A3A52 (NOT #5F4A52)
     textAlign: 'center',
-    marginBottom: T.spacing[2],                         // 8dp
+    marginBottom: t.spacing[2],                         // 8dp
     letterSpacing: 0,
   },
 
   // Change later note — PDPA trust marker
   changeLaterNote: {
-    fontFamily: T.type.caption.fontFamily,              // Sarabun-Regular
-    fontSize: T.type.caption.size,                      // 13sp
-    lineHeight: T.type.caption.lineHeight,              // 21
-    color: T.color.text.primary,                        // #7A3A52 roselle-700 (NOT banned #94818A)
+    fontFamily: t.type.caption.fontFamily,              // Sarabun-Regular
+    fontSize: t.type.caption.size,                      // 13sp
+    lineHeight: t.type.caption.lineHeight,              // 21
+    color: t.color.text.primary,                        // #7A3A52 roselle-700 (NOT banned #94818A)
     textAlign: 'center',
     letterSpacing: 0,
   },
@@ -725,45 +727,45 @@ const styles = StyleSheet.create({
   // Skip sheet (bottom sheet modal)
   sheetOverlay: {
     flex: 1,
-    backgroundColor: T.scrim.color,                     // roselle-900 tinted scrim (token, was raw rgba(58,42,48,0.4))
+    backgroundColor: t.scrim.color,                     // roselle-900 tinted scrim (token, was raw rgba(58,42,48,0.4))
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: T.color.surface.subtle,            // #F5EDE6 (NOT white)
-    borderTopLeftRadius: T.radius.lg,                   // 20dp
-    borderTopRightRadius: T.radius.lg,                  // 20dp
-    padding: T.spacing[6],                              // 24dp
-    paddingBottom: T.spacing[10],                       // 40dp (token, was raw 40)
+    backgroundColor: t.color.surface.subtle,            // #F5EDE6 (NOT white)
+    borderTopLeftRadius: t.radius.lg,                   // 20dp
+    borderTopRightRadius: t.radius.lg,                  // 20dp
+    padding: t.spacing[6],                              // 24dp
+    paddingBottom: t.spacing[10],                       // 40dp (token, was raw 40)
   },
   sheetTitle: {
-    fontFamily: T.type.heading2.fontFamily,             // Sarabun-SemiBold
-    fontSize: T.type.heading2.size,                     // 20sp
-    lineHeight: T.type.heading2.lineHeight,             // 33
-    color: T.color.text.heading,                        // #4A2230 (NOT raw #3A2A30)
-    marginBottom: T.spacing[3],                         // 12dp
+    fontFamily: t.type.heading2.fontFamily,             // Sarabun-SemiBold
+    fontSize: t.type.heading2.size,                     // 20sp
+    lineHeight: t.type.heading2.lineHeight,             // 33
+    color: t.color.text.heading,                        // #4A2230 (NOT raw #3A2A30)
+    marginBottom: t.spacing[3],                         // 12dp
     letterSpacing: 0,
   },
   sheetBody: {
-    fontFamily: T.type.body.fontFamily,                 // Sarabun-Regular
-    fontSize: T.type.body.size,                         // 15sp
-    lineHeight: T.type.body.lineHeight,                 // 25
-    color: T.color.text.primary,                        // #7A3A52 (NOT #5F4A52)
-    marginBottom: T.spacing[6],                         // 24dp
+    fontFamily: t.type.body.fontFamily,                 // Sarabun-Regular
+    fontSize: t.type.body.size,                         // 15sp
+    lineHeight: t.type.body.lineHeight,                 // 25
+    color: t.color.text.primary,                        // #7A3A52 (NOT #5F4A52)
+    marginBottom: t.spacing[6],                         // 24dp
     letterSpacing: 0,
   },
   sheetPrimaryBtn: {
-    backgroundColor: T.button.primary.bg,               // amber-700 (NOT #A8505A)
-    borderRadius: T.button.primary.radius,              // 14dp
-    minHeight: T.button.primary.height,                 // 52dp
+    backgroundColor: t.button.primary.bg,               // amber-700 (NOT #A8505A)
+    borderRadius: t.button.primary.radius,              // 14dp
+    minHeight: t.button.primary.height,                 // 52dp
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: T.spacing[3],                         // 12dp
+    marginBottom: t.spacing[3],                         // 12dp
   },
   sheetPrimaryBtnLabel: {
-    fontFamily: T.type.label.fontFamily,                // Sarabun-SemiBold
-    fontSize: T.type.label.size,                        // 15sp
-    lineHeight: T.type.label.lineHeight,                // 25
-    color: T.button.primary.text,                       // #FBF6F1
+    fontFamily: t.type.label.fontFamily,                // Sarabun-SemiBold
+    fontSize: t.type.label.size,                        // 15sp
+    lineHeight: t.type.label.lineHeight,                // 25
+    color: t.button.primary.text,                       // #FBF6F1
     letterSpacing: 0,
   },
   sheetQuietBtn: {
@@ -772,10 +774,11 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   sheetQuietBtnLabel: {
-    fontFamily: T.type.label.fontFamily,                // Sarabun-SemiBold
-    fontSize: T.type.label.size,                        // 15sp
-    lineHeight: T.type.label.lineHeight,                // 25
-    color: T.color.text.primary,                        // #7A3A52 (NOT old rose/700 #8E3A44)
+    fontFamily: t.type.label.fontFamily,                // Sarabun-SemiBold
+    fontSize: t.type.label.size,                        // 15sp
+    lineHeight: t.type.label.lineHeight,                // 25
+    color: t.color.text.primary,                        // #7A3A52 (NOT old rose/700 #8E3A44)
     letterSpacing: 0,
   },
 });
+}

@@ -46,6 +46,7 @@ import { NavigationContainer } from '@react-navigation/native';
 
 import { CalendarScreen } from './CalendarScreen';
 import { LanguageProvider } from '../i18n/LanguageContext';
+import { ThemeProvider } from '../theme/ThemeContext';
 import { InMemoryTokenStorage } from '../auth/tokenStorage';
 import { calendarSyncStore } from '../sync/calendarSyncStore';
 import { consentStore } from '../consent/consentStore';
@@ -107,9 +108,11 @@ const baseProps = {
 function renderCalendar(lifecycle: 'pregnant' | 'postpartum' | 'ended' | undefined) {
   return render(
     <NavigationContainer>
+      <ThemeProvider>
       <LanguageProvider>
         <CalendarScreen {...baseProps} lifecycle={lifecycle} />
       </LanguageProvider>
+      </ThemeProvider>
     </NavigationContainer>,
   );
 }

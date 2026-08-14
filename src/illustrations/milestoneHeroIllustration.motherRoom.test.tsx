@@ -25,6 +25,14 @@ jest.mock('react-native-svg', () => {
   };
 });
 
+jest.mock('../theme/ThemeContext', () => ({
+  useTheme: jest.fn(() => ({
+    mode: 'light',
+    setMode: jest.fn(),
+    resolvedScheme: 'light',
+    t: jest.requireActual('../theme/tokens').tokens.light,
+  })),
+}));
 import React from 'react';
 import { MilestoneHeroIllustration } from './MilestoneHeroIllustration';
 

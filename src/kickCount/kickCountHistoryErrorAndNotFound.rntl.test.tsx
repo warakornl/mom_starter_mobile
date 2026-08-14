@@ -22,6 +22,7 @@ import { KickCountHistoryScreen } from './KickCountHistoryScreen';
 import { KickCountDetailScreen } from './KickCountDetailScreen';
 import { KickCountSummaryScreen } from './KickCountSummaryScreen';
 import { LanguageProvider } from '../i18n/LanguageContext';
+import { ThemeProvider } from '../theme/ThemeContext';
 import { kickCountSyncStore } from './kickCountSyncStore';
 
 jest.mock('./kickCountSyncStore', () => ({
@@ -62,9 +63,11 @@ describe('KickCountHistoryScreen — error + offline states (fail-on-revert)', (
 
     render(
       <NavigationContainer>
-        <LanguageProvider>
+        <ThemeProvider>
+      <LanguageProvider>
           <KickCountHistoryScreen {...baseProps} />
         </LanguageProvider>
+      </ThemeProvider>
       </NavigationContainer>,
     );
 
@@ -87,9 +90,11 @@ describe('KickCountHistoryScreen — error + offline states (fail-on-revert)', (
 
     render(
       <NavigationContainer>
-        <LanguageProvider>
+        <ThemeProvider>
+      <LanguageProvider>
           <KickCountHistoryScreen {...baseProps} isOffline />
         </LanguageProvider>
+      </ThemeProvider>
       </NavigationContainer>,
     );
 
@@ -110,9 +115,11 @@ describe('KickCountDetailScreen — not-found state (fail-on-revert)', () => {
 
     render(
       <NavigationContainer>
-        <LanguageProvider>
+        <ThemeProvider>
+      <LanguageProvider>
           <KickCountDetailScreen />
         </LanguageProvider>
+      </ThemeProvider>
       </NavigationContainer>,
     );
 
@@ -135,9 +142,11 @@ describe('KickCountSummaryScreen — not-found state (fail-on-revert)', () => {
 
     render(
       <NavigationContainer>
-        <LanguageProvider>
+        <ThemeProvider>
+      <LanguageProvider>
           <KickCountSummaryScreen />
         </LanguageProvider>
+      </ThemeProvider>
       </NavigationContainer>,
     );
 

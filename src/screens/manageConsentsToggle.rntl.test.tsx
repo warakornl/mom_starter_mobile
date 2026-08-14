@@ -37,6 +37,7 @@ import { ManageConsentsScreen } from './ManageConsentsScreen';
 import { consentStore } from '../consent/consentStore';
 import { consentQueue } from '../consent/consentSync';
 import { LanguageProvider } from '../i18n/LanguageContext';
+import { ThemeProvider } from '../theme/ThemeContext';
 import type { TokenStorage } from '../auth/tokenStorage';
 
 const TOKEN_STORAGE: TokenStorage = {
@@ -82,13 +83,15 @@ describe('ManageConsentsScreen — toggle ON', () => {
     global.fetch = fetchMock;
 
     render(
+      <ThemeProvider>
       <LanguageProvider>
         <ManageConsentsScreen
           tokenStorage={TOKEN_STORAGE}
           apiBaseUrl="https://api.test.invalid"
           onBack={jest.fn()}
         />
-      </LanguageProvider>,
+      </LanguageProvider>
+      </ThemeProvider>,
     );
 
     // The Switch itself is accessibilityElementsHidden (the parent row carries
@@ -129,13 +132,15 @@ describe('ManageConsentsScreen — toggle ON', () => {
     global.fetch = fetchMock;
 
     render(
+      <ThemeProvider>
       <LanguageProvider>
         <ManageConsentsScreen
           tokenStorage={TOKEN_STORAGE}
           apiBaseUrl="https://api.test.invalid"
           onBack={jest.fn()}
         />
-      </LanguageProvider>,
+      </LanguageProvider>
+      </ThemeProvider>,
     );
 
     const toggle = await screen.findByTestId('consent-manage-toggle-general-health', {
@@ -162,13 +167,15 @@ describe('ManageConsentsScreen — toggle ON', () => {
     global.fetch = fetchMock;
 
     render(
+      <ThemeProvider>
       <LanguageProvider>
         <ManageConsentsScreen
           tokenStorage={TOKEN_STORAGE}
           apiBaseUrl="https://api.test.invalid"
           onBack={jest.fn()}
         />
-      </LanguageProvider>,
+      </LanguageProvider>
+      </ThemeProvider>,
     );
 
     // The Switch itself is accessibilityElementsHidden (the parent row carries
@@ -199,13 +206,15 @@ describe('ManageConsentsScreen — toggle ON', () => {
 describe('ManageConsentsScreen — footer policy/history rows (no dead link role)', () => {
   it('renders the policy and history rows as plain text — NOT accessibilityRole="link"', async () => {
     render(
+      <ThemeProvider>
       <LanguageProvider>
         <ManageConsentsScreen
           tokenStorage={TOKEN_STORAGE}
           apiBaseUrl="https://api.test.invalid"
           onBack={jest.fn()}
         />
-      </LanguageProvider>,
+      </LanguageProvider>
+      </ThemeProvider>,
     );
 
     const policyRow = await screen.findByTestId('consent-manage-policy-link');

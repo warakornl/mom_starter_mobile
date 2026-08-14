@@ -35,7 +35,7 @@ import {
   SafeAreaView,
 } from 'react-native';
 
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { useT } from '../i18n/LanguageContext';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -48,6 +48,8 @@ export interface PrivacyPolicyScreenProps {
 
 export function PrivacyPolicyScreen({ onBack }: PrivacyPolicyScreenProps): React.JSX.Element {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   return (
     <SafeAreaView testID="privacy-policy-screen" style={styles.root}>
@@ -74,50 +76,52 @@ export function PrivacyPolicyScreen({ onBack }: PrivacyPolicyScreenProps): React
 
 // ─── Styles — ห้องแม่ tokens only ─────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: T.color.surface.base,
+    backgroundColor: t.color.surface.base,
   },
   scroll: {
-    padding: T.spacing[5],
-    paddingBottom: T.spacing[10],
+    padding: t.spacing[5],
+    paddingBottom: t.spacing[10],
   },
 
-  backRow: { marginBottom: T.spacing[2], minHeight: 48, justifyContent: 'center' },
+  backRow: { marginBottom: t.spacing[2], minHeight: 48, justifyContent: 'center' },
   backText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.accent.interactive,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.accent.interactive,
     fontWeight: '500',
   },
 
   screenTitle: {
-    fontFamily: T.type.heading1.fontFamily,
-    fontSize: T.type.heading1.size,
-    lineHeight: T.type.heading1.lineHeight,
-    color: T.color.text.heading,
-    marginBottom: T.spacing[6],
+    fontFamily: t.type.heading1.fontFamily,
+    fontSize: t.type.heading1.size,
+    lineHeight: t.type.heading1.lineHeight,
+    color: t.color.text.heading,
+    marginBottom: t.spacing[6],
   },
 
   noticePanel: {
-    backgroundColor: T.color.surface.subtle,
-    borderRadius: T.radius.md,
-    padding: T.spacing[4],
+    backgroundColor: t.color.surface.subtle,
+    borderRadius: t.radius.md,
+    padding: t.spacing[4],
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
+    borderColor: t.color.surface.divider,
   },
   noticeText: {
-    fontFamily: T.type.bodyLarge.fontFamily,
-    fontSize: T.type.bodyLarge.size,
-    lineHeight: T.type.bodyLarge.lineHeight,
-    color: T.color.text.heading,
-    marginBottom: T.spacing[3],
+    fontFamily: t.type.bodyLarge.fontFamily,
+    fontSize: t.type.bodyLarge.size,
+    lineHeight: t.type.bodyLarge.lineHeight,
+    color: t.color.text.heading,
+    marginBottom: t.spacing[3],
   },
   subNoteText: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.botanical,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.botanical,
   },
 });
+}

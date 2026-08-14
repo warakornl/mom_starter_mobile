@@ -10,7 +10,7 @@
  * Swipe-to-dismiss: DISABLED (ม.19 — explicit choice required).
  * Default OFF (ไม่ pre-tick, ไม่ default เปิด — AC-1.5, ม.19).
  *
- * Tokens: ห้องแม่ palette — consume T.color/T.spacing/T.radius/T.type only.
+ * Tokens: ห้องแม่ palette — consume theme.color/theme.spacing/theme.radius/theme.type only.
  * Trace: screens spec §2, functional §5.1, compliance §5, legal copy-doc v1.0.
  *
  * SECURITY: no health data in props or navigation params (SD-9).
@@ -26,8 +26,7 @@ import {
   Modal,
   ActivityIndicator,
 } from 'react-native';
-import { T } from '../../theme/tokens';
-
+import { useTheme, type ThemeTokens } from '../../theme/ThemeContext';
 /**
  * How long the CS-1b decline-reassurance state stays visible before the sheet
  * auto-dismisses (calls onDecline()). Gives the user time to read
@@ -107,6 +106,8 @@ export function CalendarSyncConsentSheet({
   onDecline,
   locale = 'th',
 }: CalendarSyncConsentSheetProps) {
+  const { t: theme } = useTheme();
+  const s = makeStyles(theme);
   const [declined, setDeclined] = useState(false);
   const [loading,  setLoading]  = useState(false);
   const autoDismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -282,7 +283,7 @@ export function CalendarSyncConsentSheet({
               accessibilityState={{ busy: loading }}
             >
               {loading ? (
-                <ActivityIndicator color={T.color.text.onDark} />
+                <ActivityIndicator color={theme.color.text.onDark} />
               ) : (
                 <Text style={s.primaryBtnText}>
                   {th ? COPY.grant_btn_th : COPY.grant_btn_en}
@@ -315,111 +316,113 @@ export function CalendarSyncConsentSheet({
 
 // ─── Styles — ห้องแม่ tokens only (no inline hex/px) ──────────────────────────
 
-const s = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: T.scrim.color,
+    backgroundColor: t.scrim.color,
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: T.color.surface.base,
-    borderTopLeftRadius: T.radius.lg,
-    borderTopRightRadius: T.radius.lg,
+    backgroundColor: t.color.surface.base,
+    borderTopLeftRadius: t.radius.lg,
+    borderTopRightRadius: t.radius.lg,
     maxHeight: '92%' as unknown as number,  // RN accepts string for maxHeight
   },
   scrollContent: {
-    padding: T.spacing[4],
-    paddingBottom: T.spacing[2],
+    padding: t.spacing[4],
+    paddingBottom: t.spacing[2],
   },
   headline: {
-    fontFamily: T.type.heading2.fontFamily,
-    fontSize:   T.type.heading2.size,
-    lineHeight: T.type.heading2.lineHeight,
-    color:      T.color.text.heading,
-    marginBottom: T.spacing[3],
+    fontFamily: t.type.heading2.fontFamily,
+    fontSize:   t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    color:      t.color.text.heading,
+    marginBottom: t.spacing[3],
   },
   body: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize:   T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color:      T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize:   t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color:      t.color.text.primary,
   },
   caption: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize:   T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color:      T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize:   t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color:      t.color.text.primary,
   },
   captionMuted: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize:   T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color:      T.color.text.secondary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize:   t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color:      t.color.text.secondary,
   },
   infoBox: {
-    backgroundColor: T.color.surface.subtle,
-    borderColor:     T.color.surface.divider,
+    backgroundColor: t.color.surface.subtle,
+    borderColor:     t.color.surface.divider,
     borderWidth:     1,
-    borderRadius:    T.radius.md,
-    padding:         T.spacing[4],
-    marginTop:       T.spacing[3],
+    borderRadius:    t.radius.md,
+    padding:         t.spacing[4],
+    marginTop:       t.spacing[3],
   },
   infoBoxTitle: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize:   T.type.label.size,
-    lineHeight: T.type.label.lineHeight,
-    color:      T.color.text.primary,
-    marginBottom: T.spacing[1],
+    fontFamily: t.type.label.fontFamily,
+    fontSize:   t.type.label.size,
+    lineHeight: t.type.label.lineHeight,
+    color:      t.color.text.primary,
+    marginBottom: t.spacing[1],
   },
   divider: {
     height:          1,
-    backgroundColor: T.color.surface.divider,
-    marginVertical:  T.spacing[3],
+    backgroundColor: t.color.surface.divider,
+    marginVertical:  t.spacing[3],
   },
-  mt12: { marginTop: T.spacing[3] },
-  mt8:  { marginTop: T.spacing[2] },
+  mt12: { marginTop: t.spacing[3] },
+  mt8:  { marginTop: t.spacing[2] },
   stickyButtons: {
-    padding:    T.spacing[4],
-    paddingTop: T.spacing[2],
-    gap:        T.spacing[2],
+    padding:    t.spacing[4],
+    paddingTop: t.spacing[2],
+    gap:        t.spacing[2],
   },
   primaryBtn: {
-    backgroundColor: T.color.accent.interactive,
-    borderRadius:    T.radius.pill,
-    minHeight:       T.button.primary.height,
+    backgroundColor: t.color.accent.interactive,
+    borderRadius:    t.radius.pill,
+    minHeight:       t.button.primary.height,
     alignItems:      'center',
     justifyContent:  'center',
-    paddingHorizontal: T.spacing[4],
+    paddingHorizontal: t.spacing[4],
   },
   primaryBtnDisabled: {
     opacity: 0.6,
   },
   primaryBtnText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize:   T.type.label.size,
-    lineHeight: T.type.label.lineHeight,
-    color:      T.color.text.onDark,
+    fontFamily: t.type.label.fontFamily,
+    fontSize:   t.type.label.size,
+    lineHeight: t.type.label.lineHeight,
+    color:      t.color.text.onDark,
   },
   quietBtn: {
-    borderRadius:    T.radius.pill,
-    minHeight:       T.button.primary.height,
+    borderRadius:    t.radius.pill,
+    minHeight:       t.button.primary.height,
     alignItems:      'center',
     justifyContent:  'center',
-    paddingHorizontal: T.spacing[4],
+    paddingHorizontal: t.spacing[4],
   },
   quietBtnBordered: {
     borderWidth:     1,
-    borderColor:     T.color.surface.divider,
-    borderRadius:    T.radius.pill,
-    minHeight:       T.button.primary.height,
+    borderColor:     t.color.surface.divider,
+    borderRadius:    t.radius.pill,
+    minHeight:       t.button.primary.height,
     alignItems:      'center',
     justifyContent:  'center',
-    paddingHorizontal: T.spacing[4],
+    paddingHorizontal: t.spacing[4],
   },
   quietBtnText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize:   T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color:      T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize:   t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color:      t.color.text.primary,
   },
 });
+}

@@ -47,8 +47,7 @@ import {
 } from 'react-native';
 import { MilestoneHeroIllustration } from '../illustrations/MilestoneHeroIllustration';
 import { useT } from '../i18n/LanguageContext';
-import { T } from '../theme/tokens';
-
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 /**
@@ -187,6 +186,8 @@ function resolveState(
 // ─── Section heading ──────────────────────────────────────────────────────────
 
 function SectionHeading({ label }: { label: string }): React.JSX.Element {
+  const { t: theme } = useTheme();
+  const sheetStyles = makeSheetStyles(theme);
   return (
     <Text
       style={sheetStyles.sectionLabel}
@@ -214,6 +215,8 @@ export function WeeklyMilestoneSheet({
   gestationalWeek,
 }: WeeklyMilestoneSheetProps): React.JSX.Element {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const sheetStyles = makeSheetStyles(theme);
   const errorText = t('milestone.error');
   // FIX (permanent-skeleton bug): `content` now falls back to the static
   // catalog resolved from `gestationalWeek` when the caller (HomeTabScreen)
@@ -271,7 +274,7 @@ export function WeeklyMilestoneSheet({
               Normal: animated=true (400ms path-length grow on sheet open) */}
           <View style={sheetStyles.heroWrapper}>
             <MilestoneHeroIllustration
-              color={T.color.accent.botanical}
+              color={theme.color.accent.botanical}
               animated={!isLoss}
             />
           </View>
@@ -363,35 +366,36 @@ export function WeeklyMilestoneSheet({
 
 // ─── Styles (tokens only — no inline hex or px) ───────────────────────────────
 
-const sheetStyles = StyleSheet.create({
+function makeSheetStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: T.scrim.color, // roselle-900-tinted modal backdrop (T.scrim; decorative)
+    backgroundColor: t.scrim.color, // roselle-900-tinted modal backdrop (t.scrim; decorative)
   },
 
   sheet: {
-    backgroundColor: T.color.surface.base,   // ivory-100 #FBF6F1 (§4.2)
-    borderTopLeftRadius: T.radius.lg,         // 20dp top corners (§4.2)
-    borderTopRightRadius: T.radius.lg,
-    paddingHorizontal: T.spacing[4],          // 16dp
-    paddingTop: T.spacing[3],                 // 12dp above drag handle
-    paddingBottom: T.spacing[6],              // 24dp + safe area bottom (§4.2)
+    backgroundColor: t.color.surface.base,   // ivory-100 #FBF6F1 (§4.2)
+    borderTopLeftRadius: t.radius.lg,         // 20dp top corners (§4.2)
+    borderTopRightRadius: t.radius.lg,
+    paddingHorizontal: t.spacing[4],          // 16dp
+    paddingTop: t.spacing[3],                 // 12dp above drag handle
+    paddingBottom: t.spacing[6],              // 24dp + safe area bottom (§4.2)
     // §4.2: elev/2 — y8 blur24 rgba(74,34,48,0.12)
-    shadowColor: T.elev[2].shadowColor,
-    shadowOffset: T.elev[2].shadowOffset,
-    shadowOpacity: T.elev[2].shadowOpacity,
-    shadowRadius: T.elev[2].shadowRadius,
-    elevation: T.elev[2].elevation,
+    shadowColor: t.elev[2].shadowColor,
+    shadowOffset: t.elev[2].shadowOffset,
+    shadowOpacity: t.elev[2].shadowOpacity,
+    shadowRadius: t.elev[2].shadowRadius,
+    elevation: t.elev[2].elevation,
   },
 
   // §4.2: Drag handle — 4dp × 32dp, ivory-200 pill, centered, decorative
   dragHandle: {
     width: 32,
     height: 4,
-    borderRadius: T.radius.pill,
-    backgroundColor: T.color.surface.subtle,  // ivory-200 #F5EDE6
+    borderRadius: t.radius.pill,
+    backgroundColor: t.color.surface.subtle,  // ivory-200 #F5EDE6
     alignSelf: 'center',
-    marginBottom: T.spacing[3],               // 12dp below handle
+    marginBottom: t.spacing[3],               // 12dp below handle
   },
 
   // §4.2: ← ปิด close button — 48dp tap target
@@ -400,104 +404,105 @@ const sheetStyles = StyleSheet.create({
     minWidth: 48,
     justifyContent: 'center',
     alignSelf: 'flex-start',
-    paddingVertical: T.spacing[2],            // 8dp
-    paddingHorizontal: T.spacing[3],          // 12dp
+    paddingVertical: t.spacing[2],            // 8dp
+    paddingHorizontal: t.spacing[3],          // 12dp
   },
   closeButtonText: {
-    fontFamily: T.type.label.fontFamily,      // Sarabun-SemiBold
-    fontSize: T.type.label.size,              // 15sp
-    lineHeight: T.type.label.lineHeight,      // 24sp
-    color: T.color.text.botanical,            // jade-800 #2F5042 (8.36:1 AAA)
+    fontFamily: t.type.label.fontFamily,      // Sarabun-SemiBold
+    fontSize: t.type.label.size,              // 15sp
+    lineHeight: t.type.label.lineHeight,      // 24sp
+    color: t.color.text.botanical,            // jade-800 #2F5042 (8.36:1 AAA)
   },
 
   scroll: { maxHeight: 520 },
   scrollContent: {
-    gap: T.spacing[4],                        // 16dp between sections
-    paddingBottom: T.spacing[6],              // 24dp above safe area
+    gap: t.spacing[4],                        // 16dp between sections
+    paddingBottom: t.spacing[6],              // 24dp above safe area
   },
 
   // §4.2: Botanical hero centered
   heroWrapper: {
     alignItems: 'center',
-    paddingVertical: T.spacing[2],            // 8dp
+    paddingVertical: t.spacing[2],            // 8dp
   },
 
   section: {
-    gap: T.spacing[3],                        // 12dp within section
+    gap: t.spacing[3],                        // 12dp within section
   },
 
   // §4.2: 1px #E8DDD5 section divider
   sectionDivider: {
     height: 1,
-    backgroundColor: T.color.surface.divider, // #E8DDD5
+    backgroundColor: t.color.surface.divider, // #E8DDD5
   },
 
   // §4.2: Section label — jade-600 at 15sp (§0 R4: ≥15sp ✓)
   sectionLabel: {
-    fontFamily: T.type.label.fontFamily,      // Sarabun-SemiBold
-    fontSize: T.type.label.size,              // 15sp — R4 ≥15sp ✓
-    lineHeight: T.type.label.lineHeight,      // 24sp (1.6× Thai rule ✓)
-    color: T.color.text.secondary,            // jade-600 #4A7A5C — R4 ≥15sp ✓
+    fontFamily: t.type.label.fontFamily,      // Sarabun-SemiBold
+    fontSize: t.type.label.size,              // 15sp — R4 ≥15sp ✓
+    lineHeight: t.type.label.lineHeight,      // 24sp (1.6× Thai rule ✓)
+    color: t.color.text.secondary,            // jade-600 #4A7A5C — R4 ≥15sp ✓
   },
 
   // §4.2: Baby body text — Sarabun/400 17sp bodyLarge roselle-700
   bodyLargeText: {
-    fontFamily: T.type.bodyLarge.fontFamily,  // Sarabun-Regular
-    fontSize: T.type.bodyLarge.size,          // 17sp
-    lineHeight: T.type.bodyLarge.lineHeight,  // 28sp
-    color: T.color.text.primary,              // roselle-700 #7A3A52 (7.70:1 AAA)
+    fontFamily: t.type.bodyLarge.fontFamily,  // Sarabun-Regular
+    fontSize: t.type.bodyLarge.size,          // 17sp
+    lineHeight: t.type.bodyLarge.lineHeight,  // 28sp
+    color: t.color.text.primary,              // roselle-700 #7A3A52 (7.70:1 AAA)
   },
 
   // §4.2: Self-care + tip text — Sarabun/400 15sp body roselle-700
   bodyText: {
-    fontFamily: T.type.body.fontFamily,       // Sarabun-Regular
-    fontSize: T.type.body.size,               // 15sp
-    lineHeight: T.type.body.lineHeight,       // 25sp (1.667× Thai rule ✓)
-    color: T.color.text.primary,              // roselle-700 #7A3A52
+    fontFamily: t.type.body.fontFamily,       // Sarabun-Regular
+    fontSize: t.type.body.size,               // 15sp
+    lineHeight: t.type.body.lineHeight,       // 25sp (1.667× Thai rule ✓)
+    color: t.color.text.primary,              // roselle-700 #7A3A52
   },
 
   // §4.2: Empty state text — jade-600 at 15sp (R4 ✓)
   emptyText: {
-    fontFamily: T.type.body.fontFamily,       // Sarabun-Regular
-    fontSize: T.type.body.size,               // 15sp — R4 ≥15sp ✓
-    lineHeight: T.type.body.lineHeight,       // 25sp
-    color: T.color.text.secondary,            // jade-600 #4A7A5C (R4 ✓ at 15sp)
+    fontFamily: t.type.body.fontFamily,       // Sarabun-Regular
+    fontSize: t.type.body.size,               // 15sp — R4 ≥15sp ✓
+    lineHeight: t.type.body.lineHeight,       // 25sp
+    color: t.color.text.secondary,            // jade-600 #4A7A5C (R4 ✓ at 15sp)
   },
 
   // Error state text — roselle-700 at 15sp (safe at any size, unlike jade-600)
   errorText: {
-    fontFamily: T.type.body.fontFamily,       // Sarabun-Regular
-    fontSize: T.type.body.size,               // 15sp
-    lineHeight: T.type.body.lineHeight,       // 25sp
-    color: T.color.text.primary,              // roselle-700 #7A3A52
+    fontFamily: t.type.body.fontFamily,       // Sarabun-Regular
+    fontSize: t.type.body.size,               // 15sp
+    lineHeight: t.type.body.lineHeight,       // 25sp
+    color: t.color.text.primary,              // roselle-700 #7A3A52
   },
 
   // §4.2: Amber CTA — amber-700, radius.md 12dp, 52dp, Sarabun/600 white
   ctaButton: {
-    backgroundColor: T.button.primary.bg,     // amber-700 #9A5F0A
-    borderRadius: T.button.primary.radius,    // 12dp (radius.md)
-    height: T.button.primary.height,          // 52dp
-    paddingHorizontal: T.spacing[4],          // 16dp
+    backgroundColor: t.button.primary.bg,     // amber-700 #9A5F0A
+    borderRadius: t.button.primary.radius,    // 12dp (radius.md)
+    height: t.button.primary.height,          // 52dp
+    paddingHorizontal: t.spacing[4],          // 16dp
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     // elev/1 for CTA card — same warm shadow as HomeTabScreen CTA
-    shadowColor: T.elev[1].shadowColor,
-    shadowOffset: T.elev[1].shadowOffset,
-    shadowOpacity: T.elev[1].shadowOpacity,
-    shadowRadius: T.elev[1].shadowRadius,
-    elevation: T.elev[1].elevation,
-    marginTop: T.spacing[2],                  // 8dp above CTA
+    shadowColor: t.elev[1].shadowColor,
+    shadowOffset: t.elev[1].shadowOffset,
+    shadowOpacity: t.elev[1].shadowOpacity,
+    shadowRadius: t.elev[1].shadowRadius,
+    elevation: t.elev[1].elevation,
+    marginTop: t.spacing[2],                  // 8dp above CTA
   },
   ctaText: {
-    fontFamily: T.type.label.fontFamily,      // Sarabun-SemiBold
-    fontSize: T.type.label.size,              // 15sp
-    lineHeight: T.type.label.lineHeight,      // 24sp
-    color: T.button.primary.text,             // #FFFFFF
+    fontFamily: t.type.label.fontFamily,      // Sarabun-SemiBold
+    fontSize: t.type.label.size,              // 15sp
+    lineHeight: t.type.label.lineHeight,      // 24sp
+    color: t.button.primary.text,             // #FFFFFF
   },
   ctaArrow: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.label.size,
-    color: T.button.primary.text,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.label.size,
+    color: t.button.primary.text,
   },
 });
+}

@@ -57,8 +57,7 @@ import {
 import { matchesConfirmWord, CONFIRM_WORDS } from './confirmWordMatch';
 import type { SupportedLocale } from './confirmWordMatch';
 import { useT } from '../i18n/LanguageContext';
-import { T } from '../theme/tokens';
-
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 export interface DeleteAccountSheetProps {
@@ -140,6 +139,8 @@ export function DeleteAccountSheet({
   onRetryTap,
 }: DeleteAccountSheetProps): React.JSX.Element | null {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   // M-3: track input focus for the honey/700 2px focus ring (§3.5).
   const [confirmInputFocused, setConfirmInputFocused] = useState(false);
@@ -275,7 +276,7 @@ export function DeleteAccountSheet({
               // confirm word. Removing the dead confirmPlaceholder i18n key prevents
               // matcher and UI from ever drifting out of sync.
               placeholder={CONFIRM_WORDS[locale]}
-              placeholderTextColor={T.input.placeholder}
+              placeholderTextColor={theme.input.placeholder}
               autoCapitalize="none"
               autoCorrect={false}
               editable={!deleteInFlight}
@@ -388,7 +389,7 @@ export function DeleteAccountSheet({
             {deleteInFlight ? (
               <ActivityIndicator
                 size="small"
-                color={T.color.text.primary}
+                color={theme.color.text.primary}
                 testID="delete-sheet-confirm-spinner"
               />
             ) : (
@@ -413,24 +414,25 @@ export function DeleteAccountSheet({
 
 // ─── Styles — ห้องแม่ Phase 2 B4: full semantic T.* migration ────────────────
 // CTA (confirmBtn): amber-700 (T.button.primary.bg) per B4 spec — NOT clinical red.
-// Error/degrade notices: T.color.surface.wash.amber — warm, non-alarming.
-// PDPA trust: title/cancel use T.color.text.heading (roselle-900, legible).
+// Error/degrade notices: theme.color.surface.wash.amber — warm, non-alarming.
+// PDPA trust: title/cancel use theme.color.text.heading (roselle-900, legible).
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: T.scrim.color,
+    backgroundColor: t.scrim.color,
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: T.color.surface.subtle,
-    borderTopLeftRadius: T.radius.lg,
-    borderTopRightRadius: T.radius.lg,
+    backgroundColor: t.color.surface.subtle,
+    borderTopLeftRadius: t.radius.lg,
+    borderTopRightRadius: t.radius.lg,
     maxHeight: '92%',
     ...(Platform.OS === 'android'
       ? { elevation: 8 }
       : {
-          ...T.elev[2],
+          ...t.elev[2],
           shadowOffset: { width: 0, height: -4 },
         }),
   },
@@ -443,72 +445,72 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: T.color.surface.divider,
+    backgroundColor: t.color.surface.divider,
     alignSelf: 'center',
     marginBottom: 20,
   },
 
   // Title — roselle-900, legible (PDPA trust marker)
   sheetTitle: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.heading2.size,
-    lineHeight: T.type.heading2.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    color: t.color.text.heading,
     marginBottom: 16,
   },
 
   // Disclosure
   disclosureBlock: {
-    backgroundColor: T.color.surface.base,
-    borderRadius: T.radius.md,
+    backgroundColor: t.color.surface.base,
+    borderRadius: t.radius.md,
     padding: 14,
     marginBottom: 16,
   },
   disclosureItem: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
     marginBottom: 8,
   },
 
   // Nudge
   nudgeBlock: {
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    borderRadius: T.radius.md,
+    borderColor: t.color.surface.divider,
+    borderRadius: t.radius.md,
     padding: 14,
     marginBottom: 16,
-    backgroundColor: T.color.surface.subtle,
+    backgroundColor: t.color.surface.subtle,
   },
   nudgeTitle: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.heading,
     marginBottom: 6,
   },
   nudgeBody: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
     marginBottom: 12,
   },
   nudgeDownloadBtn: {
     minHeight: 48,
-    borderRadius: T.radius.md,
+    borderRadius: t.radius.md,
     borderWidth: 1.5,
-    borderColor: T.color.accent.identity,
+    borderColor: t.color.accent.identity,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
     paddingHorizontal: 16,
   },
   nudgeDownloadBtnLabel: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.text.primary,
   },
   nudgeSkipBtn: {
     minHeight: 44,
@@ -516,9 +518,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   nudgeSkipBtnLabel: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
     textDecorationLine: 'underline',
   },
 
@@ -527,83 +529,83 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   confirmLabel: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.heading,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.heading,
     marginBottom: 8,
   },
   confirmInput: {
-    minHeight: T.input.height,
-    backgroundColor: T.input.bg,
+    minHeight: t.input.height,
+    backgroundColor: t.input.bg,
     borderWidth: 1.5,
-    borderColor: T.input.border.default,
-    borderRadius: T.radius.md,
+    borderColor: t.input.border.default,
+    borderRadius: t.radius.md,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.input.text,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.input.text,
   },
   confirmInputFocused: {
     // M-3: amber-600 2px focus ring — warm, non-destructive focus signal (§3.5)
-    borderColor: T.input.border.focused,
+    borderColor: t.input.border.focused,
     borderWidth: 2,
   },
   confirmInputMatched: {
     // Subtle positive signal when floor is satisfied (§3.5)
-    borderColor: T.color.state.success,
+    borderColor: t.color.state.success,
     borderWidth: 1.5,
   },
   confirmInputDisabled: {
-    backgroundColor: T.color.surface.base,
-    color: T.color.text.primary,
+    backgroundColor: t.color.surface.base,
+    color: t.color.text.primary,
   },
 
   // stepUpDegraded notice (§3.6 — warm amber wash, NOT red)
   degradeNotice: {
     flexDirection: 'row',
-    backgroundColor: T.color.surface.wash.amber,
+    backgroundColor: t.color.surface.wash.amber,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    borderRadius: T.radius.md,
+    borderColor: t.color.surface.divider,
+    borderRadius: t.radius.md,
     padding: 12,
     marginBottom: 12,
     alignItems: 'flex-start',
   },
   degradeNoticeText: {
     flex: 1,
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
   },
 
   // DELETE_ERROR card (§3.7 — same warm amber wash as degrade notice)
   deleteErrorCard: {
-    backgroundColor: T.color.surface.wash.amber,
+    backgroundColor: t.color.surface.wash.amber,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    borderRadius: T.radius.md,
+    borderColor: t.color.surface.divider,
+    borderRadius: t.radius.md,
     padding: 12,
     marginBottom: 12,
   },
   deleteErrorTitle: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.heading,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.heading,
     marginBottom: 4,
   },
   deleteErrorBody: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
   },
 
   // Divider
   divider: {
     height: 1,
-    backgroundColor: T.color.surface.divider,
+    backgroundColor: t.color.surface.divider,
     marginVertical: 16,
   },
 
@@ -611,9 +613,9 @@ const styles = StyleSheet.create({
   // Safe-pattern fix: the easy exit is the prominent action (mirrors
   // StopTrackingConfirmScreen's "Go back" — TONE-5).
   cancelBtn: {
-    minHeight: T.button.primary.height,
-    backgroundColor: T.button.primary.bg,
-    borderRadius: T.radius.pill,
+    minHeight: t.button.primary.height,
+    backgroundColor: t.button.primary.bg,
+    borderRadius: t.radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
@@ -623,9 +625,9 @@ const styles = StyleSheet.create({
     opacity: 0.4,
   },
   cancelBtnLabel: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.text.onDark,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.text.onDark,
   },
 
   // Confirm button (§3.3) — NON-promoted destructive: outlined/quiet, but
@@ -633,10 +635,10 @@ const styles = StyleSheet.create({
   // app's promoted-primary amber fill (safe-pattern fix).
   confirmBtn: {
     minHeight: 48,
-    backgroundColor: T.color.surface.base,
+    backgroundColor: t.color.surface.base,
     borderWidth: 1.5,
-    borderColor: T.color.accent.identity,
-    borderRadius: T.radius.pill,
+    borderColor: t.color.accent.identity,
+    borderRadius: t.radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 4,
@@ -646,15 +648,16 @@ const styles = StyleSheet.create({
     opacity: 0.4,
   },
   confirmBtnLabel: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.text.heading,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.text.heading,
   },
   confirmBtnLabelDisabled: {
-    color: T.color.text.primary,
+    color: t.color.text.primary,
   },
 
   bottomSpacer: {
     height: 16,
   },
 });
+}

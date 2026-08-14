@@ -58,7 +58,7 @@ import type { TokenStorage } from '../auth/tokenStorage';
 import { createPregnancyClient } from './pregnancyApiClient';
 import { localCivilToday } from './gestationalAge';
 import { useT } from '../i18n/LanguageContext';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { formatCivilDate, type MessageKey } from '../i18n/messages';
 import {
   validateHospitalDates,
@@ -106,6 +106,8 @@ export function BirthEventScreen({
   onCancel,
 }: BirthEventScreenProps): React.JSX.Element {
   const { t, locale } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   // ── Form state ────────────────────────────────────────────────────────────
   const [birthDate, setBirthDate] = useState<string>('');
@@ -440,7 +442,7 @@ export function BirthEventScreen({
           value={birthNote}
           onChangeText={setBirthNote}
           placeholder={t('birth.notePlaceholder')}
-          placeholderTextColor={T.input.placeholder}
+          placeholderTextColor={theme.input.placeholder}
           multiline
           numberOfLines={3}
           accessibilityLabel={t('birth.fieldNote')}
@@ -560,7 +562,7 @@ export function BirthEventScreen({
           accessibilityState={{ disabled: !canSave }}
         >
           {saving ? (
-            <ActivityIndicator color={T.color.text.onDark} size="small" />
+            <ActivityIndicator color={theme.color.text.onDark} size="small" />
           ) : (
             <Text style={[styles.saveBtnText, !canSave && styles.saveBtnTextDisabled]}>
               {t('birth.save')}
@@ -589,7 +591,7 @@ export function BirthEventScreen({
               value={admissionInputText}
               onChangeText={setAdmissionInputText}
               placeholder={t('birth.dateModalPlaceholder')}
-              placeholderTextColor={T.input.placeholder}
+              placeholderTextColor={theme.input.placeholder}
               keyboardType="numeric"
               autoFocus
               accessibilityLabel={t('birth.fieldHospitalAdmission')}
@@ -637,7 +639,7 @@ export function BirthEventScreen({
               value={dischargeInputText}
               onChangeText={setDischargeInputText}
               placeholder={t('birth.dateModalPlaceholder')}
-              placeholderTextColor={T.input.placeholder}
+              placeholderTextColor={theme.input.placeholder}
               keyboardType="numeric"
               autoFocus
               accessibilityLabel={t('birth.fieldHospitalDischarge')}
@@ -669,12 +671,13 @@ export function BirthEventScreen({
 }
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
-// ห้องแม่ Phase 2 B4: all token references migrated to semantic T.* namespace.
+// ห้องแม่ Phase 2 B4: all token references migrated to semantic theme.* namespace.
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: T.color.surface.base,
+    backgroundColor: t.color.surface.base,
   },
   scroll: {
     flex: 1,
@@ -696,9 +699,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   cancelBtnText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.text.primary,
   },
 
   // Header
@@ -712,70 +715,70 @@ const styles = StyleSheet.create({
     lineHeight: 56,
   },
   headline: {
-    fontFamily: T.type.heading1.fontFamily,
-    fontSize: T.type.heading1.size,
-    lineHeight: T.type.heading1.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.heading1.fontFamily,
+    fontSize: t.type.heading1.size,
+    lineHeight: t.type.heading1.lineHeight,
+    color: t.color.text.heading,
     textAlign: 'center',
   },
   subline: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.primary,
     textAlign: 'center',
   },
 
   // Field labels
   fieldLabel: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.label.size,
-    lineHeight: T.type.label.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.label.size,
+    lineHeight: t.type.label.lineHeight,
+    color: t.color.text.primary,
     marginTop: 4,
   },
   sectionDividerLabel: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
     marginTop: 8,
     marginBottom: 2,
   },
-  // mobile-reviewer fix (cluster 6 review): was T.color.accent.identity
+  // mobile-reviewer fix (cluster 6 review): was t.color.accent.identity
   // (roselle-500, 4.06:1 — borderline at this 15sp label size). Retoned to
-  // T.color.text.primary (roselle-700, 7.70:1 AAA) per fix note.
+  // t.color.text.primary (roselle-700, 7.70:1 AAA) per fix note.
   required: {
-    color: T.color.text.primary,
+    color: t.color.text.primary,
   },
 
   // Date field — ≥56dp height per a11y
   dateField: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: T.input.bg,
-    borderRadius: T.radius.md,
+    backgroundColor: t.input.bg,
+    borderRadius: t.radius.md,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
+    borderColor: t.color.surface.divider,
     paddingHorizontal: 16,
     minHeight: 56,
   },
   dateFieldText: {
     flex: 1,
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.input.text,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.input.text,
     paddingVertical: 14,
   },
   dateFieldPlaceholder: {
-    color: T.input.placeholder,
-    fontFamily: T.type.body.fontFamily,
+    color: t.input.placeholder,
+    fontFamily: t.type.body.fontFamily,
   },
   chevron: {
-    fontFamily: T.type.body.fontFamily,
+    fontFamily: t.type.body.fontFamily,
     fontSize: 18,
-    color: T.color.text.primary,
+    color: t.color.text.primary,
   },
 
   // Chips — ≥48dp height; amber-100 selected wash + roselle-500 border (shape cue)
@@ -787,78 +790,78 @@ const styles = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: T.color.surface.subtle,
-    borderRadius: T.radius.pill,
+    backgroundColor: t.color.surface.subtle,
+    borderRadius: t.radius.pill,
     borderWidth: 1.5,
-    borderColor: T.color.surface.divider,
+    borderColor: t.color.surface.divider,
     paddingHorizontal: 16,
     minHeight: 48,
   },
   chipSelected: {
-    backgroundColor: T.color.surface.wash.roselle,
-    borderColor: T.color.accent.identity,
+    backgroundColor: t.color.surface.wash.roselle,
+    borderColor: t.color.accent.identity,
     borderWidth: 2,
   },
   chipCheck: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.heading,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.heading,
   },
   chipLabel: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.heading,
   },
   chipLabelSelected: {
-    fontFamily: T.type.label.fontFamily,
-    color: T.color.text.heading,
+    fontFamily: t.type.label.fontFamily,
+    color: t.color.text.heading,
   },
 
   // Note input
   noteInput: {
-    backgroundColor: T.input.bg,
-    borderRadius: T.radius.md,
+    backgroundColor: t.input.bg,
+    borderRadius: t.radius.md,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
+    borderColor: t.color.surface.divider,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.input.text,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.input.text,
     minHeight: 80,
   },
   encryptionNote: {
-    fontFamily: T.type.micro.fontFamily,
-    fontSize: T.type.micro.size,
-    lineHeight: T.type.micro.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.micro.fontFamily,
+    fontSize: t.type.micro.size,
+    lineHeight: t.type.micro.lineHeight,
+    color: t.color.text.primary,
     marginTop: -8,
   },
 
   // Consequence box
   consequenceBox: {
-    backgroundColor: T.color.surface.subtle,
-    borderRadius: T.radius.md,
+    backgroundColor: t.color.surface.subtle,
+    borderRadius: t.radius.md,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
+    borderColor: t.color.surface.divider,
     padding: 16,
   },
   consequenceText: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
     textAlign: 'center',
   },
 
   // Error panel (inline, non-blocking)
   errorBox: {
-    backgroundColor: T.color.surface.subtle,
-    borderRadius: T.radius.md,
+    backgroundColor: t.color.surface.subtle,
+    borderRadius: t.radius.md,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
+    borderColor: t.color.surface.divider,
     padding: 16,
     flexDirection: 'row',
     alignItems: 'center',
@@ -866,98 +869,98 @@ const styles = StyleSheet.create({
   },
   errorText: {
     flex: 1,
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
   },
   retryLink: {
     minHeight: 48,
     justifyContent: 'center',
   },
   retryLinkText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
     textDecorationLine: 'underline',
   },
 
   // Empty hint
   emptyHint: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
     textAlign: 'center',
   },
 
   // Save button — ≥52dp height, amber-700 CTA
   saveBtn: {
-    height: T.button.primary.height,
-    backgroundColor: T.button.primary.bg,
-    borderRadius: T.radius.pill,
+    height: t.button.primary.height,
+    backgroundColor: t.button.primary.bg,
+    borderRadius: t.radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 8,
   },
   saveBtnDisabled: {
-    backgroundColor: T.scrim.amber,
+    backgroundColor: t.scrim.amber,
   },
   saveBtnText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.text.onDark,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.text.onDark,
   },
   saveBtnTextDisabled: {
-    color: T.color.text.onDark,
+    color: t.color.text.onDark,
     opacity: 0.7,
   },
 
   // Date modal
   modalOverlay: {
     flex: 1,
-    backgroundColor: T.scrim.color,
+    backgroundColor: t.scrim.color,
     justifyContent: 'flex-end',
   },
   modalCard: {
-    backgroundColor: T.color.surface.subtle,
-    borderTopLeftRadius: T.radius.lg,
-    borderTopRightRadius: T.radius.lg,
+    backgroundColor: t.color.surface.subtle,
+    borderTopLeftRadius: t.radius.lg,
+    borderTopRightRadius: t.radius.lg,
     padding: 24,
     gap: 16,
   },
   modalTitle: {
-    fontFamily: T.type.heading2.fontFamily,
-    fontSize: T.type.heading2.size,
-    lineHeight: T.type.heading2.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.heading2.fontFamily,
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    color: t.color.text.heading,
     textAlign: 'center',
   },
   modalHint: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
     textAlign: 'center',
   },
   modalInput: {
-    backgroundColor: T.color.surface.base,
-    borderRadius: T.radius.md,
+    backgroundColor: t.color.surface.base,
+    borderRadius: t.radius.md,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
+    borderColor: t.color.surface.divider,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    fontFamily: T.type.body.fontFamily,
+    fontFamily: t.type.body.fontFamily,
     fontSize: 18,
-    color: T.input.text,
+    color: t.input.text,
     textAlign: 'center',
     letterSpacing: 2,
   },
   // พ.ศ. round-trip guard message (mobile-reviewer fix, cluster 6 review)
   modalGuardText: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.input.errorText,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.input.errorText,
     textAlign: 'center',
   },
   modalBtns: {
@@ -968,27 +971,28 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 48,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    borderRadius: T.radius.md,
+    borderColor: t.color.surface.divider,
+    borderRadius: t.radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
   modalCancelText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.text.primary,
   },
   modalConfirmBtn: {
     flex: 1,
     height: 48,
-    backgroundColor: T.button.primary.bg,
-    borderRadius: T.radius.md,
+    backgroundColor: t.button.primary.bg,
+    borderRadius: t.radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
   modalConfirmText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.text.onDark,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.text.onDark,
   },
 });
+}

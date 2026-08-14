@@ -22,6 +22,10 @@
  * planted violation string.
  */
 
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: jest.fn(() => Promise.resolve(null)),
+  setItemAsync: jest.fn(() => Promise.resolve()),
+}));
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -51,9 +55,9 @@ describe('ConsentNudgeModal + JitConsentSheet — ห้องแม่ tokens-o
     expect(jitSource.match(ANY_RGBA_LITERAL) ?? []).toEqual([]);
   });
 
-  it('both import T from the ห้องแม่ token module (src/theme/tokens)', () => {
-    expect(nudgeSource).toMatch(/from ['"]\.\.\/theme\/tokens['"]/);
-    expect(jitSource).toMatch(/from ['"]\.\.\/theme\/tokens['"]/);
+  it('both read theme tokens via useTheme() (Task #67 runtime theme, not the static T import)', () => {
+    expect(nudgeSource).toMatch(/from ['"]\.\.\/theme\/ThemeContext['"]/);
+    expect(jitSource).toMatch(/from ['"]\.\.\/theme\/ThemeContext['"]/);
   });
 
   // ── Non-vacuity self-checks ─────────────────────────────────────────────
@@ -73,8 +77,8 @@ describe('ConsentNudgeModal — quiet action hierarchy + tap target (#40)', () =
 
   it('notNowText (quiet/cancel action) uses T.color.text.heading, not text.primary', () => {
     const notNowTextBlock = source.match(/notNowText:\s*{[^}]*}/)?.[0] ?? '';
-    expect(notNowTextBlock).toMatch(/T\.color\.text\.heading/);
-    expect(notNowTextBlock).not.toMatch(/T\.color\.text\.primary/);
+    expect(notNowTextBlock).toMatch(/t\.color\.text\.heading/);
+    expect(notNowTextBlock).not.toMatch(/t\.color\.text\.primary/);
   });
 
   it('notNowBtn provides a >=48dp tap target', () => {
@@ -86,7 +90,7 @@ describe('ConsentNudgeModal — quiet action hierarchy + tap target (#40)', () =
 
   it('grant button stays on the primary token (destructive/primary hierarchy unchanged)', () => {
     const grantBtnBlock = source.match(/\n  grantBtn:\s*{[^}]*}/)?.[0] ?? '';
-    expect(grantBtnBlock).toMatch(/T\.button\.primary\.bg/);
+    expect(grantBtnBlock).toMatch(/t\.button\.primary\.bg/);
   });
 });
 
@@ -95,8 +99,8 @@ describe('JitConsentSheet — quiet action hierarchy + tap target (#40)', () => 
 
   it('declineBtnLabel (quiet/decline/"hide notes" action) uses T.color.text.heading, not text.primary', () => {
     const declineLabelBlock = source.match(/declineBtnLabel:\s*{[^}]*}/)?.[0] ?? '';
-    expect(declineLabelBlock).toMatch(/T\.color\.text\.heading/);
-    expect(declineLabelBlock).not.toMatch(/T\.color\.text\.primary/);
+    expect(declineLabelBlock).toMatch(/t\.color\.text\.heading/);
+    expect(declineLabelBlock).not.toMatch(/t\.color\.text\.primary/);
   });
 
   it('declineBtn provides a >=48dp tap target', () => {
@@ -115,7 +119,7 @@ describe('JitConsentSheet — quiet action hierarchy + tap target (#40)', () => 
 
   it('grant button stays on the primary token (destructive/primary hierarchy unchanged)', () => {
     const grantBtnBlock = source.match(/\n  grantBtn:\s*{[^}]*}/)?.[0] ?? '';
-    expect(grantBtnBlock).toMatch(/T\.button\.primary\.bg/);
+    expect(grantBtnBlock).toMatch(/t\.button\.primary\.bg/);
   });
 
   // ── Non-vacuity self-checks ─────────────────────────────────────────────

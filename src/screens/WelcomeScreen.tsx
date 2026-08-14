@@ -12,13 +12,13 @@
  *   signing in. The selected locale is persisted via expo-secure-store.
  *
  * Reskin changes (all tokens — NO inline hex/px outside tokens.ts):
- *   - Screen bg: T.color.surface.base (#FBF6F1)
- *   - App name: Sarabun-SemiBold 32sp/52LH T.color.text.heading (F-3 fix: LH 42→52)
- *   - Tagline: Sarabun-Regular 17sp/28LH T.color.text.primary
- *   - Primary CTA: T.button.primary.* (amber-700, not rose/600)
- *   - Secondary button bg: T.color.surface.subtle (ivory-200, not white)
- *   - Lang toggle bg: T.color.surface.subtle; border: T.color.surface.divider
- *   - Disclaimer: Sarabun-Regular 11sp T.color.text.primary (not #94818A — BANNED)
+ *   - Screen bg: theme.color.surface.base (#FBF6F1)
+ *   - App name: Sarabun-SemiBold 32sp/52LH theme.color.text.heading (F-3 fix: LH 42→52)
+ *   - Tagline: Sarabun-Regular 17sp/28LH theme.color.text.primary
+ *   - Primary CTA: theme.button.primary.* (amber-700, not rose/600)
+ *   - Secondary button bg: theme.color.surface.subtle (ivory-200, not white)
+ *   - Lang toggle bg: theme.color.surface.subtle; border: theme.color.surface.divider
+ *   - Disclaimer: Sarabun-Regular 11sp theme.color.text.primary (not #94818A — BANNED)
  *   - 🌸 emoji removed; replaced by typographic lockup
  *
  * State matrix:
@@ -38,12 +38,13 @@ import {
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/types';
 import { useT } from '../i18n/LanguageContext';
-import { T } from '../theme/tokens';
-
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 type WelcomeScreenProps = NativeStackScreenProps<RootStackParamList, 'Welcome'>;
 
 export function WelcomeScreen({ navigation }: WelcomeScreenProps): React.JSX.Element {
   const { t, locale, setLocale } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   // The toggle label always shows the OPPOSITE locale the user can switch to.
   const toggleLabel = locale === 'th' ? 'EN' : 'ไทย';
@@ -54,7 +55,7 @@ export function WelcomeScreen({ navigation }: WelcomeScreenProps): React.JSX.Ele
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={T.color.surface.base} />
+      <StatusBar barStyle="dark-content" backgroundColor={theme.color.surface.base} />
 
       {/* Language toggle — top-right (hitSlop ≥48dp effective per spec) */}
       <View style={styles.topBar}>
@@ -105,13 +106,14 @@ export function WelcomeScreen({ navigation }: WelcomeScreenProps): React.JSX.Ele
   );
 }
 
-// ─── Styles — ALL values from T.* tokens; NO inline hex/px ───────────────────
+// ─── Styles — ALL values from theme.* tokens; NO inline hex/px ───────────────────
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: T.color.surface.base,  // #FBF6F1
-    paddingHorizontal: T.spacing[6],         // 24dp
+    backgroundColor: t.color.surface.base,  // #FBF6F1
+    paddingHorizontal: t.spacing[6],         // 24dp
     justifyContent: 'space-between',
   },
 
@@ -119,26 +121,26 @@ const styles = StyleSheet.create({
   topBar: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    paddingTop: T.spacing[2],               // 8dp
+    paddingTop: t.spacing[2],               // 8dp
   },
   langToggle: {
-    paddingHorizontal: T.spacing[3],        // 12dp
-    paddingVertical: T.spacing[1],          // 4dp (outer: hitSlop covers ≥48dp)
-    borderRadius: T.radius.pill,            // 999
+    paddingHorizontal: t.spacing[3],        // 12dp
+    paddingVertical: t.spacing[1],          // 4dp (outer: hitSlop covers ≥48dp)
+    borderRadius: t.radius.pill,            // 999
     borderWidth: 1,
-    borderColor: T.color.surface.divider,   // #E8DDD5
-    backgroundColor: T.color.surface.subtle, // #F5EDE6 — NOT white
+    borderColor: t.color.surface.divider,   // #E8DDD5
+    backgroundColor: t.color.surface.subtle, // #F5EDE6 — NOT white
     minHeight: 34,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: T.spacing[1],              // 4dp — nudge off the flex-end edge (owner: "ชิดขวามากเกินไป")
+    marginRight: t.spacing[1],              // 4dp — nudge off the flex-end edge (owner: "ชิดขวามากเกินไป")
   },
   langToggleText: {
-    fontFamily: T.type.caption.fontFamily,  // Sarabun-Regular
+    fontFamily: t.type.caption.fontFamily,  // Sarabun-Regular
     fontWeight: '600',                       // SemiBold weight for lang badge
-    fontSize: T.type.caption.size,          // 13sp
-    lineHeight: T.type.caption.lineHeight,  // 21
-    color: T.color.text.primary,            // #7A3A52 (7.70:1 AAA)
+    fontSize: t.type.caption.size,          // 13sp
+    lineHeight: t.type.caption.lineHeight,  // 21
+    color: t.color.text.primary,            // #7A3A52 (7.70:1 AAA)
     letterSpacing: 0,                        // Thai: zero tracking
   },
 
@@ -153,21 +155,21 @@ const styles = StyleSheet.create({
     // the same central axis as the CTAs/disclaimer. The ad-hoc +12dp inset was
     // removed — the block now sits at the standard 24dp container gutter.
     alignItems: 'center',
-    paddingBottom: T.spacing[6],            // 24dp
+    paddingBottom: t.spacing[6],            // 24dp
   },
   appName: {
-    fontFamily: T.type.display.fontFamily,  // Sarabun-SemiBold
-    fontSize: T.type.display.size,          // 32sp
-    lineHeight: T.type.display.lineHeight,  // 52 (Thai ≥1.6× fix from F-3)
-    color: T.color.text.heading,            // #4A2230 roselle-900
-    marginBottom: T.spacing[2],             // 8dp
+    fontFamily: t.type.display.fontFamily,  // Sarabun-SemiBold
+    fontSize: t.type.display.size,          // 32sp
+    lineHeight: t.type.display.lineHeight,  // 52 (Thai ≥1.6× fix from F-3)
+    color: t.color.text.heading,            // #4A2230 roselle-900
+    marginBottom: t.spacing[2],             // 8dp
     textAlign: 'center',                    // centered hero lockup
   },
   tagline: {
-    fontFamily: T.type.bodyLarge.fontFamily, // Sarabun-Regular
-    fontSize: T.type.bodyLarge.size,         // 17sp (size up to body.large per spec)
-    lineHeight: T.type.bodyLarge.lineHeight, // 28
-    color: T.color.text.primary,             // #7A3A52
+    fontFamily: t.type.bodyLarge.fontFamily, // Sarabun-Regular
+    fontSize: t.type.bodyLarge.size,         // 17sp (size up to body.large per spec)
+    lineHeight: t.type.bodyLarge.lineHeight, // 28
+    color: t.color.text.primary,             // #7A3A52
     alignSelf: 'stretch',                    // full available width so Thai wraps naturally (no forced \n, no clip)
     flexShrink: 1,                           // Thai line-breaking: no clip
     textAlign: 'center',                     // centered hero lockup (matches appName)
@@ -175,46 +177,47 @@ const styles = StyleSheet.create({
 
   // CTA buttons
   ctaBlock: {
-    gap: T.spacing[3],                       // 12dp
-    paddingBottom: T.spacing[4],             // 16dp
+    gap: t.spacing[3],                       // 12dp
+    paddingBottom: t.spacing[4],             // 16dp
   },
   primaryButton: {
-    height: T.button.primary.height,         // 52dp
-    backgroundColor: T.button.primary.bg,   // #9A5F0A amber-700
-    borderRadius: T.button.primary.radius,  // 12dp
+    height: t.button.primary.height,         // 52dp
+    backgroundColor: t.button.primary.bg,   // #9A5F0A amber-700
+    borderRadius: t.button.primary.radius,  // 12dp
     justifyContent: 'center',
     alignItems: 'center',
   },
   primaryButtonText: {
-    fontFamily: T.type.label.fontFamily,    // Sarabun-SemiBold
-    fontSize: T.type.body.size,             // 15sp per spec
-    lineHeight: T.type.body.lineHeight,     // 25
-    color: T.color.text.onDark,             // #FFFFFF
+    fontFamily: t.type.label.fontFamily,    // Sarabun-SemiBold
+    fontSize: t.type.body.size,             // 15sp per spec
+    lineHeight: t.type.body.lineHeight,     // 25
+    color: t.color.text.onDark,             // #FFFFFF
     letterSpacing: 0,
   },
   secondaryButton: {
-    height: T.button.primary.height,        // 52dp
+    height: t.button.primary.height,        // 52dp
     borderWidth: 1,
-    borderColor: T.color.surface.divider,   // #E8DDD5
-    borderRadius: T.button.primary.radius,  // 12dp
-    backgroundColor: T.color.surface.subtle, // #F5EDE6 — NOT white
+    borderColor: t.color.surface.divider,   // #E8DDD5
+    borderRadius: t.button.primary.radius,  // 12dp
+    backgroundColor: t.color.surface.subtle, // #F5EDE6 — NOT white
     justifyContent: 'center',
     alignItems: 'center',
   },
   secondaryButtonText: {
-    fontFamily: T.type.body.fontFamily,     // Sarabun-Regular
-    fontSize: T.type.body.size,             // 15sp
-    lineHeight: T.type.body.lineHeight,     // 25
-    color: T.color.text.primary,            // #7A3A52
+    fontFamily: t.type.body.fontFamily,     // Sarabun-Regular
+    fontSize: t.type.body.size,             // 15sp
+    lineHeight: t.type.body.lineHeight,     // 25
+    color: t.color.text.primary,            // #7A3A52
     letterSpacing: 0,
   },
 
   disclaimer: {
-    fontFamily: T.type.micro.fontFamily,    // Sarabun-Regular
-    fontSize: T.type.micro.size,            // 11sp (micro token)
-    lineHeight: T.type.micro.lineHeight,    // 18
-    color: T.color.text.primary,            // #7A3A52 7.70:1 AAA (not #94818A — BANNED)
+    fontFamily: t.type.micro.fontFamily,    // Sarabun-Regular
+    fontSize: t.type.micro.size,            // 11sp (micro token)
+    lineHeight: t.type.micro.lineHeight,    // 18
+    color: t.color.text.primary,            // #7A3A52 7.70:1 AAA (not #94818A — BANNED)
     textAlign: 'center',
-    paddingBottom: T.spacing[4],            // 16dp
+    paddingBottom: t.spacing[4],            // 16dp
   },
 });
+}

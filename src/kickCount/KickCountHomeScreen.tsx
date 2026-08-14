@@ -39,7 +39,7 @@ import { useT } from '../i18n/LanguageContext';
 import { interpolate, type MessageKey } from '../i18n/messages';
 import { loadDraft } from './kickCountDraftStore';
 import { shouldShowModule, isStartAllowedByWeek, isLossState } from './kickCountLogic';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { kickCountSyncStore } from './kickCountSyncStore';
 import { createKickCountSyncClient } from '../sync/syncClient';
 import type { Lifecycle } from '../pregnancy/types';
@@ -91,6 +91,8 @@ export function KickCountHomeScreen({
   apiBaseUrl,
 }: KickCountHomeScreenProps) {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
   const navigation = useNavigation<Nav>();
 
   type ScreenState = 'loading' | 'ready' | 'error' | 'postpartum' | 'loss';
@@ -322,6 +324,8 @@ export function KickCountHomeScreen({
  * INV-K6: appears on SC-K0, K1, K3, K5 every render.
  */
 function SafetyStrip({ t }: { t: (key: MessageKey, params?: Record<string, string | number>) => string }) {
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
   return (
     <View style={styles.safetyStrip} testID="kick-safety-strip">
       <Text style={styles.safetyText}>{t('kick.safetyStrip')}</Text>
@@ -333,44 +337,45 @@ function SafetyStrip({ t }: { t: (key: MessageKey, params?: Record<string, strin
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: T.color.surface.base,   // #FBF6F1 ivory-100
-    padding: T.spacing[4],                    // 16dp
+    backgroundColor: t.color.surface.base,   // #FBF6F1 ivory-100
+    padding: t.spacing[4],                    // 16dp
   },
   skeletonDisc: {
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: T.skeleton.color,        // #F5EDE6 ivory-200
+    backgroundColor: t.skeleton.color,        // #F5EDE6 ivory-200
     marginBottom: 24,
     alignSelf: 'center',
   },
   skeletonBtn: {
-    height: T.button.primary.height,          // 52dp
-    borderRadius: T.radius.md,                // 12dp
-    backgroundColor: T.skeleton.color,        // #F5EDE6
+    height: t.button.primary.height,          // 52dp
+    borderRadius: t.radius.md,                // 12dp
+    backgroundColor: t.skeleton.color,        // #F5EDE6
     marginBottom: 12,
   },
   weekLabel: {
     // type.caption: 13sp — text.primary roselle-700 (AAA 7.70:1 on ivory-100)
     // NOT jade-600 at 13sp (R4: secondary BANNED below 15sp)
-    fontFamily: T.type.caption.fontFamily,    // Sarabun-Regular
-    fontSize: T.type.caption.size,            // 13sp
-    lineHeight: T.type.caption.lineHeight,    // 21
-    color: T.color.text.primary,              // #7A3A52 roselle-700
+    fontFamily: t.type.caption.fontFamily,    // Sarabun-Regular
+    fontSize: t.type.caption.size,            // 13sp
+    lineHeight: t.type.caption.lineHeight,    // 21
+    color: t.color.text.primary,              // #7A3A52 roselle-700
     marginBottom: 24,
     textAlign: 'center',
   },
   primaryBtn: {
-    backgroundColor: T.button.primary.bg,    // #9A5F0A amber-700
-    borderRadius: T.button.primary.radius,   // 12dp
-    height: T.button.primary.height,         // 52dp
+    backgroundColor: t.button.primary.bg,    // #9A5F0A amber-700
+    borderRadius: t.button.primary.radius,   // 12dp
+    height: t.button.primary.height,         // 52dp
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
-    minHeight: T.button.primary.height,
+    minHeight: t.button.primary.height,
   },
   // Consent-gate treatment: the button IS pressable (routes to the consent
   // flow, not a real disabled state) so the disabled-contrast exemption does
@@ -378,24 +383,24 @@ const styles = StyleSheet.create({
   // label, 7.70:1 AAA on ivory-100) instead of a low-contrast "disabled" amber
   // wash that previously read ~2.0:1 for its white label.
   consentGateBtn: {
-    backgroundColor: T.color.surface.subtle, // #F5EDE6 ivory-200
+    backgroundColor: t.color.surface.subtle, // #F5EDE6 ivory-200
     borderWidth: 1,
-    borderColor: T.button.secondary.border,  // #E8DDD5 divider
+    borderColor: t.button.secondary.border,  // #E8DDD5 divider
   },
   primaryBtnText: {
-    fontFamily: T.type.label.fontFamily,     // Sarabun-SemiBold
-    fontSize: T.type.body.size,              // 15sp
-    color: T.color.text.onDark,              // #FFFFFF
-    fontWeight: T.type.label.fontWeight,     // '600'
+    fontFamily: t.type.label.fontFamily,     // Sarabun-SemiBold
+    fontSize: t.type.body.size,              // 15sp
+    color: t.color.text.onDark,              // #FFFFFF
+    fontWeight: t.type.label.fontWeight,     // '600'
   },
   consentGateBtnText: {
-    color: T.button.secondary.text,          // #7A3A52 roselle-700 — 7.70:1 AAA on ivory-200
+    color: t.button.secondary.text,          // #7A3A52 roselle-700 — 7.70:1 AAA on ivory-200
   },
   consentCaption: {
-    fontFamily: T.type.body.fontFamily,      // Sarabun-Regular
-    fontSize: T.type.body.size,              // 15sp (up from 13sp to use text.primary cleanly)
-    lineHeight: T.type.body.lineHeight,      // 25
-    color: T.color.text.primary,             // #7A3A52 roselle-700
+    fontFamily: t.type.body.fontFamily,      // Sarabun-Regular
+    fontSize: t.type.body.size,              // 15sp (up from 13sp to use text.primary cleanly)
+    lineHeight: t.type.body.lineHeight,      // 25
+    color: t.color.text.primary,             // #7A3A52 roselle-700
     textAlign: 'center',
     marginBottom: 8,
   },
@@ -406,73 +411,73 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   quietBtnText: {
-    fontFamily: T.type.body.fontFamily,      // Sarabun-Regular
-    fontSize: T.type.body.size,              // 15sp
-    color: T.color.text.primary,             // #7A3A52 roselle-700 (no red quiet links)
+    fontFamily: t.type.body.fontFamily,      // Sarabun-Regular
+    fontSize: t.type.body.size,              // 15sp
+    color: t.color.text.primary,             // #7A3A52 roselle-700 (no red quiet links)
   },
   postpartumBanner: {
-    backgroundColor: T.color.surface.subtle, // #F5EDE6 ivory-200
-    borderRadius: T.radius.sm,               // 6dp
+    backgroundColor: t.color.surface.subtle, // #F5EDE6 ivory-200
+    borderRadius: t.radius.sm,               // 6dp
     padding: 12,
     marginBottom: 16,
   },
   postpartumBannerText: {
-    fontFamily: T.type.body.fontFamily,      // Sarabun-Regular
-    fontSize: T.type.body.size,              // 15sp
-    color: T.color.text.primary,             // #7A3A52 roselle-700
+    fontFamily: t.type.body.fontFamily,      // Sarabun-Regular
+    fontSize: t.type.body.size,              // 15sp
+    color: t.color.text.primary,             // #7A3A52 roselle-700
     textAlign: 'center',
   },
   offlinePill: {
-    backgroundColor: T.offlinePill.bg,      // #F5EDE6 ivory-200
-    borderRadius: T.radius.pill,             // 999
+    backgroundColor: t.offlinePill.bg,      // #F5EDE6 ivory-200
+    borderRadius: t.radius.pill,             // 999
     paddingHorizontal: 12,
     paddingVertical: 6,
     alignSelf: 'center',
     marginBottom: 12,
   },
   offlinePillText: {
-    fontFamily: T.type.caption.fontFamily,   // Sarabun-Regular
-    fontSize: T.type.caption.size,           // 13sp — use text.primary at 13sp (R4)
-    color: T.color.text.primary,             // #7A3A52 (jade-600 banned below 15sp)
+    fontFamily: t.type.caption.fontFamily,   // Sarabun-Regular
+    fontSize: t.type.caption.size,           // 13sp — use text.primary at 13sp (R4)
+    color: t.color.text.primary,             // #7A3A52 (jade-600 banned below 15sp)
   },
   safetyStrip: {
-    backgroundColor: T.color.surface.subtle, // #F5EDE6 ivory-200
-    borderRadius: T.radius.sm,               // 6dp
+    backgroundColor: t.color.surface.subtle, // #F5EDE6 ivory-200
+    borderRadius: t.radius.sm,               // 6dp
     padding: 16,
     marginTop: 24,
   },
   safetyText: {
-    fontFamily: T.type.caption.fontFamily,   // Sarabun-Regular
-    fontSize: T.type.caption.size,           // 13sp
-    lineHeight: T.type.caption.lineHeight,   // 21
-    color: T.color.text.primary,             // #7A3A52 roselle-700 (6.98:1 on ivory-200 AAA)
+    fontFamily: t.type.caption.fontFamily,   // Sarabun-Regular
+    fontSize: t.type.caption.size,           // 13sp
+    lineHeight: t.type.caption.lineHeight,   // 21
+    color: t.color.text.primary,             // #7A3A52 roselle-700 (6.98:1 on ivory-200 AAA)
     marginBottom: 4,
   },
   safetySource: {
-    fontFamily: T.type.micro.fontFamily,     // Sarabun-Regular
-    fontSize: T.type.micro.size,             // 11sp
-    lineHeight: T.type.micro.lineHeight,     // 18
-    color: T.color.text.primary,             // #7A3A52 roselle-700
+    fontFamily: t.type.micro.fontFamily,     // Sarabun-Regular
+    fontSize: t.type.micro.size,             // 11sp
+    lineHeight: t.type.micro.lineHeight,     // 18
+    color: t.color.text.primary,             // #7A3A52 roselle-700
     textDecorationLine: 'underline',
     marginBottom: 8,
   },
   disclaimerText: {
-    fontFamily: T.type.micro.fontFamily,     // Sarabun-Regular
-    fontSize: T.type.micro.size,             // 11sp
-    lineHeight: T.type.micro.lineHeight,     // 18
-    color: T.color.text.primary,             // #7A3A52 roselle-700
+    fontFamily: t.type.micro.fontFamily,     // Sarabun-Regular
+    fontSize: t.type.micro.size,             // 11sp
+    lineHeight: t.type.micro.lineHeight,     // 18
+    color: t.color.text.primary,             // #7A3A52 roselle-700
   },
   errorText: {
-    fontFamily: T.type.body.fontFamily,      // Sarabun-Regular
-    fontSize: T.type.body.size,              // 15sp
-    color: T.color.text.primary,             // #7A3A52 roselle-700
+    fontFamily: t.type.body.fontFamily,      // Sarabun-Regular
+    fontSize: t.type.body.size,              // 15sp
+    color: t.color.text.primary,             // #7A3A52 roselle-700
     textAlign: 'center',
     marginBottom: 16,
   },
   retryBtn: {
-    backgroundColor: T.button.primary.bg,   // #9A5F0A amber-700
-    borderRadius: T.button.primary.radius,  // 12dp
-    height: T.button.primary.height,        // 52dp
+    backgroundColor: t.button.primary.bg,   // #9A5F0A amber-700
+    borderRadius: t.button.primary.radius,  // 12dp
+    height: t.button.primary.height,        // 52dp
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'center',
@@ -480,11 +485,12 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   retryBtnText: {
-    fontFamily: T.type.label.fontFamily,    // Sarabun-SemiBold
-    fontSize: T.type.body.size,             // 15sp
-    color: T.color.text.onDark,             // #FFFFFF
-    fontWeight: T.type.label.fontWeight,    // '600'
+    fontFamily: t.type.label.fontFamily,    // Sarabun-SemiBold
+    fontSize: t.type.body.size,             // 15sp
+    color: t.color.text.onDark,             // #FFFFFF
+    fontWeight: t.type.label.fontWeight,    // '600'
   },
 });
+}
 
 export { SafetyStrip };

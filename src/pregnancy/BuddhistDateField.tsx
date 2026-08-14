@@ -36,7 +36,7 @@ import {
   Modal,
   Platform,
 } from 'react-native';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { convertBuddhistEraYearIfNeeded, isBuddhistEraYear } from './buddhistDateGuard';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -127,6 +127,8 @@ const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export function BuddhistDateField(props: BuddhistDateFieldProps): React.JSX.Element {
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
   // ── Inline variant — pure controlled field, no modal, no internal
   // validation. The host screen owns validation timing/copy. ──
   if (props.variant === 'inline') {
@@ -139,7 +141,7 @@ export function BuddhistDateField(props: BuddhistDateFieldProps): React.JSX.Elem
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor={T.input.placeholder}
+          placeholderTextColor={theme.input.placeholder}
           accessibilityLabel={a11yLabel}
           editable={editable}
         />
@@ -278,7 +280,7 @@ export function BuddhistDateField(props: BuddhistDateFieldProps): React.JSX.Elem
                 setErrorMsg(null);
               }}
               placeholder={modalPlaceholder}
-              placeholderTextColor={T.input.placeholder}
+              placeholderTextColor={theme.input.placeholder}
               keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'default'}
               maxLength={10}
               autoFocus
@@ -325,138 +327,140 @@ export function BuddhistDateField(props: BuddhistDateFieldProps): React.JSX.Elem
 
 // ─── Styles — ห้องแม่ tokens ONLY, no inline hex/px outside tokens.ts ─────────
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   dateField: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: T.input.height,
-    backgroundColor: T.input.bg,
-    borderRadius: T.radius.md,
+    minHeight: t.input.height,
+    backgroundColor: t.input.bg,
+    borderRadius: t.radius.md,
     borderWidth: 1,
-    borderColor: T.input.border.default,
-    paddingHorizontal: T.spacing[4],
+    borderColor: t.input.border.default,
+    paddingHorizontal: t.spacing[4],
   },
   dateFieldText: {
     flex: 1,
-    fontFamily: T.type.bodyLarge.fontFamily,
-    fontSize: T.type.bodyLarge.size,
-    lineHeight: T.type.bodyLarge.lineHeight,
-    color: T.input.text,
+    fontFamily: t.type.bodyLarge.fontFamily,
+    fontSize: t.type.bodyLarge.size,
+    lineHeight: t.type.bodyLarge.lineHeight,
+    color: t.input.text,
     letterSpacing: 0,
   },
   dateFieldPlaceholder: {
-    color: T.input.placeholder,
+    color: t.input.placeholder,
   },
   chevron: {
-    fontFamily: T.type.body.fontFamily,
+    fontFamily: t.type.body.fontFamily,
     fontSize: 20,
-    color: T.color.text.primary,
+    color: t.color.text.primary,
   },
 
   inlineField: {
-    backgroundColor: T.input.bg,
-    borderRadius: T.radius.md,
+    backgroundColor: t.input.bg,
+    borderRadius: t.radius.md,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    paddingHorizontal: T.spacing[4],
+    borderColor: t.color.surface.divider,
+    paddingHorizontal: t.spacing[4],
     minHeight: 56,
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.input.text,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.input.text,
   },
   inlineErrorText: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
   },
 
   modalOverlay: {
     flex: 1,
-    backgroundColor: T.scrim.color,
+    backgroundColor: t.scrim.color,
     justifyContent: 'flex-end',
   },
   modalCard: {
-    backgroundColor: T.color.surface.subtle,
-    borderTopLeftRadius: T.radius.lg,
-    borderTopRightRadius: T.radius.lg,
-    padding: T.spacing[6],
-    gap: T.spacing[4],
+    backgroundColor: t.color.surface.subtle,
+    borderTopLeftRadius: t.radius.lg,
+    borderTopRightRadius: t.radius.lg,
+    padding: t.spacing[6],
+    gap: t.spacing[4],
   },
   modalTitle: {
-    fontFamily: T.type.heading2.fontFamily,
-    fontSize: T.type.heading2.size,
-    lineHeight: T.type.heading2.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.heading2.fontFamily,
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    color: t.color.text.heading,
     letterSpacing: 0,
   },
   modalHint: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.primary,
     letterSpacing: 0,
   },
   modalInput: {
-    height: T.input.height,
+    height: t.input.height,
     borderWidth: 1,
-    borderColor: T.input.border.default,
-    borderRadius: T.radius.md,
-    paddingHorizontal: T.spacing[4],
-    fontFamily: T.type.bodyLarge.fontFamily,
-    fontSize: T.type.bodyLarge.size,
-    color: T.input.text,
-    backgroundColor: T.input.bg,
+    borderColor: t.input.border.default,
+    borderRadius: t.radius.md,
+    paddingHorizontal: t.spacing[4],
+    fontFamily: t.type.bodyLarge.fontFamily,
+    fontSize: t.type.bodyLarge.size,
+    color: t.input.text,
+    backgroundColor: t.input.bg,
     letterSpacing: 0,
   },
   modalErrorText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.input.errorText,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.input.errorText,
     letterSpacing: 0,
   },
   modalNoticeText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.botanical,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.botanical,
     letterSpacing: 0,
   },
   modalBtnRow: {
     flexDirection: 'row',
-    gap: T.spacing[3],
-    marginTop: T.spacing[1],
+    gap: t.spacing[3],
+    marginTop: t.spacing[1],
   },
   modalBtnSecondary: {
     flex: 1,
-    height: T.button.primary.height,
+    height: t.button.primary.height,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    borderRadius: T.radius.pill,
+    borderColor: t.color.surface.divider,
+    borderRadius: t.radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   modalBtnSecondaryText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.label.size,
-    lineHeight: T.type.label.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.label.size,
+    lineHeight: t.type.label.lineHeight,
+    color: t.color.text.primary,
     letterSpacing: 0,
   },
   modalBtnPrimary: {
     flex: 1,
-    height: T.button.primary.height,
-    backgroundColor: T.button.primary.bg,
-    borderRadius: T.radius.pill,
+    height: t.button.primary.height,
+    backgroundColor: t.button.primary.bg,
+    borderRadius: t.radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   modalBtnPrimaryText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.label.size,
-    lineHeight: T.type.label.lineHeight,
-    color: T.button.primary.text,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.label.size,
+    lineHeight: t.type.label.lineHeight,
+    color: t.button.primary.text,
     letterSpacing: 0,
   },
 });
+}

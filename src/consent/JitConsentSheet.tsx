@@ -39,7 +39,7 @@ import {
 } from 'react-native';
 
 import { useT } from '../i18n/LanguageContext';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import {
   requiresParentalAttestation,
   isGrantEnabled,
@@ -130,6 +130,8 @@ export function JitConsentSheet({
   onParentalAttest,
 }: JitConsentSheetProps): React.JSX.Element {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   // parentalAttested is now owned by the caller (useJitConsent) — single source of truth.
   const grantEnabled = isGrantEnabled(type, parentalAttested) && !isLoading;
@@ -251,7 +253,7 @@ export function JitConsentSheet({
               accessibilityState={{ disabled: !grantEnabled }}
             >
               {isLoading ? (
-                <ActivityIndicator color={T.color.text.onDark} />
+                <ActivityIndicator color={theme.color.text.onDark} />
               ) : (
                 <Text style={[styles.grantBtnLabel, !grantEnabled && styles.grantBtnLabelDisabled]}>
                   {t(GRANT_BTN_KEY[type] as Parameters<typeof t>[0])}
@@ -287,16 +289,17 @@ export function JitConsentSheet({
 
 // ─── Styles — ห้องแม่ Phase 2 B4: full semantic T.* migration ────────────────
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: T.scrim.color,
+    backgroundColor: t.scrim.color,
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: T.color.surface.base,
-    borderTopLeftRadius: T.radius.lg,
-    borderTopRightRadius: T.radius.lg,
+    backgroundColor: t.color.surface.base,
+    borderTopLeftRadius: t.radius.lg,
+    borderTopRightRadius: t.radius.lg,
     maxHeight: '85%',
   },
   scrollContent: {
@@ -305,37 +308,37 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontFamily: T.type.label.fontFamily,  // Sarabun-SemiBold (was Looped-SemiBold — B4 fix)
-    fontSize: T.type.heading2.size,
-    lineHeight: T.type.heading2.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.label.fontFamily,  // Sarabun-SemiBold (was Looped-SemiBold — B4 fix)
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    color: t.color.text.heading,
     marginBottom: 12,
   },
   body: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.primary,
     marginBottom: 12,
   },
   noteCaption: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
     marginBottom: 8,
   },
   versionCaption: {
-    fontFamily: T.type.micro.fontFamily,
-    fontSize: T.type.micro.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.micro.fontFamily,
+    fontSize: t.type.micro.size,
+    color: t.color.text.primary,
     marginBottom: 16,
   },
 
   // Error panel
   errorPanel: {
-    backgroundColor: T.color.surface.subtle,
-    borderRadius: T.radius.sm,
+    backgroundColor: t.color.surface.subtle,
+    borderRadius: t.radius.sm,
     padding: 12,
     marginBottom: 16,
     flexDirection: 'row',
@@ -344,16 +347,16 @@ const styles = StyleSheet.create({
   },
   errorText: {
     flex: 1,
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
   },
   // >=48dp tap target (a11y essentials — touch targets must be >=48dp).
   retryBtn: { marginLeft: 8, minHeight: 48, justifyContent: 'center' },
   retryBtnLabel: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
   },
 
   // Parental attestation checkbox
@@ -366,52 +369,52 @@ const styles = StyleSheet.create({
   checkboxOuter: {
     width: 22,
     height: 22,
-    borderRadius: T.radius.sm,
+    borderRadius: t.radius.sm,
     borderWidth: 2,
-    borderColor: T.color.accent.identity,
+    borderColor: t.color.accent.identity,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 10,
     marginTop: 1,
-    backgroundColor: T.color.surface.subtle,
+    backgroundColor: t.color.surface.subtle,
   },
   checkboxOuterChecked: {
-    backgroundColor: T.color.surface.wash.roselle,
-    borderColor: T.color.accent.identity,
+    backgroundColor: t.color.surface.wash.roselle,
+    borderColor: t.color.accent.identity,
   },
   checkmark: {
-    fontFamily: T.type.label.fontFamily,
+    fontFamily: t.type.label.fontFamily,
     fontSize: 14,
-    color: T.color.text.heading,
+    color: t.color.text.heading,
     lineHeight: 18,
   },
   attestLabel: {
     flex: 1,
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.heading,
   },
 
   // Grant button (amber-700 — B4 spec)
   grantBtn: {
-    backgroundColor: T.button.primary.bg,
-    borderRadius: T.radius.md,
-    minHeight: T.button.primary.height,
+    backgroundColor: t.button.primary.bg,
+    borderRadius: t.radius.md,
+    minHeight: t.button.primary.height,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
   },
   grantBtnDisabled: {
-    backgroundColor: T.scrim.amber,
+    backgroundColor: t.scrim.amber,
   },
   grantBtnLabel: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.body.size,
-    color: T.color.text.onDark,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.body.size,
+    color: t.color.text.onDark,
   },
   grantBtnLabelDisabled: {
-    color: T.color.text.onDark,
+    color: t.color.text.onDark,
     opacity: 0.7,
   },
 
@@ -423,12 +426,12 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   declineBtnLabel: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.body.size,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.body.size,
     // Quiet/decline/"hide notes" action ink — matches ManageConsentsScreen's
     // sheetQuietBtnLabel fix (cluster 6 review): calm confirmed-choice heading
     // ink, not body-copy primary ink and never the reserved error/alarm color.
-    color: T.color.text.heading,
+    color: t.color.text.heading,
   },
   declineBtnDisabled: {
     opacity: 0.5,
@@ -436,10 +439,11 @@ const styles = StyleSheet.create({
 
   // Change-later note
   changeLaterNote: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.primary,
     textAlign: 'center',
     marginTop: 4,
   },
 });
+}

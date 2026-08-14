@@ -10,13 +10,16 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { PrivacyPolicyScreen } from './PrivacyPolicyScreen';
 import { LanguageProvider } from '../i18n/LanguageContext';
+import { ThemeProvider } from '../theme/ThemeContext';
 
 describe('PrivacyPolicyScreen — honest placeholder (real render)', () => {
   it('renders the pending-notice panel with the honest in-progress copy', () => {
     render(
+      <ThemeProvider>
       <LanguageProvider>
         <PrivacyPolicyScreen onBack={jest.fn()} />
-      </LanguageProvider>,
+      </LanguageProvider>
+      </ThemeProvider>,
     );
 
     expect(screen.getByTestId('privacy-policy-pending-notice')).toBeTruthy();
@@ -27,9 +30,11 @@ describe('PrivacyPolicyScreen — honest placeholder (real render)', () => {
 
   it('does NOT render any fabricated legal-policy body text', () => {
     render(
+      <ThemeProvider>
       <LanguageProvider>
         <PrivacyPolicyScreen onBack={jest.fn()} />
-      </LanguageProvider>,
+      </LanguageProvider>
+      </ThemeProvider>,
     );
     // Guard: no invented "we collect / we share" style prose anywhere on screen.
     expect(screen.queryByText(/we collect|we may share/i)).toBeNull();
@@ -38,9 +43,11 @@ describe('PrivacyPolicyScreen — honest placeholder (real render)', () => {
   it('calls onBack when the back row is pressed', () => {
     const onBack = jest.fn();
     render(
+      <ThemeProvider>
       <LanguageProvider>
         <PrivacyPolicyScreen onBack={onBack} />
-      </LanguageProvider>,
+      </LanguageProvider>
+      </ThemeProvider>,
     );
 
     const backBtn = screen.getByRole('button', { name: 'กลับ' });
@@ -50,9 +57,11 @@ describe('PrivacyPolicyScreen — honest placeholder (real render)', () => {
 
   it('the screen title is reachable via getByText (real, rendered content)', () => {
     render(
+      <ThemeProvider>
       <LanguageProvider>
         <PrivacyPolicyScreen onBack={jest.fn()} />
-      </LanguageProvider>,
+      </LanguageProvider>
+      </ThemeProvider>,
     );
     expect(screen.getByText('นโยบายความเป็นส่วนตัว')).toBeTruthy();
   });

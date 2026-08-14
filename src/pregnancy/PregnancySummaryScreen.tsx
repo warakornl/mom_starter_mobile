@@ -18,7 +18,7 @@
  * G-PS-g: NOT framed as a complete medical record; disclaimer makes this explicit.
  *
  * ── DESIGN: ห้องแม่ Phase 2 B4 (flat, no shadow) ──────────────────────────────
- * Uses T.radius.md, T.color.surface.divider, T.type.label.* from src/theme/tokens.ts.
+ * Uses T.radius.md, theme.color.surface.divider, T.type.label.* from src/theme/tokens.ts.
  * No elevation, no shadowColor.
  *
  * ── ACCESSIBILITY ─────────────────────────────────────────────────────────────
@@ -47,7 +47,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useT } from '../i18n/LanguageContext';
 import { formatCivilDate, type MessageKey } from '../i18n/messages';
 import type { Locale } from '../auth/types';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { buildPregnancySummary } from './pregnancySummary';
 import type { TrimesterData, KicksSummaryData, MedSummaryData, DeliveryRecordData } from './pregnancySummary';
 import { kickCountSyncStore } from '../kickCount/kickCountSyncStore';
@@ -107,6 +107,8 @@ export function PregnancySummaryScreen({
   lifecycle,
 }: PregnancySummaryScreenProps): React.JSX.Element {
   const { t, locale } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
   const [showFullDisclaimer, setShowFullDisclaimer] = useState(false);
 
   // ── Build on-device summary ───────────────────────────────────────────────
@@ -411,10 +413,11 @@ function resolveDeliveryTypeLabel(
 
 // ─── Styles — ห้องแม่ Phase 2 B4: full semantic T.* migration ────────────────
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: T.color.surface.base,
+    backgroundColor: t.color.surface.base,
   },
 
   // Nav bar
@@ -424,15 +427,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: T.color.surface.divider,
-    backgroundColor: T.color.surface.base,
+    borderBottomColor: t.color.surface.divider,
+    backgroundColor: t.color.surface.base,
   },
   navTitle: {
     flex: 1,
-    fontFamily: T.type.bodyLarge.fontFamily,
-    fontSize: T.type.bodyLarge.size,
-    lineHeight: T.type.bodyLarge.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.bodyLarge.fontFamily,
+    fontSize: t.type.bodyLarge.size,
+    lineHeight: t.type.bodyLarge.lineHeight,
+    color: t.color.text.heading,
     textAlign: 'center',
   },
   backBtn: {
@@ -442,9 +445,9 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   backBtnText: {
-    fontFamily: T.type.body.fontFamily,
+    fontFamily: t.type.body.fontFamily,
     fontSize: 24,
-    color: T.color.text.heading,
+    color: t.color.text.heading,
   },
 
   // Scroll content
@@ -455,18 +458,18 @@ const styles = StyleSheet.create({
 
   // Disclaimer (G-PS-a — always-on, PDPA trust marker — legible roselle-700)
   disclaimerBox: {
-    backgroundColor: T.color.surface.subtle,
-    borderRadius: T.radius.md,
+    backgroundColor: t.color.surface.subtle,
+    borderRadius: t.radius.md,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
+    borderColor: t.color.surface.divider,
     padding: 12,
     gap: 4,
   },
   disclaimerText: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
   },
   // "ดูเพิ่มเติม" link — standalone TouchableOpacity ≥44dp
   disclaimerLink: {
@@ -475,47 +478,47 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   disclaimerLinkText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
     textDecorationLine: 'underline',
   },
 
   // Partial note (suppressed in loss state — see lifecycle prop)
   partialNote: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
     textAlign: 'center',
   },
 
-  // Section labels — T.type.label, botanical, NO uppercase
+  // Section labels — t.type.label, botanical, NO uppercase
   sectionLabel: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.label.size,
-    lineHeight: T.type.label.lineHeight,
-    letterSpacing: T.type.label.letterSpacing,
-    color: T.color.text.botanical,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.label.size,
+    lineHeight: t.type.label.lineHeight,
+    letterSpacing: t.type.label.letterSpacing,
+    color: t.color.text.botanical,
     marginTop: 8,
     marginBottom: 4,
   },
 
   // Trimester section
   trimesterSection: {
-    backgroundColor: T.color.surface.subtle,
-    borderRadius: T.radius.md,
+    backgroundColor: t.color.surface.subtle,
+    borderRadius: t.radius.md,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
+    borderColor: t.color.surface.divider,
     padding: 12,
     gap: 4,
   },
   trimesterTitle: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.heading,
     marginBottom: 4,
   },
 
@@ -524,16 +527,16 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   kicksAvg: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.heading,
   },
   kicksDays: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
   },
 
   // Medications
@@ -548,41 +551,41 @@ const styles = StyleSheet.create({
   // are primary recap values the mother is reading, not fine print.
   medLabel: {
     flex: 1,
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.heading,
   },
   medDays: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.primary,
     marginLeft: 8,
   },
 
   // Empty states
   emptyText: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
     paddingVertical: 4,
   },
 
   // Divider
   divider: {
     height: 1,
-    backgroundColor: T.color.surface.divider,
+    backgroundColor: t.color.surface.divider,
     marginVertical: 4,
   },
 
   // Delivery section
   deliverySection: {
-    backgroundColor: T.color.surface.subtle,
-    borderRadius: T.radius.md,
+    backgroundColor: t.color.surface.subtle,
+    borderRadius: t.radius.md,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
+    borderColor: t.color.surface.divider,
     padding: 12,
     gap: 4,
   },
@@ -598,17 +601,17 @@ const styles = StyleSheet.create({
   // FIX: core delivery record values (type, admission/discharge dates) bumped
   // from caption 13sp to body 15sp — same rationale as medLabel/medDays above.
   deliveryRowLabel: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.primary,
     flex: 1,
   },
   deliveryRowValue: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.heading,
     flex: 1,
     textAlign: 'right',
   },
@@ -622,59 +625,60 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   noEddText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.primary,
     textAlign: 'center',
   },
   noEddAction: {
-    backgroundColor: T.button.primary.bg,
-    borderRadius: T.radius.md,
+    backgroundColor: t.button.primary.bg,
+    borderRadius: t.radius.md,
     paddingHorizontal: 24,
     paddingVertical: 14,
-    minHeight: T.button.primary.height,
+    minHeight: t.button.primary.height,
     justifyContent: 'center',
     alignItems: 'center',
   },
   noEddActionText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.onDark,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.onDark,
   },
 
   // Full disclaimer modal
   modalOverlay: {
     flex: 1,
-    backgroundColor: T.scrim.color,
+    backgroundColor: t.scrim.color,
     justifyContent: 'flex-end',
   },
   modalCard: {
-    backgroundColor: T.color.surface.base,
-    borderTopLeftRadius: T.radius.lg,
-    borderTopRightRadius: T.radius.lg,
+    backgroundColor: t.color.surface.base,
+    borderTopLeftRadius: t.radius.lg,
+    borderTopRightRadius: t.radius.lg,
     padding: 24,
     maxHeight: '70%',
     gap: 16,
   },
   modalFullDisclaimerText: {
-    fontFamily: T.type.body.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.heading,
+    fontFamily: t.type.body.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.heading,
   },
   modalCloseBtn: {
-    backgroundColor: T.button.primary.bg,
-    borderRadius: T.radius.md,
+    backgroundColor: t.button.primary.bg,
+    borderRadius: t.radius.md,
     paddingVertical: 14,
     alignItems: 'center',
-    minHeight: T.button.primary.height,
+    minHeight: t.button.primary.height,
   },
   modalCloseBtnText: {
-    fontFamily: T.type.label.fontFamily,
-    fontSize: T.type.body.size,
-    lineHeight: T.type.body.lineHeight,
-    color: T.color.text.onDark,
+    fontFamily: t.type.label.fontFamily,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    color: t.color.text.onDark,
   },
 });
+}

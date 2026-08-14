@@ -19,11 +19,18 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { BuddhistDateField } from './BuddhistDateField';
+import { ThemeProvider } from '../theme/ThemeContext';
+
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: jest.fn(() => Promise.resolve(null)),
+  setItemAsync: jest.fn(() => Promise.resolve()),
+}));
 
 describe('BuddhistDateField — modal variant, guardMode="auto-convert"', () => {
   function renderField(onChange: (v: string) => void, initialValue = '') {
     return render(
-      <BuddhistDateField
+      <ThemeProvider>
+        <BuddhistDateField
         variant="modal"
         guardMode="auto-convert"
         value={initialValue}
@@ -38,7 +45,8 @@ describe('BuddhistDateField — modal variant, guardMode="auto-convert"', () => 
         beAutoConvertedNotice="ปรับปีจาก พ.ศ. เป็น ค.ศ. ให้อัตโนมัติแล้ว ตรวจสอบวันที่อีกครั้งก่อนบันทึก"
         testID="field-under-test"
         modalInputTestID="field-modal-input"
-      />,
+      />
+      </ThemeProvider>,
     );
   }
 
@@ -90,7 +98,8 @@ describe('BuddhistDateField — modal variant, guardMode="auto-convert"', () => 
 describe('BuddhistDateField — modal variant, guardMode="reject"', () => {
   function renderField(onChange: (v: string) => void) {
     return render(
-      <BuddhistDateField
+      <ThemeProvider>
+        <BuddhistDateField
         variant="modal"
         guardMode="reject"
         value=""
@@ -105,7 +114,8 @@ describe('BuddhistDateField — modal variant, guardMode="reject"', () => {
         beRejectedMessage="กรุณากรอกวันที่ในรูปแบบ YYYY-MM-DD"
         testID="birth-field"
         modalInputTestID="birth-field-modal-input"
-      />,
+      />
+      </ThemeProvider>,
     );
   }
 
@@ -148,7 +158,8 @@ describe('BuddhistDateField — modal variant, guardMode="none" (hospital admiss
   it('a BE-looking year (2569) is NOT guarded — commits as-is, matching current admission/discharge behaviour', () => {
     const onChange = jest.fn();
     render(
-      <BuddhistDateField
+      <ThemeProvider>
+        <BuddhistDateField
         variant="modal"
         guardMode="none"
         value=""
@@ -162,7 +173,8 @@ describe('BuddhistDateField — modal variant, guardMode="none" (hospital admiss
         formatErrorMessage="กรุณากรอกวันที่ในรูปแบบ YYYY-MM-DD"
         testID="admission-field"
         modalInputTestID="admission-field-modal-input"
-      />,
+      />
+      </ThemeProvider>,
     );
 
     fireEvent.press(screen.getByTestId('admission-field'));
@@ -177,14 +189,16 @@ describe('BuddhistDateField — inline variant (former LossConfirmScreen layout,
   it('renders a plain controlled TextInput with no modal, forwarding onChangeText verbatim', () => {
     const onChangeText = jest.fn();
     render(
-      <BuddhistDateField
+      <ThemeProvider>
+        <BuddhistDateField
         variant="inline"
         value=""
         onChangeText={onChangeText}
         a11yLabel="วันที่ (ไม่บังคับ)"
         placeholder="เลือกวันที่ (ไม่บังคับ)"
         testID="loss-date-field"
-      />,
+      />
+      </ThemeProvider>,
     );
 
     fireEvent.changeText(screen.getByTestId('loss-date-field'), '2026-05-01');
@@ -195,14 +209,16 @@ describe('BuddhistDateField — inline variant (former LossConfirmScreen layout,
 
   it('shows an externally-supplied errorText (host screen owns validation timing)', () => {
     render(
-      <BuddhistDateField
+      <ThemeProvider>
+        <BuddhistDateField
         variant="inline"
         value="2569-01-01"
         onChangeText={jest.fn()}
         a11yLabel="วันที่ (ไม่บังคับ)"
         placeholder="เลือกวันที่ (ไม่บังคับ)"
         errorText="วันที่นี้อยู่นอกช่วงที่บันทึกได้ · เว้นว่างได้"
-      />,
+      />
+      </ThemeProvider>,
     );
 
     expect(screen.getByText('วันที่นี้อยู่นอกช่วงที่บันทึกได้ · เว้นว่างได้')).toBeTruthy();

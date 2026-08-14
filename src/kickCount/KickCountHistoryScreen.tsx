@@ -56,8 +56,7 @@ import {
   filterSessionsToRange,
   fromDateForPreset,
 } from './kickCountHistoryChartHelpers';
-import { T } from '../theme/tokens';
-
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 type Nav = NativeStackNavigationProp<RootStackParamList, 'KickCountHistory'>;
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -137,6 +136,8 @@ export function KickCountHistoryScreen({
   isOffline = false,
 }: KickCountHistoryScreenProps) {
   const { t, locale } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
   const navigation = useNavigation<Nav>();
 
   const [sessions, setSessions] = useState<KickCountSessionRecord[]>([]);
@@ -522,49 +523,50 @@ export function KickCountHistoryScreen({
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: T.color.surface.base,       // #FBF6F1 ivory-100 (from #FFFFFF)
+    backgroundColor: t.color.surface.base,       // #FBF6F1 ivory-100 (from #FFFFFF)
   },
   // ── Loading skeleton (matches KickCountHomeScreen's bone treatment) ─────────
   skeletonRangeBone: {
     height: 96,
-    borderRadius: T.radius.md,                    // 12dp
-    backgroundColor: T.skeleton.color,            // #F5EDE6 ivory-200
-    marginHorizontal: T.spacing[4],               // 16dp
-    marginTop: T.spacing[4],                      // 16dp
+    borderRadius: t.radius.md,                    // 12dp
+    backgroundColor: t.skeleton.color,            // #F5EDE6 ivory-200
+    marginHorizontal: t.spacing[4],               // 16dp
+    marginTop: t.spacing[4],                      // 16dp
     marginBottom: 12,
   },
   skeletonChartBone: {
     height: 180,
-    borderRadius: T.radius.sm,                    // 6dp
-    backgroundColor: T.skeleton.color,            // #F5EDE6 ivory-200
-    marginHorizontal: T.spacing[4],               // 16dp
+    borderRadius: t.radius.sm,                    // 6dp
+    backgroundColor: t.skeleton.color,            // #F5EDE6 ivory-200
+    marginHorizontal: t.spacing[4],               // 16dp
     marginBottom: 16,
   },
   skeletonRowBone: {
-    height: T.list.row.minHeight,                 // 56dp
-    borderRadius: T.radius.sm,                    // 6dp
-    backgroundColor: T.skeleton.color,            // #F5EDE6 ivory-200
-    marginHorizontal: T.spacing[4],               // 16dp
+    height: t.list.row.minHeight,                 // 56dp
+    borderRadius: t.radius.sm,                    // 6dp
+    backgroundColor: t.skeleton.color,            // #F5EDE6 ivory-200
+    marginHorizontal: t.spacing[4],               // 16dp
     marginBottom: 8,
   },
   // ── Error state ──────────────────────────────────────────────────────────────
   errorText: {
-    fontFamily: T.type.body.fontFamily,           // Sarabun-Regular
-    fontSize: T.type.body.size,                   // 15sp
-    lineHeight: T.type.body.lineHeight,           // 25
-    color: T.color.text.primary,                  // #7A3A52 roselle-700
+    fontFamily: t.type.body.fontFamily,           // Sarabun-Regular
+    fontSize: t.type.body.size,                   // 15sp
+    lineHeight: t.type.body.lineHeight,           // 25
+    color: t.color.text.primary,                  // #7A3A52 roselle-700
     textAlign: 'center',
     marginTop: 40,
-    marginHorizontal: T.spacing[4],               // 16dp
+    marginHorizontal: t.spacing[4],               // 16dp
     marginBottom: 16,
   },
   // ── Offline pill (mirrors KickCountHomeScreen) ──────────────────────────────
   offlinePill: {
-    backgroundColor: T.offlinePill.bg,            // #F5EDE6 ivory-200
-    borderRadius: T.radius.pill,                  // 999
+    backgroundColor: t.offlinePill.bg,            // #F5EDE6 ivory-200
+    borderRadius: t.radius.pill,                  // 999
     paddingHorizontal: 12,
     paddingVertical: 6,
     alignSelf: 'center',
@@ -572,71 +574,71 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   offlinePillText: {
-    fontFamily: T.type.caption.fontFamily,        // Sarabun-Regular
-    fontSize: T.type.caption.size,                // 13sp — text.primary (R4)
-    color: T.color.text.primary,                  // #7A3A52 roselle-700
+    fontFamily: t.type.caption.fontFamily,        // Sarabun-Regular
+    fontSize: t.type.caption.size,                // 13sp — text.primary (R4)
+    color: t.color.text.primary,                  // #7A3A52 roselle-700
   },
   emptyHeadline: {
-    fontFamily: T.type.heading2.fontFamily,       // Sarabun-SemiBold
-    fontSize: T.type.heading2.size,               // 20sp (from 18sp)
-    lineHeight: T.type.heading2.lineHeight,       // 33
-    fontWeight: T.type.heading2.fontWeight,       // '600'
-    color: T.color.text.heading,                  // #4A2230 roselle-900 (from #1A1A1A)
+    fontFamily: t.type.heading2.fontFamily,       // Sarabun-SemiBold
+    fontSize: t.type.heading2.size,               // 20sp (from 18sp)
+    lineHeight: t.type.heading2.lineHeight,       // 33
+    fontWeight: t.type.heading2.fontWeight,       // '600'
+    color: t.color.text.heading,                  // #4A2230 roselle-900 (from #1A1A1A)
     textAlign: 'center',
     marginTop: 40,
     marginBottom: 8,
   },
   emptyBody: {
-    fontFamily: T.type.body.fontFamily,           // Sarabun-Regular
-    fontSize: T.type.body.size,                   // 15sp (from 14sp, body for readability)
-    lineHeight: T.type.body.lineHeight,           // 25
-    color: T.color.text.primary,                  // #7A3A52 roselle-700 (from #6B6B6B)
+    fontFamily: t.type.body.fontFamily,           // Sarabun-Regular
+    fontSize: t.type.body.size,                   // 15sp (from 14sp, body for readability)
+    lineHeight: t.type.body.lineHeight,           // 25
+    color: t.color.text.primary,                  // #7A3A52 roselle-700 (from #6B6B6B)
     textAlign: 'center',
     marginBottom: 24,
   },
   primaryBtn: {
-    backgroundColor: T.button.primary.bg,        // #9A5F0A amber-700 (from #C0485F)
-    borderRadius: T.button.primary.radius,        // 12dp
-    height: T.button.primary.height,              // 52dp
+    backgroundColor: t.button.primary.bg,        // #9A5F0A amber-700 (from #C0485F)
+    borderRadius: t.button.primary.radius,        // 12dp
+    height: t.button.primary.height,              // 52dp
     alignItems: 'center',
     justifyContent: 'center',
     marginHorizontal: 16,
   },
   primaryBtnText: {
-    fontFamily: T.type.label.fontFamily,          // Sarabun-SemiBold
-    fontSize: T.type.body.size,                   // 15sp (from 16sp — body size for button text)
-    lineHeight: T.type.body.lineHeight,           // 25
-    color: T.color.text.onDark,                   // #FFFFFF (from #FFFFFF)
-    fontWeight: T.type.label.fontWeight,          // '600'
+    fontFamily: t.type.label.fontFamily,          // Sarabun-SemiBold
+    fontSize: t.type.body.size,                   // 15sp (from 16sp — body size for button text)
+    lineHeight: t.type.body.lineHeight,           // 25
+    color: t.color.text.onDark,                   // #FFFFFF (from #FFFFFF)
+    fontWeight: t.type.label.fontWeight,          // '600'
   },
   postpartumBanner: {
-    backgroundColor: T.color.surface.subtle,      // #F5EDE6 ivory-200 (from #F5F5F5)
-    borderRadius: T.radius.sm,                    // 6dp (from 8dp)
+    backgroundColor: t.color.surface.subtle,      // #F5EDE6 ivory-200 (from #F5F5F5)
+    borderRadius: t.radius.sm,                    // 6dp (from 8dp)
     padding: 12,
     marginBottom: 12,
     marginHorizontal: 16,
     marginTop: 12,
   },
   postpartumBannerText: {
-    fontFamily: T.type.body.fontFamily,           // Sarabun-Regular
-    fontSize: T.type.body.size,                   // 15sp (from 13sp — body per spec)
-    lineHeight: T.type.body.lineHeight,           // 25
-    color: T.color.text.primary,                  // #7A3A52 roselle-700 (from #6B6B6B)
+    fontFamily: t.type.body.fontFamily,           // Sarabun-Regular
+    fontSize: t.type.body.size,                   // 15sp (from 13sp — body per spec)
+    lineHeight: t.type.body.lineHeight,           // 25
+    color: t.color.text.primary,                  // #7A3A52 roselle-700 (from #6B6B6B)
     textAlign: 'center',
   },
 
   // ── Date-range picker ──────────────────────────────────────────────────────
   rangeSection: {
-    paddingHorizontal: T.spacing[4],              // 16dp
-    paddingTop: T.spacing[4],                     // 16dp
+    paddingHorizontal: t.spacing[4],              // 16dp
+    paddingTop: t.spacing[4],                     // 16dp
     paddingBottom: 8,
   },
   rangeSectionLabel: {
-    fontFamily: T.type.label.fontFamily,          // Sarabun-SemiBold (section label)
-    fontSize: T.type.label.size,                  // 15sp — NO uppercase (Thai rule)
-    lineHeight: T.type.label.lineHeight,          // 24
-    fontWeight: T.type.label.fontWeight,          // '600'
-    color: T.color.text.botanical,                // #2F5042 jade-800 (from #5F4A52)
+    fontFamily: t.type.label.fontFamily,          // Sarabun-SemiBold (section label)
+    fontSize: t.type.label.size,                  // 15sp — NO uppercase (Thai rule)
+    lineHeight: t.type.label.lineHeight,          // 24
+    fontWeight: t.type.label.fontWeight,          // '600'
+    color: t.color.text.botanical,                // #2F5042 jade-800 (from #5F4A52)
     marginBottom: 8,
   },
   presetRow: {
@@ -645,9 +647,9 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   presetChip: {
-    borderRadius: T.radius.pill,                  // 999
+    borderRadius: t.radius.pill,                  // 999
     borderWidth: 1,
-    borderColor: T.color.surface.divider,         // #E8DDD5 (from #E3D8CE)
+    borderColor: t.color.surface.divider,         // #E8DDD5 (from #E3D8CE)
     paddingHorizontal: 12,
     paddingVertical: 4,
     minHeight: 48,                                // ≥48dp touch target (was 32dp)
@@ -655,10 +657,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   presetChipText: {
-    fontFamily: T.type.caption.fontFamily,        // Sarabun-Regular
-    fontSize: T.type.caption.size,                // 13sp (from 12sp)
-    lineHeight: T.type.caption.lineHeight,        // 21
-    color: T.color.text.primary,                  // #7A3A52 roselle-700 (from #5F4A52 — not jade-600 at 13sp R4)
+    fontFamily: t.type.caption.fontFamily,        // Sarabun-Regular
+    fontSize: t.type.caption.size,                // 13sp (from 12sp)
+    lineHeight: t.type.caption.lineHeight,        // 21
+    color: t.color.text.primary,                  // #7A3A52 roselle-700 (from #5F4A52 — not jade-600 at 13sp R4)
   },
   pickerRow: {
     flexDirection: 'row',
@@ -668,58 +670,58 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   pickerLabel: {
-    fontFamily: T.type.caption.fontFamily,        // Sarabun-Regular
-    fontSize: T.type.caption.size,                // 13sp (from 11sp)
-    lineHeight: T.type.caption.lineHeight,        // 21
-    color: T.color.text.primary,                  // #7A3A52 (from #6B6B6B — not jade-600 at 13sp R4)
+    fontFamily: t.type.caption.fontFamily,        // Sarabun-Regular
+    fontSize: t.type.caption.size,                // 13sp (from 11sp)
+    lineHeight: t.type.caption.lineHeight,        // 21
+    color: t.color.text.primary,                  // #7A3A52 (from #6B6B6B — not jade-600 at 13sp R4)
     marginBottom: 4,
   },
   pickerBtn: {
-    backgroundColor: T.input.bg,                 // #F5EDE6 ivory-200 (from #FAFAFA)
+    backgroundColor: t.input.bg,                 // #F5EDE6 ivory-200 (from #FAFAFA)
     borderWidth: 1,
-    borderColor: T.input.border.default,          // #E8DDD5 (from #E3D8CE)
-    borderRadius: T.radius.sm,                   // 6dp (from 8dp)
+    borderColor: t.input.border.default,          // #E8DDD5 (from #E3D8CE)
+    borderRadius: t.radius.sm,                   // 6dp (from 8dp)
     paddingHorizontal: 10,
     paddingVertical: 8,
     minHeight: 48,                               // ≥48dp touch target (was 44dp)
     justifyContent: 'center',
   },
   pickerBtnText: {
-    fontFamily: T.type.caption.fontFamily,        // Sarabun-Regular (tabular monospace for date)
-    fontSize: T.type.caption.size,               // 13sp (from 13sp)
-    lineHeight: T.type.caption.lineHeight,        // 21
-    color: T.color.text.heading,                  // #4A2230 roselle-900 (from #1A1A1A)
+    fontFamily: t.type.caption.fontFamily,        // Sarabun-Regular (tabular monospace for date)
+    fontSize: t.type.caption.size,               // 13sp (from 13sp)
+    lineHeight: t.type.caption.lineHeight,        // 21
+    color: t.color.text.heading,                  // #4A2230 roselle-900 (from #1A1A1A)
   },
 
   // ── Chart ──────────────────────────────────────────────────────────────────
   chartSection: {
-    paddingHorizontal: T.spacing[4],              // 16dp
+    paddingHorizontal: t.spacing[4],              // 16dp
     paddingBottom: 8,
   },
   chartTitle: {
-    fontFamily: T.type.label.fontFamily,          // Sarabun-SemiBold (section label)
-    fontSize: T.type.label.size,                  // 15sp — NO uppercase (Thai rule)
-    lineHeight: T.type.label.lineHeight,          // 24
-    fontWeight: T.type.label.fontWeight,          // '600'
-    color: T.color.text.botanical,                // #2F5042 jade-800 (from #5F4A52)
+    fontFamily: t.type.label.fontFamily,          // Sarabun-SemiBold (section label)
+    fontSize: t.type.label.size,                  // 15sp — NO uppercase (Thai rule)
+    lineHeight: t.type.label.lineHeight,          // 24
+    fontWeight: t.type.label.fontWeight,          // '600'
+    color: t.color.text.botanical,                // #2F5042 jade-800 (from #5F4A52)
     marginBottom: 8,
   },
   chartContainer: {
-    borderRadius: T.radius.sm,                    // 6dp (from 8dp)
+    borderRadius: t.radius.sm,                    // 6dp (from 8dp)
     overflow: 'hidden',
   },
 
   // ── Range empty state (list portion only) ─────────────────────────────────
   rangeEmptyState: {
-    paddingHorizontal: T.spacing[4],              // 16dp
+    paddingHorizontal: t.spacing[4],              // 16dp
     paddingVertical: 12,
     alignItems: 'center',
   },
   rangeEmptyText: {
-    fontFamily: T.type.caption.fontFamily,        // Sarabun-Regular
-    fontSize: T.type.caption.size,                // 13sp (from 13sp)
-    lineHeight: T.type.caption.lineHeight,        // 21
-    color: T.color.text.primary,                  // #7A3A52 (from #6B6B6B — not jade-600 at 13sp R4)
+    fontFamily: t.type.caption.fontFamily,        // Sarabun-Regular
+    fontSize: t.type.caption.size,                // 13sp (from 13sp)
+    lineHeight: t.type.caption.lineHeight,        // 21
+    color: t.color.text.primary,                  // #7A3A52 (from #6B6B6B — not jade-600 at 13sp R4)
     textAlign: 'center',
   },
 
@@ -728,70 +730,71 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   listSectionLabel: {
-    fontFamily: T.type.caption.fontFamily,        // Sarabun-Regular
-    fontSize: T.type.caption.size,                // 13sp
-    lineHeight: T.type.caption.lineHeight,        // 21
-    color: T.color.text.primary,                  // #7A3A52 roselle-700 (from #6B6B6B — not jade-600 at 13sp R4)
+    fontFamily: t.type.caption.fontFamily,        // Sarabun-Regular
+    fontSize: t.type.caption.size,                // 13sp
+    lineHeight: t.type.caption.lineHeight,        // 21
+    color: t.color.text.primary,                  // #7A3A52 roselle-700 (from #6B6B6B — not jade-600 at 13sp R4)
     fontWeight: '600',
     paddingVertical: 6,
-    paddingHorizontal: T.spacing[4],              // 16dp
+    paddingHorizontal: t.spacing[4],              // 16dp
   },
   sectionHeader: {
-    fontFamily: T.type.heading2.fontFamily,       // Sarabun-SemiBold (section date heading)
-    fontSize: T.type.heading2.size,               // 20sp — per spec "type.heading2 text.heading 20sp"
-    lineHeight: T.type.heading2.lineHeight,       // 33
-    fontWeight: T.type.heading2.fontWeight,       // '600'
-    color: T.color.text.heading,                  // #4A2230 roselle-900
+    fontFamily: t.type.heading2.fontFamily,       // Sarabun-SemiBold (section date heading)
+    fontSize: t.type.heading2.size,               // 20sp — per spec "type.heading2 text.heading 20sp"
+    lineHeight: t.type.heading2.lineHeight,       // 33
+    fontWeight: t.type.heading2.fontWeight,       // '600'
+    color: t.color.text.heading,                  // #4A2230 roselle-900
     paddingVertical: 8,
-    paddingHorizontal: T.spacing[4],              // 16dp
+    paddingHorizontal: t.spacing[4],              // 16dp
   },
   // K-5c: session row — IDENTICAL styling regardless of movementCount
   sessionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: T.color.surface.base,        // #FBF6F1 ivory-100 (from #FFFFFF — K-5c same for ALL rows)
-    borderRadius: T.radius.sm,                    // 6dp (from 8dp)
+    backgroundColor: t.color.surface.base,        // #FBF6F1 ivory-100 (from #FFFFFF — K-5c same for ALL rows)
+    borderRadius: t.radius.sm,                    // 6dp (from 8dp)
     paddingVertical: 14,
-    paddingHorizontal: T.spacing[4],              // 16dp
-    minHeight: T.list.row.minHeight,              // 56dp
+    paddingHorizontal: t.spacing[4],              // 16dp
+    minHeight: t.list.row.minHeight,              // 56dp
     marginBottom: 1,
     borderBottomWidth: 1,
-    borderBottomColor: T.color.surface.divider,   // #E8DDD5 (from #F0F0F0)
+    borderBottomColor: t.color.surface.divider,   // #E8DDD5 (from #F0F0F0)
     // NO left border accent (K-5c: ห้ามใช้ status/attention accent bar)
   },
   rowTime: {
-    fontFamily: T.type.body.fontFamily,           // Sarabun-Regular (tabular for time display)
-    fontSize: T.type.body.size,                   // 15sp (from 15sp)
-    lineHeight: T.type.body.lineHeight,           // 25
-    color: T.color.text.primary,                  // #7A3A52 roselle-700 (K-5c SAME for all rows)
+    fontFamily: t.type.body.fontFamily,           // Sarabun-Regular (tabular for time display)
+    fontSize: t.type.body.size,                   // 15sp (from 15sp)
+    lineHeight: t.type.body.lineHeight,           // 25
+    color: t.color.text.primary,                  // #7A3A52 roselle-700 (K-5c SAME for all rows)
     marginRight: 8,
     minWidth: 48,
   },
   rowCount: {
-    fontFamily: T.type.body.fontFamily,           // Sarabun-Regular
-    fontSize: T.type.body.size,                   // 15sp
-    lineHeight: T.type.body.lineHeight,           // 25
+    fontFamily: t.type.body.fontFamily,           // Sarabun-Regular
+    fontSize: t.type.body.size,                   // 15sp
+    lineHeight: t.type.body.lineHeight,           // 25
     fontWeight: '600',
-    color: T.color.text.primary,                  // #7A3A52 roselle-700 (K-5c SAME regardless of count value)
+    color: t.color.text.primary,                  // #7A3A52 roselle-700 (K-5c SAME regardless of count value)
     marginRight: 4,
   },
   rowDuration: {
-    fontFamily: T.type.body.fontFamily,           // Sarabun-Regular
-    fontSize: T.type.body.size,                   // 15sp (from 14sp — body for legibility)
-    lineHeight: T.type.body.lineHeight,           // 25
-    color: T.color.text.primary,                  // #7A3A52 roselle-700 (K-5c SAME for all rows)
+    fontFamily: t.type.body.fontFamily,           // Sarabun-Regular
+    fontSize: t.type.body.size,                   // 15sp (from 14sp — body for legibility)
+    lineHeight: t.type.body.lineHeight,           // 25
+    color: t.color.text.primary,                  // #7A3A52 roselle-700 (K-5c SAME for all rows)
     flex: 1,
   },
   rowWeek: {
-    fontFamily: T.type.caption.fontFamily,        // Sarabun-Regular
-    fontSize: T.type.caption.size,                // 13sp (from 12sp)
-    lineHeight: T.type.caption.lineHeight,        // 21
-    color: T.color.text.primary,                  // #7A3A52 roselle-700 (from #9B9B9B — not jade-600 at 13sp R4; K-5c SAME)
+    fontFamily: t.type.caption.fontFamily,        // Sarabun-Regular
+    fontSize: t.type.caption.size,                // 13sp (from 12sp)
+    lineHeight: t.type.caption.lineHeight,        // 21
+    color: t.color.text.primary,                  // #7A3A52 roselle-700 (from #9B9B9B — not jade-600 at 13sp R4; K-5c SAME)
     marginRight: 8,
   },
   rowChevron: {
-    fontFamily: T.type.body.fontFamily,           // Sarabun-Regular
-    fontSize: T.type.body.size,                   // 15sp (from 16sp)
-    color: T.color.text.primary,                  // #7A3A52 roselle-700 (from #9B9B9B)
+    fontFamily: t.type.body.fontFamily,           // Sarabun-Regular
+    fontSize: t.type.body.size,                   // 15sp (from 16sp)
+    color: t.color.text.primary,                  // #7A3A52 roselle-700 (from #9B9B9B)
   },
 });
+}

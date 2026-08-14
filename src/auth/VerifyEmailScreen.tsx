@@ -48,8 +48,7 @@ import { InMemoryTokenStorage } from './tokenStorage';
 import { createAuthClient } from './authApiClient';
 import type { TokenStorage } from './tokenStorage';
 import { useT } from '../i18n/LanguageContext';
-import { T } from '../theme/tokens';
-
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 export interface VerifyEmailScreenProps {
@@ -92,6 +91,8 @@ export function VerifyEmailScreen({
   tokenStorage,
 }: VerifyEmailScreenProps): React.JSX.Element {
   const { t } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const authClient = useMemo(() => createAuthClient(apiBaseUrl), [apiBaseUrl]);
@@ -212,7 +213,7 @@ export function VerifyEmailScreen({
 
       {/* Envelope illustration area */}
       <View style={styles.illustration} accessibilityElementsHidden={true}>
-        <EnvelopeIcon color={T.color.text.heading} size={64} />
+        <EnvelopeIcon color={theme.color.text.heading} size={64} />
       </View>
 
       {/* Headline block */}
@@ -231,7 +232,7 @@ export function VerifyEmailScreen({
       {/* Deep-link token loading spinner */}
       {verifyLoading && (
         <View style={styles.verifySpinner}>
-          <ActivityIndicator color={T.button.primary.bg} size="small" />
+          <ActivityIndicator color={theme.button.primary.bg} size="small" />
         </View>
       )}
 
@@ -272,7 +273,7 @@ export function VerifyEmailScreen({
         }}
       >
         {resendLoading ? (
-          <ActivityIndicator color={T.button.primary.bg} size="small" />
+          <ActivityIndicator color={theme.button.primary.bg} size="small" />
         ) : (
           <Text style={[
             styles.resendButtonText,
@@ -297,25 +298,26 @@ export function VerifyEmailScreen({
 
 // ─── Styles — ALL values from T.* tokens; NO inline hex ──────────────────────
 
-const styles = StyleSheet.create({
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
   flex: {
     flex: 1,
-    backgroundColor: T.color.surface.base,           // #FBF6F1
+    backgroundColor: t.color.surface.base,           // #FBF6F1
   },
   scroll: {
     flexGrow: 1,
-    padding: T.spacing[6],                            // 24dp
+    padding: t.spacing[6],                            // 24dp
   },
 
   topbar: {
     alignItems: 'center',
-    marginBottom: T.spacing[3],                       // 12dp
+    marginBottom: t.spacing[3],                       // 12dp
   },
   stepLabel: {
-    fontFamily: T.type.body.fontFamily,               // Sarabun-Regular
-    fontSize: T.type.body.size,                       // 15sp
-    lineHeight: T.type.body.lineHeight,               // 25
-    color: T.color.text.primary,                      // #7A3A52
+    fontFamily: t.type.body.fontFamily,               // Sarabun-Regular
+    fontSize: t.type.body.size,                       // 15sp
+    lineHeight: t.type.body.lineHeight,               // 25
+    color: t.color.text.primary,                      // #7A3A52
     letterSpacing: 0,
   },
 
@@ -323,12 +325,12 @@ const styles = StyleSheet.create({
   stepDots: {
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: T.spacing[1],                                // 4dp (was 6 — closest token is spacing[1]=4)
-    marginBottom: T.spacing[6],                       // 24dp (token, was raw 22)
+    gap: t.spacing[1],                                // 4dp (was 6 — closest token is spacing[1]=4)
+    marginBottom: t.spacing[6],                       // 24dp (token, was raw 22)
   },
   dot: { width: 28, height: 6, borderRadius: 3 },
-  dotDone: { backgroundColor: T.color.text.botanical },    // #2F5042 jade-800
-  dotActive: { backgroundColor: T.color.accent.interactive }, // #9A5F0A amber-700
+  dotDone: { backgroundColor: t.color.text.botanical },    // #2F5042 jade-800
+  dotActive: { backgroundColor: t.color.accent.interactive }, // #9A5F0A amber-700
   // 🟡 was backgroundColor: surface.divider (#E8DDD5 on #FBF6F1 = 1.24:1 — invisible
   // as a meaningful state pip). Outlined treatment: transparent fill + roselle-500
   // border (4.06:1 UI ≥3:1 ✓) so the "waiting" step is still legible, calmer than
@@ -336,102 +338,102 @@ const styles = StyleSheet.create({
   dotWaiting: {
     backgroundColor: 'transparent',
     borderWidth: 1.5,
-    borderColor: T.color.accent.identity,               // #B85C78 roselle-500, 4.06:1 UI
+    borderColor: t.color.accent.identity,               // #B85C78 roselle-500, 4.06:1 UI
   },
 
   illustration: {
     alignItems: 'center',
-    paddingVertical: T.spacing[4],                    // 16dp
+    paddingVertical: t.spacing[4],                    // 16dp
   },
 
   headlineBlock: {
     alignItems: 'center',
-    paddingHorizontal: T.spacing[6],                  // 24dp (token, was raw 22)
-    marginBottom: T.spacing[3],                       // 12dp (token, was raw 14)
+    paddingHorizontal: t.spacing[6],                  // 24dp (token, was raw 22)
+    marginBottom: t.spacing[3],                       // 12dp (token, was raw 14)
   },
   title: {
-    fontFamily: T.type.heading2.fontFamily,           // Sarabun-SemiBold
-    fontSize: T.type.heading2.size,                   // 20sp (was 22 — use heading2)
-    lineHeight: T.type.heading2.lineHeight,           // 33
-    color: T.color.text.heading,                      // #4A2230
-    marginBottom: T.spacing[2],                       // 8dp
+    fontFamily: t.type.heading2.fontFamily,           // Sarabun-SemiBold
+    fontSize: t.type.heading2.size,                   // 20sp (was 22 — use heading2)
+    lineHeight: t.type.heading2.lineHeight,           // 33
+    color: t.color.text.heading,                      // #4A2230
+    marginBottom: t.spacing[2],                       // 8dp
     textAlign: 'center',
     letterSpacing: 0,
   },
   sentToPrefix: {
-    fontFamily: T.type.body.fontFamily,               // Sarabun-Regular
-    fontSize: T.type.body.size,                       // 15sp
-    lineHeight: T.type.body.lineHeight,               // 25
-    color: T.color.text.primary,                      // #7A3A52
+    fontFamily: t.type.body.fontFamily,               // Sarabun-Regular
+    fontSize: t.type.body.size,                       // 15sp
+    lineHeight: t.type.body.lineHeight,               // 25
+    color: t.color.text.primary,                      // #7A3A52
     textAlign: 'center',
     letterSpacing: 0,
   },
   emailDisplay: {
-    fontFamily: T.type.body.fontFamily,               // Sarabun-Regular (was IBMPlexMono)
-    fontSize: T.type.body.size,                       // 15sp
+    fontFamily: t.type.body.fontFamily,               // Sarabun-Regular (was IBMPlexMono)
+    fontSize: t.type.body.size,                       // 15sp
     fontWeight: '600',
-    color: T.color.text.heading,                      // #4A2230
-    marginVertical: T.spacing[1],                     // 4dp
+    color: t.color.text.heading,                      // #4A2230
+    marginVertical: t.spacing[1],                     // 4dp
     textAlign: 'center',
     letterSpacing: 0,
   },
   openLinkHint: {
-    fontFamily: T.type.body.fontFamily,               // Sarabun-Regular
-    fontSize: T.type.body.size,                       // 15sp
-    lineHeight: T.type.body.lineHeight,               // 25
-    color: T.color.text.primary,                      // #7A3A52
+    fontFamily: t.type.body.fontFamily,               // Sarabun-Regular
+    fontSize: t.type.body.size,                       // 15sp
+    lineHeight: t.type.body.lineHeight,               // 25
+    color: t.color.text.primary,                      // #7A3A52
     textAlign: 'center',
     letterSpacing: 0,
   },
 
   spamTip: {
-    padding: T.spacing[3],                            // 12dp
-    backgroundColor: T.color.surface.subtle,          // #F5EDE6 (NOT #FBF3EE)
-    borderRadius: T.radius.sm,                        // 6dp (was 10)
-    marginBottom: T.spacing[3],                       // 12dp (token, was raw 14)
+    padding: t.spacing[3],                            // 12dp
+    backgroundColor: t.color.surface.subtle,          // #F5EDE6 (NOT #FBF3EE)
+    borderRadius: t.radius.sm,                        // 6dp (was 10)
+    marginBottom: t.spacing[3],                       // 12dp (token, was raw 14)
   },
   spamTipText: {
-    fontFamily: T.type.caption.fontFamily,            // Sarabun-Regular
-    fontSize: T.type.caption.size,                    // 13sp
-    lineHeight: T.type.caption.lineHeight,            // 21
-    color: T.color.text.primary,                      // #7A3A52
+    fontFamily: t.type.caption.fontFamily,            // Sarabun-Regular
+    fontSize: t.type.caption.size,                    // 13sp
+    lineHeight: t.type.caption.lineHeight,            // 21
+    color: t.color.text.primary,                      // #7A3A52
     letterSpacing: 0,
   },
 
   verifySpinner: {
     alignItems: 'center',
-    paddingVertical: T.spacing[2],                    // 8dp
+    paddingVertical: t.spacing[2],                    // 8dp
   },
 
   // Resent confirmation — jade-100 wash (success context)
   resentConfirm: {
-    padding: T.spacing[3],                            // 12dp
-    backgroundColor: T.color.surface.wash.jade,       // #E4EDE7 jade-100
-    borderRadius: T.radius.sm,                        // 6dp
-    marginBottom: T.spacing[2],                       // 8dp
+    padding: t.spacing[3],                            // 12dp
+    backgroundColor: t.color.surface.wash.jade,       // #E4EDE7 jade-100
+    borderRadius: t.radius.sm,                        // 6dp
+    marginBottom: t.spacing[2],                       // 8dp
   },
   resentConfirmText: {
-    fontFamily: T.type.body.fontFamily,               // Sarabun-Regular
-    fontSize: T.type.body.size,                       // 15sp
-    lineHeight: T.type.body.lineHeight,               // 25
-    color: T.color.text.botanical,                    // #2F5042 jade-800 (7.18:1 on jade-100 AAA)
+    fontFamily: t.type.body.fontFamily,               // Sarabun-Regular
+    fontSize: t.type.body.size,                       // 15sp
+    lineHeight: t.type.body.lineHeight,               // 25
+    color: t.color.text.botanical,                    // #2F5042 jade-800 (7.18:1 on jade-100 AAA)
     textAlign: 'center',
     letterSpacing: 0,
   },
 
   errorCard: {
-    backgroundColor: T.color.surface.subtle,          // #F5EDE6 (NOT white)
-    borderRadius: T.radius.md,                        // 12dp
-    padding: T.spacing[3],                            // 12dp (token, was raw 14)
-    marginBottom: T.spacing[2],                       // 8dp (was 10)
+    backgroundColor: t.color.surface.subtle,          // #F5EDE6 (NOT white)
+    borderRadius: t.radius.md,                        // 12dp
+    padding: t.spacing[3],                            // 12dp (token, was raw 14)
+    marginBottom: t.spacing[2],                       // 8dp (was 10)
     borderWidth: 1,
-    borderColor: T.color.surface.divider,             // #E8DDD5
+    borderColor: t.color.surface.divider,             // #E8DDD5
   },
   errorCardText: {
-    fontFamily: T.type.body.fontFamily,               // Sarabun-Regular
-    fontSize: T.type.body.size,                       // 15sp
-    lineHeight: T.type.body.lineHeight,               // 25
-    color: T.color.text.primary,                      // #7A3A52
+    fontFamily: t.type.body.fontFamily,               // Sarabun-Regular
+    fontSize: t.type.body.size,                       // 15sp
+    lineHeight: t.type.body.lineHeight,               // 25
+    color: t.color.text.primary,                      // #7A3A52
     textAlign: 'center',
     letterSpacing: 0,
   },
@@ -441,34 +443,35 @@ const styles = StyleSheet.create({
     minHeight: 48,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: T.spacing[4],                  // 16dp
-    paddingVertical: T.spacing[2],                    // 8dp
-    marginTop: T.spacing[1],                          // 4dp
+    paddingHorizontal: t.spacing[4],                  // 16dp
+    paddingVertical: t.spacing[2],                    // 8dp
+    marginTop: t.spacing[1],                          // 4dp
   },
   resendButtonDisabled: { opacity: 0.45 },
   resendButtonText: {
-    fontFamily: T.type.label.fontFamily,              // Sarabun-SemiBold
-    fontSize: T.type.body.size,                       // 15sp
-    lineHeight: T.type.body.lineHeight,               // 25
-    color: T.color.text.primary,                      // #7A3A52 (NOT old rose/700 #8E3A44)
+    fontFamily: t.type.label.fontFamily,              // Sarabun-SemiBold
+    fontSize: t.type.body.size,                       // 15sp
+    lineHeight: t.type.body.lineHeight,               // 25
+    color: t.color.text.primary,                      // #7A3A52 (NOT old rose/700 #8E3A44)
     letterSpacing: 0,
   },
   resendButtonTextDisabled: {
-    color: T.color.text.primary,                      // still roselle-700 (disabled via parent opacity)
+    color: t.color.text.primary,                      // still roselle-700 (disabled via parent opacity)
   },
 
   changeEmailButton: {
     minHeight: 48,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: T.spacing[4],                  // 16dp
-    paddingVertical: T.spacing[1],                    // 4dp
+    paddingHorizontal: t.spacing[4],                  // 16dp
+    paddingVertical: t.spacing[1],                    // 4dp
   },
   changeEmailText: {
-    fontFamily: T.type.caption.fontFamily,            // Sarabun-Regular
-    fontSize: T.type.caption.size,                    // 13sp
-    lineHeight: T.type.caption.lineHeight,            // 21
-    color: T.color.text.primary,                      // #7A3A52
+    fontFamily: t.type.caption.fontFamily,            // Sarabun-Regular
+    fontSize: t.type.caption.size,                    // 13sp
+    lineHeight: t.type.caption.lineHeight,            // 21
+    color: t.color.text.primary,                      // #7A3A52
     letterSpacing: 0,
   },
 });
+}

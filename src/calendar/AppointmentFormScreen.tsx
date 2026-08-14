@@ -55,7 +55,7 @@ import {
   buildChecklistItemToCreate,
 } from './appointmentFormPrefill';
 import { buildAncReminderRecord } from './ancReminderBuilder';
-import { T } from '../theme/tokens';
+import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import type { Lifecycle } from '../pregnancy/types';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -151,6 +151,8 @@ export function AppointmentFormScreen({
   lifecycle,
 }: AppointmentFormScreenProps): React.JSX.Element {
   const { t, locale } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
   const isEdit = !!existingItem;
 
   // ── Form initialization (existingItem ?? prefill ?? default) ───────────────
@@ -390,7 +392,7 @@ export function AppointmentFormScreen({
         value={title}
         onChangeText={setTitle}
         placeholder={t('appointment.titlePlaceholder')}
-        placeholderTextColor={T.input.placeholder}
+        placeholderTextColor={theme.input.placeholder}
         autoFocus={!isEdit}
         returnKeyType="next"
       />
@@ -432,8 +434,8 @@ export function AppointmentFormScreen({
           testID="appointment-allday"
           value={allDay}
           onValueChange={setAllDay}
-          trackColor={{ true: T.color.list.bar.pregnancy, false: T.color.surface.divider }}
-          thumbColor={T.color.text.onDark}
+          trackColor={{ true: theme.color.list.bar.pregnancy, false: theme.color.surface.divider }}
+          thumbColor={theme.color.text.onDark}
         />
       </View>
 
@@ -462,7 +464,7 @@ export function AppointmentFormScreen({
         value={location}
         onChangeText={setLocation}
         placeholder={t('appointment.locationPlaceholder')}
-        placeholderTextColor={T.input.placeholder}
+        placeholderTextColor={theme.input.placeholder}
       />
 
       {/* Doctor (R-A: folded into note) */}
@@ -472,7 +474,7 @@ export function AppointmentFormScreen({
         value={doctor}
         onChangeText={setDoctor}
         placeholder={t('appointment.doctorPlaceholder')}
-        placeholderTextColor={T.input.placeholder}
+        placeholderTextColor={theme.input.placeholder}
       />
 
       {/* Extra note */}
@@ -483,7 +485,7 @@ export function AppointmentFormScreen({
         value={extraNote}
         onChangeText={setExtraNote}
         placeholder={t('appointment.notePlaceholder')}
-        placeholderTextColor={T.input.placeholder}
+        placeholderTextColor={theme.input.placeholder}
         multiline
         numberOfLines={3}
       />
@@ -510,8 +512,8 @@ export function AppointmentFormScreen({
             testID="appointment-reminder-toggle"
             value={attachReminder}
             onValueChange={setAttachReminder}
-            trackColor={{ true: T.color.list.bar.pregnancy, false: T.color.surface.divider }}
-            thumbColor={T.color.text.onDark}
+            trackColor={{ true: theme.color.list.bar.pregnancy, false: theme.color.surface.divider }}
+            thumbColor={theme.color.text.onDark}
             accessibilityLabel={t('appointment.reminder.toggleLabel')}
           />
         </View>
@@ -653,100 +655,101 @@ export function AppointmentFormScreen({
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: T.color.surface.base, padding: T.spacing[4] },
+function makeStyles(t: ThemeTokens) {
+  return StyleSheet.create({
+  container: { flex: 1, backgroundColor: t.color.surface.base, padding: t.spacing[4] },
   /**
    * Disclaimer header band — roselle wash bg, always-on, never truncated (INV-A6).
    * Full-width, no line limit, never behind a "read more" control.
    * PDPA-A4: doctor-signed copy only (INV-A5).
    */
   disclaimerBand: {
-    backgroundColor: T.color.surface.wash.roselle,
-    borderRadius: T.radius.sm,
+    backgroundColor: t.color.surface.wash.roselle,
+    borderRadius: t.radius.sm,
     borderWidth: 1,
-    borderColor: T.color.list.bar.pregnancy,
+    borderColor: t.color.list.bar.pregnancy,
     padding: 14,
     marginBottom: 4,
   },
   disclaimerText: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    lineHeight: T.type.caption.lineHeight,
-    color: T.color.text.primary,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.primary,
   },
   label: {
-    fontFamily: T.type.caption.fontFamily,
-    fontSize: T.type.caption.size,
-    color: T.color.text.botanical,
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    color: t.color.text.botanical,
     fontWeight: '600',
-    marginTop: T.spacing[4],
-    marginBottom: T.spacing[1],
+    marginTop: t.spacing[4],
+    marginBottom: t.spacing[1],
   },
   hint: {
-    fontFamily: T.type.caption.fontFamily,
+    fontFamily: t.type.caption.fontFamily,
     fontSize: 12,
-    color: T.color.text.primary,
+    color: t.color.text.primary,
     marginBottom: 4,
   },
   // 🟡 fix: was a hardcoded ~48dp-ish input (paddingV 12 + fontSize 15, no
-  // explicit minHeight) — now uses T.input.height (52dp) per token contract.
+  // explicit minHeight) — now uses t.input.height (52dp) per token contract.
   input: {
-    fontFamily: T.type.bodyLarge.fontFamily,
-    backgroundColor: T.input.bg,
-    borderRadius: T.radius.sm,
+    fontFamily: t.type.bodyLarge.fontFamily,
+    backgroundColor: t.input.bg,
+    borderRadius: t.radius.sm,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    paddingHorizontal: T.spacing[4],
-    minHeight: T.input.height,
+    borderColor: t.color.surface.divider,
+    paddingHorizontal: t.spacing[4],
+    minHeight: t.input.height,
     fontSize: 15,
-    color: T.color.text.heading,
+    color: t.color.text.heading,
   },
-  inputError: { borderColor: T.input.border.error },
-  textarea: { minHeight: 80, paddingVertical: T.spacing[3], textAlignVertical: 'top' },
+  inputError: { borderColor: t.input.border.error },
+  textarea: { minHeight: 80, paddingVertical: t.spacing[3], textAlignVertical: 'top' },
   errorText: {
-    fontFamily: T.type.caption.fontFamily,
+    fontFamily: t.type.caption.fontFamily,
     fontSize: 12,
-    color: T.input.errorText,
+    color: t.input.errorText,
     marginTop: 4,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: T.spacing[4],
-    marginBottom: T.spacing[1],
+    marginTop: t.spacing[4],
+    marginBottom: t.spacing[1],
   },
 
   // ── Picker field (replaces TextInput for date/time) ──
-  // 🟡 fix: aligned to T.input.height (52dp) + token padding, matching `input`.
+  // 🟡 fix: aligned to t.input.height (52dp) + token padding, matching `input`.
   pickerField: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: T.input.bg,
-    borderRadius: T.radius.sm,
+    backgroundColor: t.input.bg,
+    borderRadius: t.radius.sm,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
-    paddingHorizontal: T.spacing[4],
-    minHeight: T.input.height,
+    borderColor: t.color.surface.divider,
+    paddingHorizontal: t.spacing[4],
+    minHeight: t.input.height,
   },
   pickerFieldText: {
-    fontFamily: T.type.bodyLarge.fontFamily,
+    fontFamily: t.type.bodyLarge.fontFamily,
     flex: 1,
     fontSize: 15,
-    color: T.color.text.heading,
+    color: t.color.text.heading,
   },
-  pickerChevron: { fontSize: 18, color: T.color.text.primary, marginLeft: 8 },
+  pickerChevron: { fontSize: 18, color: t.color.text.primary, marginLeft: 8 },
 
   // ── Bottom-sheet picker modal (iOS) ──
   pickerOverlay: {
     flex: 1,
-    backgroundColor: T.scrim.color,
+    backgroundColor: t.scrim.color,
     justifyContent: 'flex-end',
   },
   pickerCard: {
-    backgroundColor: T.color.surface.base,
-    borderTopLeftRadius: T.radius.lg,
-    borderTopRightRadius: T.radius.lg,
+    backgroundColor: t.color.surface.base,
+    borderTopLeftRadius: t.radius.lg,
+    borderTopRightRadius: t.radius.lg,
     paddingBottom: 32,
   },
   pickerBtnRow: {
@@ -755,26 +758,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: T.color.surface.divider,
+    borderBottomColor: t.color.surface.divider,
   },
   pickerCancelBtn: { minHeight: 44, justifyContent: 'center' },
   pickerCancelText: {
-    fontFamily: T.type.bodyLarge.fontFamily,
+    fontFamily: t.type.bodyLarge.fontFamily,
     fontSize: 15,
-    color: T.color.text.primary,
+    color: t.color.text.primary,
   },
   pickerTitle: {
-    fontFamily: T.type.bodyLarge.fontFamily,
+    fontFamily: t.type.bodyLarge.fontFamily,
     fontSize: 15,
-    color: T.color.text.heading,
+    color: t.color.text.heading,
     fontWeight: '600',
     textAlign: 'center',
   },
   pickerDoneBtn: { minHeight: 44, justifyContent: 'center' },
   pickerDoneText: {
-    fontFamily: T.type.bodyLarge.fontFamily,
+    fontFamily: t.type.bodyLarge.fontFamily,
     fontSize: 15,
-    color: T.color.accent.interactive,
+    color: t.color.accent.interactive,
     fontWeight: '600',
   },
   iosPicker: { alignSelf: 'center' },
@@ -785,10 +788,10 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     marginTop: 16,
-    backgroundColor: T.input.bg,
-    borderRadius: T.radius.sm,
+    backgroundColor: t.input.bg,
+    borderRadius: t.radius.sm,
     borderWidth: 1,
-    borderColor: T.color.surface.divider,
+    borderColor: t.color.surface.divider,
     padding: 14,
     gap: 12,
   },
@@ -802,50 +805,51 @@ const styles = StyleSheet.create({
    * Screen-reader parity: accessibilityRole="none" so it's read naturally in flow.
    */
   pdpaNote: {
-    fontFamily: T.type.caption.fontFamily,
+    fontFamily: t.type.caption.fontFamily,
     fontSize: 12,
     lineHeight: 18,
-    color: T.color.text.primary,
+    color: t.color.text.primary,
     marginTop: 4,
   },
 
   saveBtn: {
-    backgroundColor: T.button.primary.bg,
-    borderRadius: T.radius.md,
-    minHeight: T.button.primary.height,
+    backgroundColor: t.button.primary.bg,
+    borderRadius: t.radius.md,
+    minHeight: t.button.primary.height,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: T.spacing[6],
+    marginTop: t.spacing[6],
   },
   saveBtnText: {
-    fontFamily: T.type.bodyLarge.fontFamily,
-    color: T.color.text.onDark,
+    fontFamily: t.type.bodyLarge.fontFamily,
+    color: t.color.text.onDark,
     fontSize: 16,
     fontWeight: '700',
   },
   deleteBtn: {
-    borderColor: T.color.list.bar.pregnancy,
+    borderColor: t.color.list.bar.pregnancy,
     borderWidth: 1,
-    borderRadius: T.radius.md,
-    paddingVertical: T.spacing[3],
+    borderRadius: t.radius.md,
+    paddingVertical: t.spacing[3],
     alignItems: 'center',
-    marginTop: T.spacing[3],
+    marginTop: t.spacing[3],
   },
   deleteBtnText: {
-    fontFamily: T.type.bodyLarge.fontFamily,
-    color: T.color.text.primary,
+    fontFamily: t.type.bodyLarge.fontFamily,
+    color: t.color.text.primary,
     fontSize: 15,
     fontWeight: '600',
   },
   cancelBtn: {
-    paddingVertical: T.spacing[3],
+    paddingVertical: t.spacing[3],
     alignItems: 'center',
-    marginTop: T.spacing[2],
-    marginBottom: T.spacing[8],
+    marginTop: t.spacing[2],
+    marginBottom: t.spacing[8],
   },
   cancelBtnText: {
-    fontFamily: T.type.bodyLarge.fontFamily,
-    color: T.color.text.primary,
+    fontFamily: t.type.bodyLarge.fontFamily,
+    color: t.color.text.primary,
     fontSize: 15,
   },
 });
+}

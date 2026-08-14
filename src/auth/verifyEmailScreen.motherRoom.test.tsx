@@ -21,6 +21,14 @@ jest.mock('react', () => {
 });
 
 jest.mock('../i18n/LanguageContext', () => ({ useT: () => ({ t: (k: string) => k, locale: 'th' }) }));
+jest.mock('../theme/ThemeContext', () => ({
+  useTheme: jest.fn(() => ({
+    mode: 'light',
+    setMode: jest.fn(),
+    resolvedScheme: 'light',
+    t: jest.requireActual('../theme/tokens').tokens.light,
+  })),
+}));
 jest.mock('./verifyEmailScreenLogic', () => ({ handleResend: jest.fn(), handleVerifyToken: jest.fn() }));
 jest.mock('./authApiClient', () => ({ createAuthClient: jest.fn(() => ({})) }));
 jest.mock('./tokenStorage', () => ({ InMemoryTokenStorage: class { load = jest.fn(); save = jest.fn(); clear = jest.fn(); } }));

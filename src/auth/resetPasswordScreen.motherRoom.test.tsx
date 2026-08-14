@@ -22,6 +22,14 @@ jest.mock('react', () => {
 });
 
 jest.mock('../i18n/LanguageContext', () => ({ useT: () => ({ t: (k: string) => k, locale: 'th' }) }));
+jest.mock('../theme/ThemeContext', () => ({
+  useTheme: jest.fn(() => ({
+    mode: 'light',
+    setMode: jest.fn(),
+    resolvedScheme: 'light',
+    t: jest.requireActual('../theme/tokens').tokens.light,
+  })),
+}));
 jest.mock('./resetPasswordScreenLogic', () => ({
   validateNewPassword: jest.fn(() => null),
   handleResetPassword: jest.fn(),

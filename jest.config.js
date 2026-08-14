@@ -1,13 +1,19 @@
 /** @type {import('ts-jest').JestConfigWithTsJest} */
 //
-// Two projects:
-//   1. "logic"  — existing pure-TS/ts-jest suite (fast, node env, no RN rendering).
-//   2. "rntl"   — REAL component-render tests (jest-expo preset + RNTL) for
+// Three projects:
+//   1. "logic"   — existing pure-TS/ts-jest suite (fast, node env, no RN rendering).
+//   2. "rntl"    — REAL component-render tests (jest-expo preset + RNTL) for
 //      *.rntl.test.tsx files. These actually mount screens and dispatch real
 //      onPress/fireEvent — required to catch UI-only bugs (duplicate back
 //      buttons, dead toggle handlers) that pure-logic tests cannot see.
 //      See: owner-reported bugs #1/#2/#3 (2026-07) — root cause was that NO
 //      test in this repo rendered a real screen or invoked a real handler.
+//   3. "plugins" — plain-JS Expo config-plugin tests (plugins/*.test.js).
+//      Separate project because these live outside src/ and are plain JS
+//      (no TS compilation needed, no RN rendering) — e.g.
+//      withSqliteBackupExclusion.test.js, added after that plugin broke
+//      silently on the SDK 51->54 AppDelegate.swift rewrite with no test
+//      coverage to catch it.
 module.exports = {
   projects: [
     {
@@ -21,6 +27,12 @@ module.exports = {
         '\\.mock\\.ts$',
         '\\.rntl\\.test\\.tsx$',
       ],
+    },
+    {
+      displayName: 'plugins',
+      testEnvironment: 'node',
+      roots: ['<rootDir>/plugins'],
+      testMatch: ['**/*.test.js'],
     },
     {
       displayName: 'rntl',

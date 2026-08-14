@@ -13,6 +13,13 @@ jest.mock('react-native', () => ({
   Alert: { alert: jest.fn() }, Platform: { OS: 'ios' },
 }));
 
+// Task #116: due-date/LMP fields now render a native
+// @react-native-community/datetimepicker instead of a typed TextInput — the
+// native module isn't transformable under ts-jest, so it's mocked to a
+// plain string host component (same convention as
+// appointmentFormScreen.motherRoom.test.tsx).
+jest.mock('@react-native-community/datetimepicker', () => 'DateTimePicker');
+
 jest.mock('react', () => {
   const r = jest.requireActual('react') as typeof import('react');
   return { ...r, useState: jest.fn((i: unknown) => [i, jest.fn()]) };

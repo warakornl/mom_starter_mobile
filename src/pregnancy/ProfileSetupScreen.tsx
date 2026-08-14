@@ -34,7 +34,6 @@ import {
   View,
   Text,
   TouchableOpacity,
-  TextInput,
   StyleSheet,
   SafeAreaView,
   ScrollView,
@@ -42,6 +41,7 @@ import {
   Modal,
   Platform,
 } from 'react-native';
+import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import type { TokenStorage } from '../auth/tokenStorage';
 import { runSave } from './profileEditRuntimeWiring';
 import { localCivilToday, computeGestationalAge } from './gestationalAge';
@@ -51,7 +51,7 @@ import { useT } from '../i18n/LanguageContext';
 import { formatCivilDate, type MessageKey } from '../i18n/messages';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { StageT1Icon, StageT2Icon, StageT3Icon } from '../icons';
-import { BuddhistDateField } from './BuddhistDateField';
+import { toCivilDate, parseCivilDate } from '../calendar/dateTimePickerFormat';
 import { convertBuddhistEraYearIfNeeded } from './buddhistDateGuard';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -158,6 +158,21 @@ function eddFromLmp(lmp: string): string {
 }
 
 /**
+ * Native date-picker range bounds (Task #116 — replaces typed date-entry
+ * with @react-native-community/datetimepicker, matching the pattern used by
+ * AppointmentFormScreen / ReminderFormScreen / MedicationPlanFormSheet).
+ *
+ * A full-term pregnancy is 280 days (40 weeks) from LMP; the stepper already
+ * allows up to 42 completed weeks (294 days) as its upper bound (see
+ * `currentWeek` clamp above), so the EDD/LMP pickers mirror that same
+ * 42-week span rather than inventing a stricter range:
+ *   - Due date (edd):        today .. today + 294 days (~42 weeks out)
+ *   - LMP (lmpInputText):    today - 294 days .. today
+ */
+const EDD_PICKER_MAX_DAYS_OUT = 294; // 42 weeks
+const LMP_PICKER_MAX_DAYS_AGO = 294; // 42 weeks
+
+/**
  * BE/CE year-trap guard (Phase 2 B1 UX fix — 🔴).
  *
  * Task #40: the guard implementation now lives in ONE shared place —
@@ -193,6 +208,18 @@ export function ProfileSetupScreen({
   // The raw edd string (YYYY-MM-DD); empty string = not set
   const [edd, setEdd] = useState<string>(existingProfile?.edd ?? '');
 
+  // Task #116: due-date entry is a NATIVE date picker (no keyboard — fixes the
+  // UAT bug where the on-screen keyboard covered the typed date field). Follows
+  // the AppointmentFormScreen / ReminderFormScreen / MedicationPlanFormSheet
+  // pattern: a pressable field opens @react-native-community/datetimepicker
+  // (Android inline dialog; iOS spinner in a bottom-sheet Modal with
+  // Cancel/Done). The picker still only sets `edd` via setEdd — no new
+  // stored-format or downstream-logic change.
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [tempPickerDate, setTempPickerDate] = useState<Date>(() =>
+    parseCivilDate(edd || localCivilToday()),
+  );
+
   // ── Current-week path ────────────────────────────────────────────────────────
   // gestationalWeek is number | null (null when postpartum) — check explicitly.
   const initWeek = (existingProfile?.gestationalWeek != null)
@@ -201,13 +228,17 @@ export function ProfileSetupScreen({
   const [currentWeek, setCurrentWeek] = useState<number>(initWeek);
 
   // ── LMP helper modal (kept hand-rolled — it derives+previews an estimated
-  // EDD live as-you-type, a distinct shape from a plain date field, so it is
-  // NOT adopted into BuddhistDateField; it still calls the SAME shared guard
-  // function, convertBuddhistEraYearIfNeeded, so there remains only ONE BE
-  // guard implementation in the codebase) ─────────────────────────────────
+  // EDD live as the date is picked; `lmpInputText` remains the committed
+  // YYYY-MM-DD value, now set ONLY by the native picker (Task #116) instead
+  // of per-keystroke typing — same state, same downstream eddFromLmp()
+  // derivation, same BE/CE guard call site) ─────────────────────────────────
   const [showLmpModal, setShowLmpModal] = useState(false);
   const [lmpInputText, setLmpInputText] = useState('');
   const [lmpModalError, setLmpModalError] = useState<string | null>(null);
+  const [showLmpDatePicker, setShowLmpDatePicker] = useState(false);
+  const [tempLmpPickerDate, setTempLmpPickerDate] = useState<Date>(() =>
+    parseCivilDate(localCivilToday()),
+  );
 
   // ── UI state ─────────────────────────────────────────────────────────────────
   const [saving, setSaving] = useState(false);
@@ -242,40 +273,76 @@ export function ProfileSetupScreen({
     onDirty?.();
   }
 
-  // Task #40: the BE/CE year-trap guard + modal-confirm parsing for the
-  // due-date field now live in the shared BuddhistDateField component
-  // (guardMode="auto-convert" — silently corrects a detected BE year and
-  // surfaces a calm inline notice, matching this screen's original
-  // handleDateConfirm behaviour byte-for-byte). This onChange handler only
-  // does what was left OUTSIDE the guard/parsing itself: committing the
-  // value to this screen's own state and firing AC-15 onDirty.
-  function handleDateChange(corrected: string): void {
-    setEdd(corrected);
+  // ── Due-date native picker handlers (Task #116) ────────────────────────────
+  // Mirrors AppointmentFormScreen's openDatePicker/handleDateChangeAndroid/
+  // handleDateChangeIOS/confirmDateIOS shape. A native picker can only ever
+  // produce a real calendar Date, so the BE/CE year-trap (which guarded
+  // free-typed text) no longer applies to this field — it stays intact for
+  // the shared BuddhistDateField consumers that still take typed input
+  // (BirthEventScreen) via the single buddhistDateGuard.ts implementation.
+  function openDatePicker(): void {
+    setTempPickerDate(parseCivilDate(edd || localCivilToday()));
+    setShowDatePicker(true);
+  }
+
+  function handleDateChangeAndroid(_event: DateTimePickerEvent, selectedDate?: Date): void {
+    setShowDatePicker(false);
+    if (selectedDate) {
+      setEdd(toCivilDate(selectedDate));
+      setErrorMsg(null);
+      // AC-15: user confirmed a date — mark form dirty.
+      onDirty?.();
+    }
+  }
+
+  function handleDateChangeIOS(_event: DateTimePickerEvent, selectedDate?: Date): void {
+    if (selectedDate) setTempPickerDate(selectedDate);
+  }
+
+  function confirmDateIOS(): void {
+    setEdd(toCivilDate(tempPickerDate));
     setErrorMsg(null);
+    setShowDatePicker(false);
     // AC-15: user confirmed a date — mark form dirty.
     onDirty?.();
   }
 
-  function handleLmpConfirm(): void {
-    const trimmed = lmpInputText.trim();
-    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-      // 🔴 Same BE/CE guard applies to the LMP free-text field — calls the
-      // SAME shared guard function BuddhistDateField uses (task #40: one
-      // guard implementation, reused here because the LMP modal's live
-      // preview-as-you-type UX is a distinct shape from a plain date field).
-      const { corrected } = convertBuddhistEraYearIfNeeded(trimmed);
-      const derivedEdd = eddFromLmp(corrected);
-      setEdd(derivedEdd);
-      setInputMethod('due_date');
-      setShowLmpModal(false);
-      setErrorMsg(null);
-      setLmpModalError(null);
-      // AC-15: user derived EDD from LMP — mark form dirty.
-      onDirty?.();
-    } else {
-      // Inline error text (calm, matches siblings) — NOT Alert.alert.
-      setLmpModalError(t('profile.dateFormatAlertMsg'));
-    }
+  // ── LMP native picker handlers (Task #116) ─────────────────────────────────
+  // Same shape as the due-date picker above. eddFromLmp() derivation + the
+  // BE/CE guard call are preserved (a defensive no-op for a native-picker
+  // value, kept for parity with the shared guard's single implementation)
+  // and still run at the moment the LMP date is committed.
+  function openLmpDatePicker(): void {
+    setTempLmpPickerDate(parseCivilDate(lmpInputText || localCivilToday()));
+    setLmpModalError(null);
+    setShowLmpDatePicker(true);
+  }
+
+  function commitLmpDate(civilDate: string): void {
+    const { corrected } = convertBuddhistEraYearIfNeeded(civilDate);
+    setLmpInputText(corrected);
+    const derivedEdd = eddFromLmp(corrected);
+    setEdd(derivedEdd);
+    setInputMethod('due_date');
+    setShowLmpModal(false);
+    setErrorMsg(null);
+    setLmpModalError(null);
+    // AC-15: user derived EDD from LMP — mark form dirty.
+    onDirty?.();
+  }
+
+  function handleLmpDateChangeAndroid(_event: DateTimePickerEvent, selectedDate?: Date): void {
+    setShowLmpDatePicker(false);
+    if (selectedDate) commitLmpDate(toCivilDate(selectedDate));
+  }
+
+  function handleLmpDateChangeIOS(_event: DateTimePickerEvent, selectedDate?: Date): void {
+    if (selectedDate) setTempLmpPickerDate(selectedDate);
+  }
+
+  function confirmLmpDateIOS(): void {
+    setShowLmpDatePicker(false);
+    commitLmpDate(toCivilDate(tempLmpPickerDate));
   }
 
   async function handleSave(): Promise<void> {
@@ -472,24 +539,28 @@ export function ProfileSetupScreen({
         {inputMethod === 'due_date' && (
           <View>
             <Text style={styles.fieldLabel}>{t('profile.fieldDueDate')}</Text>
-            <BuddhistDateField
+            {/* Task #116: native date picker (no keyboard) replaces the typed
+                YYYY-MM-DD field — a pressable row that opens
+                @react-native-community/datetimepicker, same pattern as
+                AppointmentFormScreen's date field. */}
+            <TouchableOpacity
               testID="profile-date-field"
-              modalInputTestID="profile-date-modal-input"
-              variant="modal"
-              guardMode="auto-convert"
-              value={edd}
-              onChange={handleDateChange}
-              a11yLabel={t('profile.fieldDueDate')}
-              placeholder={t('profile.datePlaceholder')}
-              displayValue={edd ? formatCivilDate(edd, locale) : undefined}
-              modalTitle={t('profile.dateModalTitle')}
-              modalHint={t('profile.dateModalHint')}
-              modalPlaceholder="2026-11-20"
-              modalCancelLabel={t('profile.dateModalCancel')}
-              modalConfirmLabel={t('profile.dateModalConfirm')}
-              formatErrorMessage={t('profile.dateFormatAlertMsg')}
-              beAutoConvertedNotice={t('profile.dateBeAutoConvertedNotice')}
-            />
+              style={styles.dateField}
+              onPress={openDatePicker}
+              accessibilityRole="button"
+              accessibilityLabel={
+                edd
+                  ? `${t('profile.fieldDueDate')}, ${formatCivilDate(edd, locale)}`
+                  : `${t('profile.fieldDueDate')}, ${t('profile.datePlaceholder')}`
+              }
+            >
+              <Text style={[styles.dateFieldText, !edd && styles.dateFieldPlaceholder]}>
+                {edd ? formatCivilDate(edd, locale) : t('profile.datePlaceholder')}
+              </Text>
+              <Text style={styles.dateFieldChevron} accessibilityElementsHidden={true}>
+                {' ›'}
+              </Text>
+            </TouchableOpacity>
 
             {/* LMP quiet helper (§2.4) */}
             <TouchableOpacity
@@ -635,17 +706,27 @@ export function ProfileSetupScreen({
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{t('profile.lmpModalTitle')}</Text>
             <Text style={styles.modalHint}>{t('profile.lmpModalHint')}</Text>
-            <TextInput
-              style={styles.modalInput}
-              value={lmpInputText}
-              onChangeText={setLmpInputText}
-              placeholder="2026-02-13"
-              placeholderTextColor={theme.input.placeholder}
-              keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'default'}
-              maxLength={10}
-              autoFocus
-              accessibilityLabel={t('profile.lmpModalTitle')}
-            />
+            {/* Task #116: native date picker (no keyboard) replaces the typed
+                YYYY-MM-DD field here too — same pressable-row pattern as the
+                due-date field above. */}
+            <TouchableOpacity
+              testID="profile-lmp-date-field"
+              style={styles.dateField}
+              onPress={openLmpDatePicker}
+              accessibilityRole="button"
+              accessibilityLabel={
+                lmpInputText
+                  ? `${t('profile.lmpModalTitle')}, ${formatCivilDate(lmpInputText, locale)}`
+                  : `${t('profile.lmpModalTitle')}, ${t('profile.datePlaceholder')}`
+              }
+            >
+              <Text style={[styles.dateFieldText, !lmpInputText && styles.dateFieldPlaceholder]}>
+                {lmpInputText ? formatCivilDate(lmpInputText, locale) : t('profile.datePlaceholder')}
+              </Text>
+              <Text style={styles.dateFieldChevron} accessibilityElementsHidden={true}>
+                {' ›'}
+              </Text>
+            </TouchableOpacity>
             {lmpModalError !== null && (
               <Text style={styles.modalErrorText} accessibilityRole="alert">
                 {lmpModalError}
@@ -674,9 +755,11 @@ export function ProfileSetupScreen({
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.modalBtnPrimary}
-                onPress={handleLmpConfirm}
+                onPress={() => commitLmpDate(lmpInputText)}
+                disabled={lmpInputText.length !== 10}
                 accessibilityRole="button"
                 accessibilityLabel={t('profile.lmpModalConfirm')}
+                accessibilityState={{ disabled: lmpInputText.length !== 10 }}
               >
                 <Text style={styles.modalBtnPrimaryText}>{t('profile.lmpModalConfirm')}</Text>
               </TouchableOpacity>
@@ -684,6 +767,121 @@ export function ProfileSetupScreen({
           </View>
         </View>
       </Modal>
+
+      {/* ── Due-date native picker — Android: dialog rendered directly;
+          iOS: bottom-sheet Modal with Cancel/Done (Task #116) ──────────────── */}
+      {Platform.OS === 'android' && showDatePicker && (
+        <DateTimePicker
+          testID="profile-date-picker"
+          mode="date"
+          display="default"
+          value={parseCivilDate(edd || localCivilToday())}
+          minimumDate={parseCivilDate(localCivilToday())}
+          maximumDate={parseCivilDate(addDays(localCivilToday(), EDD_PICKER_MAX_DAYS_OUT))}
+          onChange={handleDateChangeAndroid}
+        />
+      )}
+
+      {Platform.OS === 'ios' && (
+        <Modal
+          visible={showDatePicker}
+          transparent
+          animationType="slide"
+          onRequestClose={() => setShowDatePicker(false)}
+        >
+          <View style={styles.pickerOverlay}>
+            <View style={styles.pickerCard}>
+              <View style={styles.pickerBtnRow}>
+                <TouchableOpacity
+                  style={styles.pickerCancelBtn}
+                  onPress={() => setShowDatePicker(false)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('general.cancel')}
+                >
+                  <Text style={styles.pickerCancelText}>{t('general.cancel')}</Text>
+                </TouchableOpacity>
+                <Text style={styles.pickerTitle}>{t('picker.selectDate')}</Text>
+                <TouchableOpacity
+                  testID="profile-date-picker-done"
+                  style={styles.pickerDoneBtn}
+                  onPress={confirmDateIOS}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('general.done')}
+                >
+                  <Text style={styles.pickerDoneText}>{t('general.done')}</Text>
+                </TouchableOpacity>
+              </View>
+              <DateTimePicker
+                testID="profile-date-picker"
+                mode="date"
+                display="spinner"
+                value={tempPickerDate}
+                minimumDate={parseCivilDate(localCivilToday())}
+                maximumDate={parseCivilDate(addDays(localCivilToday(), EDD_PICKER_MAX_DAYS_OUT))}
+                onChange={handleDateChangeIOS}
+                style={styles.iosPicker}
+              />
+            </View>
+          </View>
+        </Modal>
+      )}
+
+      {/* ── LMP native picker — same Android/iOS split (Task #116) ────────────── */}
+      {Platform.OS === 'android' && showLmpDatePicker && (
+        <DateTimePicker
+          testID="profile-lmp-date-picker"
+          mode="date"
+          display="default"
+          value={parseCivilDate(lmpInputText || localCivilToday())}
+          minimumDate={parseCivilDate(addDays(localCivilToday(), -LMP_PICKER_MAX_DAYS_AGO))}
+          maximumDate={parseCivilDate(localCivilToday())}
+          onChange={handleLmpDateChangeAndroid}
+        />
+      )}
+
+      {Platform.OS === 'ios' && (
+        <Modal
+          visible={showLmpDatePicker}
+          transparent
+          animationType="slide"
+          onRequestClose={() => setShowLmpDatePicker(false)}
+        >
+          <View style={styles.pickerOverlay}>
+            <View style={styles.pickerCard}>
+              <View style={styles.pickerBtnRow}>
+                <TouchableOpacity
+                  style={styles.pickerCancelBtn}
+                  onPress={() => setShowLmpDatePicker(false)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('general.cancel')}
+                >
+                  <Text style={styles.pickerCancelText}>{t('general.cancel')}</Text>
+                </TouchableOpacity>
+                <Text style={styles.pickerTitle}>{t('picker.selectDate')}</Text>
+                <TouchableOpacity
+                  testID="profile-lmp-date-picker-done"
+                  style={styles.pickerDoneBtn}
+                  onPress={confirmLmpDateIOS}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('general.done')}
+                >
+                  <Text style={styles.pickerDoneText}>{t('general.done')}</Text>
+                </TouchableOpacity>
+              </View>
+              <DateTimePicker
+                testID="profile-lmp-date-picker"
+                mode="date"
+                display="spinner"
+                value={tempLmpPickerDate}
+                minimumDate={parseCivilDate(addDays(localCivilToday(), -LMP_PICKER_MAX_DAYS_AGO))}
+                maximumDate={parseCivilDate(localCivilToday())}
+                onChange={handleLmpDateChangeIOS}
+                style={styles.iosPicker}
+              />
+            </View>
+          </View>
+        </Modal>
+      )}
     </SafeAreaView>
   );
 }
@@ -1007,32 +1205,12 @@ function makeStyles(t: ThemeTokens) {
     color: t.color.text.primary,                        // #7A3A52 (NOT #5F4A52)
     letterSpacing: 0,
   },
-  modalInput: {
-    height: t.input.height,                             // 52dp
-    borderWidth: 1,
-    borderColor: t.input.border.default,                // #E8DDD5 (NOT #EBE1D9)
-    borderRadius: t.radius.md,                          // 12dp
-    paddingHorizontal: t.spacing[4],                    // 16dp
-    fontFamily: t.type.bodyLarge.fontFamily,            // Sarabun-Regular (NOT IBMPlexMono)
-    fontSize: t.type.bodyLarge.size,                    // 17sp
-    color: t.input.text,                                // #4A2230
-    backgroundColor: t.input.bg,                        // #F5EDE6 ivory-200 (NOT surface.base)
-    letterSpacing: 0,
-  },
   // Inline (calm, non-Alert) date-format error text inside date/LMP modals — §B1 fix
   modalErrorText: {
     fontFamily: t.type.body.fontFamily,                 // Sarabun-Regular
     fontSize: t.type.body.size,                         // 15sp
     lineHeight: t.type.body.lineHeight,                 // 25 (≥1.6× — Thai rule)
     color: t.input.errorText,                           // #7A3A52 — form validation text token
-    letterSpacing: 0,
-  },
-  // Inline BE→CE auto-convert notice (calm confirmation, not an error)
-  modalNoticeText: {
-    fontFamily: t.type.body.fontFamily,                 // Sarabun-Regular
-    fontSize: t.type.body.size,                         // 15sp
-    lineHeight: t.type.body.lineHeight,                 // 25 (≥1.6× — Thai rule)
-    color: t.color.text.botanical,                      // #2F5042 jade-800 — calm informational tone
     letterSpacing: 0,
   },
   lmpEstimate: {
@@ -1081,5 +1259,48 @@ function makeStyles(t: ThemeTokens) {
     color: t.button.primary.text,                       // #FBF6F1
     letterSpacing: 0,
   },
+
+  // ── Native date-picker bottom sheet (iOS) — Task #116 ──────────────────────
+  // Same shape/tokens as AppointmentFormScreen's picker sheet.
+  pickerOverlay: {
+    flex: 1,
+    backgroundColor: t.scrim.color,
+    justifyContent: 'flex-end',
+  },
+  pickerCard: {
+    backgroundColor: t.color.surface.base,
+    borderTopLeftRadius: t.radius.lg,
+    borderTopRightRadius: t.radius.lg,
+    paddingBottom: t.spacing[8],                        // 32dp
+  },
+  pickerBtnRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: t.spacing[5],                    // 20dp
+    paddingVertical: t.spacing[3] + 2,                  // 14dp
+    borderBottomWidth: 1,
+    borderBottomColor: t.color.surface.divider,
+  },
+  pickerCancelBtn: { minHeight: 44, justifyContent: 'center' },
+  pickerCancelText: {
+    fontFamily: t.type.bodyLarge.fontFamily,
+    fontSize: t.type.bodyLarge.size,
+    color: t.color.text.primary,
+  },
+  pickerTitle: {
+    fontFamily: t.type.bodyLarge.fontFamily,
+    fontSize: t.type.bodyLarge.size,
+    color: t.color.text.heading,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  pickerDoneBtn: { minHeight: 44, justifyContent: 'center' },
+  pickerDoneText: {
+    fontFamily: t.type.bodyLarge.fontFamily,
+    fontSize: t.type.bodyLarge.size,
+    color: t.color.accent.interactive,
+    fontWeight: '600',
+  },
+  iosPicker: { alignSelf: 'center' },
 });
 }

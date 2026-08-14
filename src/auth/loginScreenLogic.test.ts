@@ -15,14 +15,16 @@
  *   are out of scope for this slice. The screen's rendered output is
  *   validated by the UX spec + visual QA; the testable behavior lives here.
  *
- * kickCountDraftStore imports 'expo-secure-store' (ESM-only compiled output —
- * this repo's "logic" Jest project has no ESM transform, mirrors the same
- * mock used by buildLogoutDeps.test.ts). handleSignIn's default
- * retryLogoutTeardown lazily imports buildLogoutDeps.ts (which imports
- * kickCountDraftStore transitively) ONLY when the fail-closed-latch test
- * below exercises the real-module default path.
+ * kickCountDraftStore (and, since TASK #133, contractionDraftStore) imports
+ * 'expo-secure-store' (ESM-only compiled output — this repo's "logic" Jest
+ * project has no ESM transform, mirrors the same mock used by
+ * buildLogoutDeps.test.ts). handleSignIn's default retryLogoutTeardown
+ * lazily imports buildLogoutDeps.ts (which imports both draft stores
+ * transitively) ONLY when the fail-closed-latch test below exercises the
+ * real-module default path.
  */
 jest.mock('../kickCount/kickCountDraftStore', () => ({ clearDraft: jest.fn() }));
+jest.mock('../contractions/contractionDraftStore', () => ({ clearDraft: jest.fn() }));
 
 import {
   validateEmailField,
@@ -319,7 +321,9 @@ describe('handleSignIn — fail-closed logout-teardown gate (BLOCKER-B / F-1)', 
       resetSelfLogStore: () => {},
       resetMedicationPlanStore: () => {},
       resetMedicationLogStore: () => {},
+      resetContractionStore: () => {},
       clearKickCountDraft: async () => {},
+      clearContractionDraft: async () => {},
       onComplete: () => {},
     });
     expect(isLoginBlockedByFailedLogout()).toBe(true);
@@ -383,7 +387,9 @@ describe('2.3 — persisted logout-block latch survives app restart (LOAD-BEARIN
       resetSelfLogStore: () => {},
       resetMedicationPlanStore: () => {},
       resetMedicationLogStore: () => {},
+      resetContractionStore: () => {},
       clearKickCountDraft: async () => {},
+      clearContractionDraft: async () => {},
       onComplete: () => {},
     });
     expect(mod1.isLoginBlockedByFailedLogout()).toBe(true);
@@ -462,7 +468,9 @@ describe('2.3 — persisted logout-block latch survives app restart (LOAD-BEARIN
       resetSelfLogStore: () => {},
       resetMedicationPlanStore: () => {},
       resetMedicationLogStore: () => {},
+      resetContractionStore: () => {},
       clearKickCountDraft: async () => {},
+      clearContractionDraft: async () => {},
       onComplete: () => {},
     });
     expect(stored).toBeTruthy();
@@ -534,7 +542,9 @@ describe('F-1 — logout-latch restart race: handleSignIn must await the STILL-P
       resetSelfLogStore: () => {},
       resetMedicationPlanStore: () => {},
       resetMedicationLogStore: () => {},
+      resetContractionStore: () => {},
       clearKickCountDraft: async () => {},
+      clearContractionDraft: async () => {},
       onComplete: () => {},
     });
     expect(stored).toBeTruthy(); // really persisted, not just in-memory
@@ -642,7 +652,9 @@ describe('F-1 — logout-latch restart race: handleSignIn must await the STILL-P
       resetSelfLogStore: () => {},
       resetMedicationPlanStore: () => {},
       resetMedicationLogStore: () => {},
+      resetContractionStore: () => {},
       clearKickCountDraft: async () => {},
+      clearContractionDraft: async () => {},
       onComplete: () => {},
     });
     expect(stored).toBeTruthy();

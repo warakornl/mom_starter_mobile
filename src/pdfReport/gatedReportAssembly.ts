@@ -20,7 +20,12 @@
  *                             appointments, self-log records (structured
  *                             numeric fields always; see sensitive_lab_results
  *                             below for the free-text fields within these
- *                             same records)
+ *                             same records), contraction events (TASK #133 —
+ *                             behavior spec §7.2: numeric/descriptive fields
+ *                             general_health-gated, free-text `note`
+ *                             ADDITIONALLY sensitive_lab_results-gated —
+ *                             routed through THIS SAME choke-point, not a
+ *                             new gate)
  *   sensitive_lab_results   — ALL free-text notes across every category:
  *                             self-log valueText (symptom/swelling/lochia)
  *                             + self-log note + medication log note. This is
@@ -64,6 +69,7 @@ import type {
   ReportSelfLog,
   ReportMedicationPlan,
   ReportMedicationLog,
+  ReportContractionEvent,
 } from './doctorReportAssembler';
 
 // ─── Raw (base64-encoded) store record shapes consumed here ───────────────────
@@ -117,6 +123,22 @@ export interface RawMedicationLog {
 }
 
 /**
+ * RawContractionEvent — TASK #133 (#123 Phase 3). Note field is FREE-TEXT
+ * plaintext here (contractionSyncStore's LOCAL view already carries
+ * plaintext, mirroring RawKickSession.note — NOT base64, unlike self-log/
+ * medication fields which are decoded from base64 in this module).
+ */
+export interface RawContractionEvent {
+  id: string;
+  startedAt: string;
+  endedAt?: string | null;
+  durationSeconds?: number | null;
+  entryMode: 'timed' | 'manual';
+  gestationalWeekAtStart?: number | null;
+  note?: string | null; // plaintext — free-text, sensitive_lab_results-gated
+}
+
+/**
  * Injectable store-reader seam. Production wiring (DoctorPdfScreen.tsx)
  * passes thin closures over the real sync stores; tests inject jest.fn()
  * spies to prove exclude-at-source (a getter must NEVER be called when its
@@ -128,6 +150,15 @@ export interface GatedReportStoreReaders {
   getSelfLogs: () => RawSelfLog[];
   getMedicationPlans: () => RawMedicationPlan[];
   getMedicationLogs: () => RawMedicationLog[];
+  /**
+   * TASK #133: reads the contraction_events store. Called ONLY when
+   * general_health resolves 'include' (exclude-at-source, mirrors
+   * getKickSessions 1:1). The free-text `note` field is additionally gated
+   * by sensitive_lab_results inside buildGatedDoctorReportInput below —
+   * this reader itself is not consent-aware, matching every other reader
+   * in this seam.
+   */
+  getContractionEvents: () => RawContractionEvent[];
 }
 
 export interface BuildGatedDoctorReportInputParams {
@@ -238,6 +269,25 @@ export function buildGatedDoctorReportInput(
       }))
     : [];
 
+  // Contraction events (TASK #133, behavior spec §7.2): numeric/descriptive
+  // fields are general_health-gated (whole-record exclude-at-source, mirrors
+  // kickSessions above 1:1 — same choke-point, same pattern, NOT a new gate).
+  // The free-text `note` is ADDITIONALLY gated by sensitive_lab_results,
+  // independent of general_health — when that scope is excluded, only the
+  // note is stripped to null (never placed in the input), the rest of the
+  // record is unaffected. note is already plaintext on this LOCAL read seam
+  // (mirrors RawKickSession.note — no base64 decode needed here).
+  const contractionEvents: ReportContractionEvent[] = generalHealthIncluded
+    ? readers.getContractionEvents().map((e) => ({
+        id: e.id,
+        startedAt: e.startedAt,
+        endedAt: e.endedAt ?? null,
+        durationSeconds: e.durationSeconds ?? null,
+        gestationalWeekAtStart: e.gestationalWeekAtStart ?? null,
+        note: sensitiveNotesIncluded ? (e.note ?? null) : null,
+      }))
+    : [];
+
   const input: DoctorReportInput = {
     profile,
     kickSessions,
@@ -245,6 +295,7 @@ export function buildGatedDoctorReportInput(
     selfLogs,
     medicationPlans,
     medicationLogs,
+    contractionEvents,
     dateFrom,
     dateTo,
     reportDate,

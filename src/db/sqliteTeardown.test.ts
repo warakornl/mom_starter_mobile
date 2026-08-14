@@ -1,7 +1,8 @@
 /**
  * sqliteTeardown.test.ts — TDD for the F1 logout-wipe teardown (§6 of
  * local-sqlite-schema.md). Proves the wipe:
- *   - deletes rows from ALL 25 wipe-eligible SQLite tables (V1_WIPE_ELIGIBLE_TABLES)
+ *   - deletes rows from ALL wipe-eligible SQLite tables (V1_WIPE_ELIGIBLE_TABLES,
+ *     27 as of TASK #133 — contraction_events + its outbox)
  *   - does NOT touch schema_meta
  *   - runs as ONE transaction (fail-closed — a mid-wipe failure must roll
  *     back everything, never leave a half-wiped DB)
@@ -26,7 +27,7 @@ function countRows(db: ReturnType<typeof createInMemorySqliteExecutor>, table: s
 }
 
 describe('wipeAllSqliteTables — F1 logout teardown', () => {
-  it('deletes all rows from every one of the 25 wipe-eligible tables', () => {
+  it('deletes all rows from every one of the wipe-eligible tables', () => {
     const db = makeDb();
     try {
       // Seed one row of "user A" data across a representative sample of
@@ -95,6 +96,7 @@ describe('wipeAllSqliteTables — F1 logout teardown', () => {
         ['expenses', `INSERT INTO expenses (id, client_id, amount_satang, category, incurred_on, version, dirty) VALUES ('e1','c1',1000,'other','2026-08-01',0,1)`],
         ['self_logs', `INSERT INTO self_logs (id, metric_type, logged_at, version, dirty) VALUES ('sl1','symptom','2026-08-13T09:00',0,1)`],
         ['kick_count_sessions', `INSERT INTO kick_count_sessions (id, started_at, movement_count, version, dirty) VALUES ('kc1','2026-08-13T09:00',5,0,1)`],
+        ['contraction_events', `INSERT INTO contraction_events (id, started_at, entry_mode, version, dirty) VALUES ('ce1','2026-08-13T09:00','timed',0,1)`],
         ['medication_plans', `INSERT INTO medication_plans (id, name_cipher, active, version, dirty) VALUES ('mp1', x'00', 1, 0, 1)`],
         ['medication_logs', `INSERT INTO medication_logs (id, occurrence_time, status, version, dirty) VALUES ('ml1','2026-08-13T09:00','taken',0,1)`],
         ['reminders', `INSERT INTO reminders (id, type, display_title, recurrence_rule_json, start_at, active, version, dirty) VALUES ('r1','custom','Title','{}','2026-08-13T09:00',1,0,1)`],

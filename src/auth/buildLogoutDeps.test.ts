@@ -8,10 +8,12 @@
  * `...buildCommonLogoutDeps()` (RootNavigator, BottomTabNavigator,
  * useAccountRights) actually get the full teardown bundle.
  */
-// kickCountDraftStore imports 'expo-secure-store' (ESM-only compiled output —
-// this repo's "logic" Jest project has no ESM transform, mirrors the same
-// mock used by RootNavigator/BottomTabNavigator/useAccountRights tests).
+// kickCountDraftStore (and, since TASK #133, contractionDraftStore) imports
+// 'expo-secure-store' (ESM-only compiled output — this repo's "logic" Jest
+// project has no ESM transform, mirrors the same mock used by
+// RootNavigator/BottomTabNavigator/useAccountRights tests).
 jest.mock('../kickCount/kickCountDraftStore', () => ({ clearDraft: jest.fn() }));
+jest.mock('../contractions/contractionDraftStore', () => ({ clearDraft: jest.fn() }));
 
 import { buildCommonLogoutDeps, buildRevokeServerSide } from './buildLogoutDeps';
 import type { AuthClient } from './authApiClient';
@@ -30,7 +32,9 @@ describe('buildCommonLogoutDeps()', () => {
     expect(typeof deps.resetSelfLogStore).toBe('function');
     expect(typeof deps.resetMedicationPlanStore).toBe('function');
     expect(typeof deps.resetMedicationLogStore).toBe('function');
+    expect(typeof deps.resetContractionStore).toBe('function');
     expect(typeof deps.clearKickCountDraft).toBe('function');
+    expect(typeof deps.clearContractionDraft).toBe('function');
   });
 
   it('includes the optional (backward-compat) fields too, as functions', () => {

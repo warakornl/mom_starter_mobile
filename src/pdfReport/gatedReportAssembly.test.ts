@@ -51,6 +51,11 @@ function makeSpyReaders(overrides: Partial<GatedReportStoreReaders> = {}): Gated
     getSelfLogs: jest.fn(() => []),
     getMedicationPlans: jest.fn(() => []),
     getMedicationLogs: jest.fn(() => []),
+    // TASK #133: contraction reader added to the seam — default spy here so
+    // pre-existing tests in this file (which predate contraction logging)
+    // keep working unchanged; contraction-specific gating is covered in
+    // gatedReportAssembly.contraction.test.ts.
+    getContractionEvents: jest.fn(() => []),
     ...overrides,
   };
 }

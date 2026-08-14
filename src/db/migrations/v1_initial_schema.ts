@@ -7,13 +7,24 @@
  * if the doc changes, port the change here as a NEW migration (v2+), never
  * edit this file after it has shipped (forward-only, §5 of the doc).
  *
- * Scope: 25 tables total —
- *   11 record tables       (§2.2)
- *   11 sync-outbox tables  (§3, incl. sync_outbox_reminder_occurrences §3.1)
+ * TASK #123/#128/#133 note: contraction_events + sync_outbox_contraction_events
+ * were added directly to this v1 file (not a new v2 migration) because the
+ * schema doc itself places contraction_events at §2.2.4a WITHIN the v1
+ * document (1:1 mirror of §2.2.4 kick_count_sessions) and this app has not
+ * shipped to production (no deployed schema_version=1 database exists yet —
+ * CLAUDE.md: "No application code exists yet" at repo inception; this is
+ * still pre-launch MVP). If a real device/environment has already run
+ * migration v1 without this table, `database-engineer`/`solution-architect`
+ * MUST instead ship this as a v2 migration — flagged here for their review.
+ *
+ * Scope: 27 tables total —
+ *   12 record tables       (§2.2, incl. contraction_events §2.2.4a)
+ *   12 sync-outbox tables  (§3, incl. sync_outbox_reminder_occurrences §3.1
+ *                           and sync_outbox_contraction_events)
  *   1  sync_watermark      (§3.2)
  *   2  direct-REST/consent outbox (§4: direct_rest_outbox, consent_outbox)
  * ...plus `schema_meta` (§5.1, the version table itself — NOT counted in the
- * 25 and NEVER wiped on logout).
+ * 27 and NEVER wiped on logout).
  *
  * Conventions mirrored from the doc (binding, see §2.0/§2.1):
  *   - floating-civil timestamps -> TEXT 'YYYY-MM-DDTHH:mm' (16 chars, no 'Z')
@@ -110,6 +121,32 @@ export const V1_INITIAL_SCHEMA_STATEMENTS: readonly string[] = [
     target_count               INTEGER NOT NULL DEFAULT 10 CHECK (target_count = 10),
     status                     TEXT NOT NULL DEFAULT 'completed' CHECK (status = 'completed'),
     duration_seconds           INTEGER,
+    gestational_week_at_start  INTEGER,
+    note_cipher                BLOB,
+    version        INTEGER NOT NULL DEFAULT 0,
+    created_at     TEXT,
+    updated_at     TEXT,
+    deleted_at     TEXT,
+    dirty          INTEGER NOT NULL DEFAULT 1,
+    local_only     INTEGER NOT NULL DEFAULT 0,
+    CHECK (length(started_at) = 16 AND started_at NOT LIKE '%Z')
+  ) STRICT`,
+
+  // §2.2.4a contraction_events — MOTHER-health, immutable event union, 1
+  // cipher field (TASK #123/#128, TASK #133 rn-mobile-dev implementation).
+  // 1:1 mirror of §2.2.4 kick_count_sessions. TWO DIVERGENCES (per the doc):
+  //  - entry_mode replaces status (no wire status field — contract #127: the
+  //    in_progress draft never leaves the device, so there is nothing to
+  //    terminal-status-guard here).
+  //  - NO target_count/movement_count analog (no count-to-N goal).
+  // CC-3 (binding): NO interval/count_per_hour/verdict column — both are
+  // derived-at-display from started_at of existing rows only.
+  `CREATE TABLE contraction_events (
+    id                         TEXT PRIMARY KEY,
+    started_at                 TEXT NOT NULL,
+    ended_at                   TEXT,
+    duration_seconds           INTEGER,
+    entry_mode                 TEXT NOT NULL DEFAULT 'timed' CHECK (entry_mode IN ('timed', 'manual')),
     gestational_week_at_start  INTEGER,
     note_cipher                BLOB,
     version        INTEGER NOT NULL DEFAULT 0,
@@ -323,6 +360,22 @@ export const V1_INITIAL_SCHEMA_STATEMENTS: readonly string[] = [
       SELECT RAISE(ABORT, 'feeding_sessions is immutable-union: correction = new row + tombstone, not UPDATE');
     END`,
 
+  // contraction_events (§2.2.4a, TASK #123/#128/#133) — column list = every
+  // non-sync-generic column of this table (mirrors kick_count_sessions'
+  // trigger 1:1, with entry_mode replacing status).
+  `CREATE TRIGGER trg_contraction_events__immutable_value
+    BEFORE UPDATE OF started_at, ended_at, duration_seconds, entry_mode, gestational_week_at_start, note_cipher
+    ON contraction_events
+    WHEN OLD.started_at IS NOT NEW.started_at
+      OR OLD.ended_at IS NOT NEW.ended_at
+      OR OLD.duration_seconds IS NOT NEW.duration_seconds
+      OR OLD.entry_mode IS NOT NEW.entry_mode
+      OR OLD.gestational_week_at_start IS NOT NEW.gestational_week_at_start
+      OR OLD.note_cipher IS NOT NEW.note_cipher
+    BEGIN
+      SELECT RAISE(ABORT, 'contraction_events is immutable-union: correction = new row + tombstone, not UPDATE');
+    END`,
+
   // ═══════════════════════════════════════════════════════════════════════
   // §3 Sync mutation-queue (outbox) tables — 10 mutable/generic-op collections
   // + 1 special-shaped one (reminder_occurrences, §3.1)
@@ -370,6 +423,18 @@ export const V1_INITIAL_SCHEMA_STATEMENTS: readonly string[] = [
     attempt_count    INTEGER NOT NULL DEFAULT 0
   ) STRICT`,
   `CREATE INDEX ix_sync_outbox_kick_count_sessions__drain ON sync_outbox_kick_count_sessions (seq)`,
+
+  // contraction_events is immutable-event: op is 'create'/'delete' only
+  // (TASK #123/#128/#133 — mirrors sync_outbox_kick_count_sessions 1:1).
+  `CREATE TABLE sync_outbox_contraction_events (
+    seq              INTEGER PRIMARY KEY AUTOINCREMENT,
+    record_id        TEXT NOT NULL,
+    op               TEXT NOT NULL CHECK (op IN ('create','delete')),
+    base_version     INTEGER,
+    enqueued_at_ms   INTEGER NOT NULL,
+    attempt_count    INTEGER NOT NULL DEFAULT 0
+  ) STRICT`,
+  `CREATE INDEX ix_sync_outbox_contraction_events__drain ON sync_outbox_contraction_events (seq)`,
 
   `CREATE TABLE sync_outbox_medication_plans (
     seq              INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -495,6 +560,7 @@ export const V1_INITIAL_SCHEMA_STATEMENTS: readonly string[] = [
   `CREATE INDEX ix_self_logs__logged_at ON self_logs (logged_at DESC) WHERE deleted_at IS NULL`,
   `CREATE INDEX ix_medication_logs__occurrence_time ON medication_logs (occurrence_time DESC) WHERE deleted_at IS NULL`,
   `CREATE INDEX ix_kick_count_sessions__started_at ON kick_count_sessions (started_at DESC) WHERE deleted_at IS NULL`,
+  `CREATE INDEX ix_contraction_events__started_at ON contraction_events (started_at DESC) WHERE deleted_at IS NULL`,
   `CREATE INDEX ix_feeding_sessions__started_at ON feeding_sessions (started_at DESC) WHERE deleted_at IS NULL`,
   `CREATE INDEX ix_medication_logs__plan ON medication_logs (medication_plan_id, occurrence_time DESC) WHERE deleted_at IS NULL`,
   `CREATE INDEX ix_reminders__active ON reminders (active) WHERE deleted_at IS NULL`,
@@ -515,11 +581,12 @@ export const V1_INITIAL_SCHEMA_STATEMENTS: readonly string[] = [
  * both assert against a single list instead of re-typing table names.
  */
 export const V1_WIPE_ELIGIBLE_TABLES: readonly string[] = [
-  // Record tables (11)
+  // Record tables (12 — +contraction_events, TASK #123/#128/#133)
   'supply_items',
   'expenses',
   'self_logs',
   'kick_count_sessions',
+  'contraction_events',
   'medication_plans',
   'medication_logs',
   'reminders',
@@ -527,11 +594,12 @@ export const V1_WIPE_ELIGIBLE_TABLES: readonly string[] = [
   'checklist_items',
   'feeding_sessions',
   'consumption_mappings',
-  // Sync outbox tables (11)
+  // Sync outbox tables (12 — +sync_outbox_contraction_events)
   'sync_outbox_supply_items',
   'sync_outbox_expenses',
   'sync_outbox_self_logs',
   'sync_outbox_kick_count_sessions',
+  'sync_outbox_contraction_events',
   'sync_outbox_medication_plans',
   'sync_outbox_medication_logs',
   'sync_outbox_reminders',
@@ -549,10 +617,11 @@ export const V1_WIPE_ELIGIBLE_TABLES: readonly string[] = [
 /** `schema_meta` — the version table itself. MUST be excluded from logout wipe. */
 export const SCHEMA_META_TABLE = 'schema_meta';
 
-/** Names of the 4 immutable-row triggers this migration creates (for the smoke test). */
+/** Names of the 5 immutable-row triggers this migration creates (for the smoke test). */
 export const V1_IMMUTABLE_TRIGGERS: readonly string[] = [
   'trg_self_logs__immutable_value',
   'trg_kick_count_sessions__immutable_value',
   'trg_medication_logs__immutable_value',
   'trg_feeding_sessions__immutable_value',
+  'trg_contraction_events__immutable_value',
 ];

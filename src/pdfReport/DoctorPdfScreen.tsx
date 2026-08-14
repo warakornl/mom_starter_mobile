@@ -86,6 +86,7 @@ import { calendarSyncStore } from '../sync/calendarSyncStore';
 import { selfLogSyncStore } from '../selfLog/selfLogSyncStore';
 import { medicationPlanSyncStore } from '../medication/medicationPlanSyncStore';
 import { medicationLogSyncStore } from '../medication/medicationLogSyncStore';
+import { contractionSyncStore } from '../contractions/contractionSyncStore';
 import { computeAdherence } from './medicationAdherence';
 import { consentStore } from '../consent/consentStore';
 import type { ConsentType } from '../consent/types';
@@ -406,6 +407,11 @@ export function DoctorPdfScreen({
         getSelfLogs: () => selfLogSyncStore.getSelfLogs(),
         getMedicationPlans: () => medicationPlanSyncStore.getPlans(),
         getMedicationLogs: () => medicationLogSyncStore.getLogs(),
+        // TASK #133: routes through the SAME existing double-gate reader
+        // (buildGatedDoctorReportInput) — general_health gates the whole
+        // record, sensitive_lab_results additionally gates `note` — not a
+        // new gate (contraction-logging-behavior.md §7.2).
+        getContractionEvents: () => contractionSyncStore.getActiveEvents(),
       },
       scopeReader: readPdfScopeConsent,
       profile,

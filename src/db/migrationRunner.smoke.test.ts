@@ -36,10 +36,10 @@ function listTriggers(db: ReturnType<typeof createInMemorySqliteExecutor>): stri
 }
 
 describe('migrationRunner — schema creation smoke test', () => {
-  test('doc §6.1 accounts for exactly 25 wipe-eligible tables', () => {
-    expect(V1_WIPE_ELIGIBLE_TABLES).toHaveLength(25);
+  test('doc §6.1 accounts for exactly 27 wipe-eligible tables (25 + contraction_events + its outbox, TASK #133)', () => {
+    expect(V1_WIPE_ELIGIBLE_TABLES).toHaveLength(27);
     // No duplicates.
-    expect(new Set(V1_WIPE_ELIGIBLE_TABLES).size).toBe(25);
+    expect(new Set(V1_WIPE_ELIGIBLE_TABLES).size).toBe(27);
   });
 
   test('fresh DB + runMigrations() creates all 25 tables + schema_meta', () => {

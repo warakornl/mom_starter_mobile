@@ -39,7 +39,9 @@ function makeDeps(overrides: Partial<LogoutDeps> = {}): {
     resetSelfLogStore: () => { calls.push('resetSelfLogStore'); },
     resetMedicationPlanStore: () => { calls.push('resetMedicationPlanStore'); },
     resetMedicationLogStore: () => { calls.push('resetMedicationLogStore'); },
+    resetContractionStore: () => { calls.push('resetContractionStore'); },
     clearKickCountDraft: async () => { calls.push('clearKickCountDraft'); },
+    clearContractionDraft: async () => { calls.push('clearContractionDraft'); },
     onComplete: () => { calls.push('onComplete'); },
     ...overrides,
   };
@@ -97,7 +99,9 @@ describe('performLogout — clears tokens + all health stores, then navigates', 
         'resetConsentStore',
         'resetLifecycleSnapshot',
         'resetSelfLogStore',
+        'resetContractionStore',
         'clearKickCountDraft',
+        'clearContractionDraft',
         'onComplete',
       ]),
     );
@@ -130,6 +134,36 @@ describe('performLogout — clears tokens + all health stores, then navigates', 
       clearKickCountDraft: async () => { throw new Error('secure-store fail'); },
     });
     await performLogout(deps);
+    expect(calls[calls.length - 1]).toBe('onComplete');
+  });
+
+  // TASK #133: contraction store isolation mirrors resetKickCountStore/
+  // clearKickCountDraft 1:1 — a missed reset is a cross-account health-data
+  // leak (MOTHER-health, same class as kick-count K-8).
+  it('calls resetContractionStore and clearContractionDraft (TASK #133 cross-account leak guard)', async () => {
+    const { deps, calls } = makeDeps();
+    await performLogout(deps);
+    expect(calls).toEqual(
+      expect.arrayContaining(['resetContractionStore', 'clearContractionDraft']),
+    );
+  });
+
+  it('still navigates even if clearContractionDraft rejects (best-effort)', async () => {
+    const { deps, calls } = makeDeps({
+      clearContractionDraft: async () => { throw new Error('secure-store fail'); },
+    });
+    await performLogout(deps);
+    expect(calls[calls.length - 1]).toBe('onComplete');
+  });
+
+  it('still resets other stores + navigates even if resetContractionStore throws synchronously', async () => {
+    const { deps, calls } = makeDeps({
+      resetContractionStore: () => { throw new Error('contraction reset blew up'); },
+    });
+    await performLogout(deps);
+    expect(calls).toEqual(
+      expect.arrayContaining(['resetKickCountStore', 'resetCalendarStore', 'onComplete']),
+    );
     expect(calls[calls.length - 1]).toBe('onComplete');
   });
 

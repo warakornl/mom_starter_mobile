@@ -114,10 +114,49 @@ export interface ReportSelfLog {
   note: string | null | undefined;
 }
 
+/**
+ * ReportContractionEvent — a single gated contraction event for the PDF
+ * (TASK #133 / #123 Phase 3, contraction-logging-behavior.md §7.2).
+ *
+ * Gating (mirrors ReportKickSession, applied by gatedReportAssembly.ts —
+ * NOT by this pure assembler): the whole record is general_health-gated
+ * (exclude-at-source); `note` is ADDITIONALLY sensitive_lab_results-gated,
+ * independent of general_health.
+ *
+ * `entryMode` is DELIBERATELY ABSENT from this shape — S1 requires the PDF
+ * (like every other surface) to render timed and manual events identically;
+ * entry_mode is internal provenance only and must never reach output.
+ *
+ * `interval`/`countPerHour` are ALSO deliberately absent (CC-3) — they are
+ * derived-at-display values, never stored, never part of any wire/report
+ * shape; a PDF section (if/when built) would derive them locally from the
+ * `startedAt` list the same way the history screen does.
+ *
+ * Security: NEVER log durationSeconds or note — MOTHER-health data.
+ */
+export interface ReportContractionEvent {
+  id: string;
+  /** Floating-civil "YYYY-MM-DDTHH:mm" — bucket key. */
+  startedAt: string;
+  endedAt: string | null | undefined;
+  /** Wall-clock civil delta (M2) — NEVER interpreted/thresholded (INV-C2). */
+  durationSeconds: number | null | undefined;
+  gestationalWeekAtStart: number | null | undefined;
+  /** Decoded/plaintext optional note. Gated on includeSensitiveNotes. Never parsed. */
+  note: string | null | undefined;
+}
+
 export interface DoctorReportInput {
   profile: ReportProfile;
   kickSessions: ReportKickSession[];
   appointments: ReportAppointment[];
+  /**
+   * Gated contraction events (TASK #133). Optional — absent/empty renders no
+   * section (no data-source-gap placeholder needed; unlike medication, this
+   * module IS built, it simply has nothing to show for an empty range/gate).
+   * Security: NEVER log any field — MOTHER-health data.
+   */
+  contractionEvents?: ReportContractionEvent[];
   /**
    * Decoded self-log records. Values must already be decoded from base64
    * by the caller (DoctorPdfScreen). The assembler renders verbatim — no

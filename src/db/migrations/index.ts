@@ -9,7 +9,7 @@ import { V1_INITIAL_SCHEMA_STATEMENTS } from './v1_initial_schema';
 export const MIGRATIONS: readonly Migration[] = [
   {
     version: 1,
-    description: 'initial schema — 25 tables (11 record + 11 sync-outbox + watermark + 2 direct-REST/consent outbox) + 4 immutable-row triggers',
+    description: 'initial schema — 27 tables (12 record + 12 sync-outbox + watermark + 2 direct-REST/consent outbox) + 5 immutable-row triggers (incl. contraction_events, TASK #133)',
     up: (db: SqliteExecutor) => {
       for (const statement of V1_INITIAL_SCHEMA_STATEMENTS) {
         db.exec(statement);

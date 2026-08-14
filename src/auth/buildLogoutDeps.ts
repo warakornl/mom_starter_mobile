@@ -23,6 +23,8 @@ import { supplySyncStore } from '../sync/supplySyncStore';
 import { kickCountSyncStore } from '../kickCount/kickCountSyncStore';
 import { calendarSyncStore } from '../sync/calendarSyncStore';
 import { clearDraft } from '../kickCount/kickCountDraftStore';
+import { contractionSyncStore } from '../contractions/contractionSyncStore';
+import { clearDraft as clearContractionDraftStore } from '../contractions/contractionDraftStore';
 import { consentStore } from '../consent/consentStore';
 import { resetConsentQueue } from '../consent/consentSync';
 import { resetProfileVerbQueue } from '../pregnancy/profileVerbSyncSingleton';
@@ -69,6 +71,7 @@ export function buildCommonLogoutDeps(): CommonLogoutDeps {
     },
     resetSupplyStore: () => supplySyncStore.reset(),
     resetKickCountStore: () => kickCountSyncStore.reset(),
+    resetContractionStore: () => contractionSyncStore.reset(),
     resetCalendarStore: () => calendarSyncStore.reset(),
     resetConsentStore: () => consentStore.reset(),
     resetLifecycleSnapshot: () => lifecycleSnapshotStore.reset(),
@@ -82,6 +85,7 @@ export function buildCommonLogoutDeps(): CommonLogoutDeps {
     resetSuggestionStore: () => suggestionStore.reset(),
     resetExpensesStore: () => expensesSyncStore.reset(),
     clearKickCountDraft: () => clearDraft(),
+    clearContractionDraft: () => clearContractionDraftStore(),
     // task #81 Part B/C — compliance §3.2 (audit logout-wipe) + §4.2 (C-PDF-4
     // sweep, logout is one of the 3 required trigger points).
     resetPdfGenerationAuditStore: () => pdfGenerationAuditStore.reset(),

@@ -40,7 +40,9 @@ function makeDeps(overrides: Partial<LogoutDeps> = {}): {
     resetSelfLogStore: () => { calls.push('resetSelfLogStore'); },
     resetMedicationPlanStore: () => { calls.push('resetMedicationPlanStore'); },
     resetMedicationLogStore: () => { calls.push('resetMedicationLogStore'); },
+    resetContractionStore: () => { calls.push('resetContractionStore'); },
     clearKickCountDraft: async () => { calls.push('clearKickCountDraft'); },
+    clearContractionDraft: async () => { calls.push('clearContractionDraft'); },
     onComplete: () => { calls.push('navigate'); },
     ...overrides,
   };

@@ -118,6 +118,14 @@ export interface LogoutDeps {
    */
   resetMedicationLogStore: () => void;
   /**
+   * Reset the contraction-events sync store (MOTHER-health — general_health
+   * gated, TASK #133). Prevents User A's contraction timer/manual-entry data
+   * (duration/entry timestamps, note ciphertext) from leaking to User B after
+   * logout within the same JS session (behavior spec §7.3, mirrors CC-6).
+   * CRITICAL: required (not optional) — same posture as resetKickCountStore.
+   */
+  resetContractionStore: () => void;
+  /**
    * Reset the consumption mapping store (health→supply config, INV-ASD-9).
    * Prevents User A's activity→supply mapping config from leaking to User B
    * in the same JS session (PDPA SD-5 cross-account isolation).
@@ -149,6 +157,14 @@ export interface LogoutDeps {
   sweepPdfFiles?: () => Promise<void>;
   /** Clear the in-progress kick-count draft from secure store (best-effort). */
   clearKickCountDraft: () => Promise<void>;
+  /**
+   * Clear the in-progress contraction-timer draft from secure store
+   * (best-effort, TASK #133 — mirrors clearKickCountDraft 1:1). Required
+   * (not optional): a missed clear leaves User A's in-flight timer draft
+   * (start time, gestational-week snapshot, note) readable by User B on the
+   * same device (CT-9/OQ-C8 posture, behavior spec §7.3).
+   */
+  clearContractionDraft: () => Promise<void>;
   /** Runs LAST — navigate to the unauthenticated entry (e.g. Welcome). */
   onComplete: () => void;
 }
@@ -403,7 +419,7 @@ export async function performLogout(deps: LogoutDeps): Promise<void> {
   // Health-store isolation (order irrelevant — independent singletons). Each is
   // guarded so a synchronous throw in one still attempts the others and never
   // strands the user before onComplete.
-  for (const reset of [deps.resetSupplyStore, deps.resetKickCountStore, deps.resetCalendarStore, deps.resetSelfLogStore, deps.resetMedicationPlanStore, deps.resetMedicationLogStore, ...(deps.resetSuggestionStore ? [deps.resetSuggestionStore] : []), ...(deps.resetExpensesStore ? [deps.resetExpensesStore] : []), ...(deps.resetConsumptionMappingStore ? [deps.resetConsumptionMappingStore] : []), ...(deps.resetStockDecrementMarkerStore ? [deps.resetStockDecrementMarkerStore] : [])]) {
+  for (const reset of [deps.resetSupplyStore, deps.resetKickCountStore, deps.resetCalendarStore, deps.resetSelfLogStore, deps.resetMedicationPlanStore, deps.resetMedicationLogStore, deps.resetContractionStore, ...(deps.resetSuggestionStore ? [deps.resetSuggestionStore] : []), ...(deps.resetExpensesStore ? [deps.resetExpensesStore] : []), ...(deps.resetConsumptionMappingStore ? [deps.resetConsumptionMappingStore] : []), ...(deps.resetStockDecrementMarkerStore ? [deps.resetStockDecrementMarkerStore] : [])]) {
     try {
       reset();
     } catch {
@@ -411,6 +427,9 @@ export async function performLogout(deps: LogoutDeps): Promise<void> {
     }
   }
   await deps.clearKickCountDraft().catch(() => {
+    // Draft clear is best-effort; never blocks logout.
+  });
+  await deps.clearContractionDraft().catch(() => {
     // Draft clear is best-effort; never blocks logout.
   });
   if (deps.resetConsentQueue) {

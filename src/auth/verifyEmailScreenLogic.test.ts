@@ -14,15 +14,17 @@
  *  - appsec #97: handleVerifyToken is routed through the same fail-closed
  *    logout-teardown latch as handleSignIn (loginScreenLogic.ts)
  *
- * kickCountDraftStore imports 'expo-secure-store' (ESM-only compiled output —
- * this repo's "logic" Jest project has no ESM transform; mirrors the same
- * mock used by loginScreenLogic.test.ts / buildLogoutDeps.test.ts).
+ * kickCountDraftStore (and, since TASK #133, contractionDraftStore) imports
+ * 'expo-secure-store' (ESM-only compiled output — this repo's "logic" Jest
+ * project has no ESM transform; mirrors the same mock used by
+ * loginScreenLogic.test.ts / buildLogoutDeps.test.ts).
  * handleVerifyToken's default retryLogoutTeardown lazily imports
- * buildLogoutDeps.ts (which imports kickCountDraftStore transitively) ONLY
+ * buildLogoutDeps.ts (which imports both draft stores transitively) ONLY
  * when the fail-closed-latch test below exercises the real-module default
  * path.
  */
 jest.mock('../kickCount/kickCountDraftStore', () => ({ clearDraft: jest.fn() }));
+jest.mock('../contractions/contractionDraftStore', () => ({ clearDraft: jest.fn() }));
 
 import {
   verifyStrings,
@@ -341,7 +343,9 @@ describe('handleVerifyToken — fail-closed logout-teardown gate (appsec #97)', 
       resetSelfLogStore: () => {},
       resetMedicationPlanStore: () => {},
       resetMedicationLogStore: () => {},
+      resetContractionStore: () => {},
       clearKickCountDraft: async () => {},
+      clearContractionDraft: async () => {},
       onComplete: () => {},
     });
     expect(isLoginBlockedByFailedLogout()).toBe(true);
@@ -399,7 +403,9 @@ describe('F-1 parity — logout-latch restart race: handleVerifyToken must await
       resetSelfLogStore: () => {},
       resetMedicationPlanStore: () => {},
       resetMedicationLogStore: () => {},
+      resetContractionStore: () => {},
       clearKickCountDraft: async () => {},
+      clearContractionDraft: async () => {},
       onComplete: () => {},
     });
     expect(stored).toBeTruthy(); // really persisted, not just in-memory
@@ -487,7 +493,9 @@ describe('F-1 parity — logout-latch restart race: handleVerifyToken must await
       resetSelfLogStore: () => {},
       resetMedicationPlanStore: () => {},
       resetMedicationLogStore: () => {},
+      resetContractionStore: () => {},
       clearKickCountDraft: async () => {},
+      clearContractionDraft: async () => {},
       onComplete: () => {},
     });
     expect(stored).toBeTruthy();

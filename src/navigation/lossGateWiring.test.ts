@@ -148,6 +148,10 @@ jest.mock('../sync/calendarSyncStore', () => ({
 jest.mock('../sync/supplySyncStore', () => ({ supplySyncStore: { reset: jest.fn() } }));
 jest.mock('../kickCount/kickCountSyncStore', () => ({ kickCountSyncStore: { reset: jest.fn() } }));
 jest.mock('../kickCount/kickCountDraftStore', () => ({ clearDraft: jest.fn() }));
+// TASK #133: contractionDraftStore imports 'expo-secure-store' (ESM-only) —
+// mirrors the kickCountDraftStore mock above (buildLogoutDeps.ts pulls both in).
+jest.mock('../contractions/contractionSyncStore', () => ({ contractionSyncStore: { reset: jest.fn() } }));
+jest.mock('../contractions/contractionDraftStore', () => ({ clearDraft: jest.fn() }));
 jest.mock('../consent/consentStore', () => ({
   consentStore: { reset: jest.fn(), isGranted: jest.fn(() => true) },
 }));

@@ -1034,6 +1034,28 @@ export function HomeTabScreen({
           <PostpartumBanner profile={profile} pp={pp} />
           {sections.showPostpartumDayCard && <PostpartumDayCard pp={pp} />}
           <BabySizeSection variant="postpartum" pp={pp} />
+
+          {/*
+            Contraction (ท้องแข็ง) row — postpartum, READ-ONLY (Defect 2,
+            behavior spec AC-GATE-3 / contraction-logging-ui.md §2:
+            "lifecycle === 'postpartum' -> Home/Calendar entry row stays
+            visible but read-only-history: tapping opens S3 (history) ...
+            no S1/S2 entry point is offered". Always shown postpartum (no
+            history-exists conditional — the spec table has no such
+            qualifier; existing events remain read-only + PDF-eligible
+            until the retention window ends). Reuses onContraction (the
+            SAME History-only navigation the pregnant-branch row already
+            uses) — there is no separate "+"/timer affordance wired here,
+            so no new-entry path is offered postpartum.
+          */}
+          <AccentRow
+            type="health"
+            title={t('home.contractionCard')}
+            value={t('contraction.homeRowLabel')}
+            onPress={onContraction}
+            accessibilityLabel={t('home.contractionCard')}
+          />
+
           {sections.showSuggestionBanner && ppTopSuggestion && (
             <SuggestionBanner
               topSuggestion={ppTopSuggestion}
@@ -1175,7 +1197,7 @@ export function HomeTabScreen({
           <AccentRow
             type="health"
             title={t('home.contractionCard')}
-            value={t('home.kickCountToday')}
+            value={t('contraction.homeRowLabel')}
             onPress={onContraction}
             accessibilityLabel={t('home.contractionCard')}
           />

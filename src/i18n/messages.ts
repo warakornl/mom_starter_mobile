@@ -1033,6 +1033,10 @@ const th = {
   /** template: {n} = count logged today */
   'contraction.homeRowSubtitle': 'วันนี้บันทึกแล้ว {n} ครั้ง',
   'contraction.homeRowEmpty': 'ยังไม่มีบันทึกวันนี้',
+  // Neutral, claim-free Home-row caption (no per-day count plumbed yet) —
+  // a plain module caption (distinct from home.kickCountToday's bare
+  // "วันนี้"), asserting nothing about whether anything has been logged.
+  'contraction.homeRowLabel': 'บันทึกท้องแข็ง',
 
   // ── Consent (PDPA ม.26 / ม.20) ────────────────────────────────────────────────
   // Keys per first-run-consent.md §6 + consent-copy.md (v1.0 DRAFT — lawyer review pending §Z-2).
@@ -2651,6 +2655,10 @@ const en: MsgShape = {
   /** template: {n} = count logged today */
   'contraction.homeRowSubtitle': '{n} logged today',
   'contraction.homeRowEmpty': 'Nothing logged today yet',
+  // Neutral, claim-free Home-row caption (no per-day count plumbed yet) —
+  // a plain module caption (distinct from home.kickCountToday's bare
+  // "today"), asserting nothing about whether anything has been logged.
+  'contraction.homeRowLabel': 'Contraction log',
 
   // ── Consent (PDPA) ───────────────────────────────────────────────────────────
   // English translations of Thai consent copy (consent-copy.md v1.0 DRAFT).

@@ -149,6 +149,18 @@ const th = {
   'login.googleCta': 'ดำเนินการต่อด้วย Google',
   'login.comingSoon': 'เร็วๆ นี้',
 
+  // ── Auth: App-Lock cold-start gate (Task #117 Phase 1) ──────────────────────
+  // Neutral shell only — NO health/PII copy (SEC-AL-7). §6 gate surface states.
+  'appLock.unlockPrompt': 'ปลดล็อกเพื่อเข้าใช้',
+  'appLock.faceIdPromptMessage': 'ปลดล็อกเพื่อเข้าใช้แอป',
+  'appLock.retry': 'ลองอีกครั้ง',
+  'appLock.usePassword': 'เข้าสู่ระบบด้วยรหัสผ่าน',
+  'appLock.offlineStrip': 'คุณออฟไลน์อยู่ · ต้องต่ออินเทอร์เน็ตเพื่อดำเนินการต่อ',
+  'appLock.lockoutPromoted': 'ลอง Face ID หลายครั้งไม่สำเร็จ — เข้าสู่ระบบด้วยรหัสผ่านแทน',
+  'appLock.errorRetry': 'ลองใหม่อีกครั้ง',
+  'appLock.teardownPending': 'กำลังเตรียมข้อมูล กรุณารอสักครู่',
+  'appLock.refreshing': 'กำลังเข้าสู่ระบบ…',
+
   // ── Auth: Register (S2) ─────────────────────────────────────────────────────
   // NON-ENUMERATION (§E/C7): MUST NOT contain 'ใช้แล้ว', 'มีอยู่แล้ว', 'ถูกลงทะเบียน'
   'register.title': 'สร้างบัญชีของคุณ',
@@ -1796,6 +1808,18 @@ const en: MsgShape = {
   'login.hidePassword': 'Hide password',
   'login.googleCta': 'Continue with Google',
   'login.comingSoon': 'Coming soon',
+
+  // ── Auth: App-Lock cold-start gate (Task #117 Phase 1) ──────────────────────
+  // Neutral shell only — NO health/PII copy (SEC-AL-7).
+  'appLock.unlockPrompt': 'Unlock to continue',
+  'appLock.faceIdPromptMessage': 'Unlock to access the app',
+  'appLock.retry': 'Try again',
+  'appLock.usePassword': 'Sign in with password',
+  'appLock.offlineStrip': "You're offline — you'll need a connection to continue.",
+  'appLock.lockoutPromoted': "Face ID didn't work a few times — sign in with your password instead.",
+  'appLock.errorRetry': 'Something went wrong — try again.',
+  'appLock.teardownPending': 'Getting things ready, please wait…',
+  'appLock.refreshing': 'Signing you in…',
 
   // ── Auth: Register ───────────────────────────────────────────────────────────
   // NON-ENUMERATION: must NOT contain 'already registered', 'already taken',

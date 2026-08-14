@@ -55,6 +55,7 @@ import type { AncFormPrefill } from '../suggestion/types';
 import { hasUpcomingAncApptInWindow } from '../suggestion/ancUpcomingApptSelector';
 
 import { WelcomeScreen } from '../screens/WelcomeScreen';
+import { AppLockContainer } from '../auth/AppLockContainer';
 import { LoginScreen } from '../auth/LoginScreen';
 import { RegisterScreen } from '../auth/RegisterScreen';
 import { VerifyEmailScreen } from '../auth/VerifyEmailScreen';
@@ -453,7 +454,7 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
 
   return (
     <Stack.Navigator
-      initialRouteName="Welcome"
+      initialRouteName="AppLock"
       screenOptions={{
         headerStyle: { backgroundColor: theme.color.surface.base },
         headerTintColor: theme.color.text.heading,
@@ -461,6 +462,38 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
         contentStyle: { backgroundColor: theme.color.surface.base },
       }}
     >
+      {/* AppLock — cold-start bootstrap gate (Task #117 Phase 1).
+       *
+       * `initialRouteName` (above) — AC-AL-30: the router NEVER mounts
+       * Welcome/Login/MainTabs as first paint; the gate/LOCK surface (or a
+       * fast pass-through to MainTabs/Welcome on a resolved outcome)
+       * resolves first. onAuthed/onUnauth call navigation.reset() so this
+       * screen is never left on the back-stack (mirrors ResetPassword's
+       * headerBackVisible:false pattern — no back-navigation into the gate).
+       *
+       * SEC-AL-2/INV-AL-1: AppLockContainer renders ONLY the neutral
+       * AppLockScreen shell (no health data) until it calls onAuthed, at
+       * which point navigation.reset() unmounts AppLock entirely and
+       * mounts MainTabs — no earlier path exists to any health screen.
+       */}
+      <Stack.Screen
+        name="AppLock"
+        options={{ headerShown: false, gestureEnabled: false }}
+      >
+        {({ navigation }) => (
+          <AppLockContainer
+            tokenStorage={tokenStorage}
+            apiBaseUrl={apiBaseUrl}
+            onAuthed={() =>
+              navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] })
+            }
+            onUnauth={() =>
+              navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] })
+            }
+          />
+        )}
+      </Stack.Screen>
+
       {/* Welcome / Landing */}
       <Stack.Screen
         name="Welcome"

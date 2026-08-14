@@ -29,6 +29,20 @@
  *   is wired up (momstarter://verify?token=...).
  */
 export type RootStackParamList = {
+  /**
+   * AppLock — cold-start bootstrap gate (Task #117 Phase 1).
+   *
+   * Made the navigator's `initialRouteName` (RootNavigator.tsx) so the
+   * decision resolves BEFORE any unauthenticated OR authenticated screen
+   * ever gets first paint (AC-AL-30 — no-flash). Renders AppLockScreen
+   * (a pure, health-data-free shell, SEC-AL-7) while
+   * useColdStartGate/coldStartBootstrap.ts drives BOOTSTRAP -> {
+   * TEARDOWN_PENDING | UNAUTH_ENTRY | LOCK } -> REFRESHING -> { AUTHED_ENTRY
+   * | error }, then this screen navigation.reset()s to Welcome/Login or
+   * MainTabs on a terminal outcome. No params — SD-9 (no token/health data
+   * in route params; the gate reads tokenStorage directly).
+   */
+  AppLock: undefined;
   Welcome: undefined;
   Login: undefined;
   Register: undefined;

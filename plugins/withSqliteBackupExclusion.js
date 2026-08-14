@@ -81,16 +81,31 @@ function withSqliteBackupExclusion(config) {
       return cfg;
     }
 
-    const anchor = 'didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {';
-    const anchorIndex = contents.indexOf(anchor);
-    if (anchorIndex === -1) {
+    // The SDK 54 Swift AppDelegate writes the signature across MULTIPLE lines
+    // and with a `= nil` default, e.g.:
+    //   public override func application(
+    //     _ application: UIApplication,
+    //     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    //   ) -> Bool {
+    // A single-line anchor string is therefore too brittle — it broke silently
+    // on the SDK 51->54 AppDelegate rewrite. Locate the method body tolerantly:
+    // find `didFinishLaunchingWithOptions`, then the `-> Bool` return that
+    // follows it, then the first `{` after that (the method body's opening
+    // brace), and inject right after that brace. (The first `didFinish...`
+    // occurrence is the signature; the second is the `super.application(...)`
+    // call further down, which we never reach because indexOf finds the first.)
+    const methodIndex = contents.indexOf('didFinishLaunchingWithOptions');
+    const boolIndex = methodIndex === -1 ? -1 : contents.indexOf('-> Bool', methodIndex);
+    const braceIndex = boolIndex === -1 ? -1 : contents.indexOf('{', boolIndex);
+    if (methodIndex === -1 || boolIndex === -1 || braceIndex === -1) {
       throw new Error(
-        'withSqliteBackupExclusion: could not find didFinishLaunchingWithOptions ' +
-          'in AppDelegate.swift to inject the DR-4 backup-exclusion snippet.',
+        'withSqliteBackupExclusion: could not find the didFinishLaunchingWithOptions ' +
+          'method body in AppDelegate.swift to inject the DR-4 backup-exclusion snippet ' +
+          '(the AppDelegate structure may have changed — update this plugin).',
       );
     }
 
-    const insertAt = anchorIndex + anchor.length;
+    const insertAt = braceIndex + 1;
     const newContents =
       contents.slice(0, insertAt) + SWIFT_SNIPPET + contents.slice(insertAt);
 

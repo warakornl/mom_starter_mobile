@@ -69,6 +69,7 @@ import {
   SafeAreaView,
   Modal,
   AppState,
+  AccessibilityInfo,
   type AppStateStatus,
 } from 'react-native';
 import { SvgXml } from 'react-native-svg';
@@ -118,6 +119,7 @@ import {
   applyStepUpFloorShown,
   applyFloorInputChanged,
   applyStepUpCancelled,
+  applySensitiveNotesToggled,
   type BuilderPhaseState,
 } from './DoctorPdfScreenLogic';
 import type { ReportProfile } from './doctorReportAssembler';
@@ -225,6 +227,12 @@ export function DoctorPdfScreen({
   // ── JIT consent hook ───────────────────────────────────────────────────────
   const jit = useJitConsent('pdf_egress', tokenStorage, apiBaseUrl);
 
+  // Task #105 Phase 2 — the sensitive-notes manifest Toggle's own JIT hook
+  // (behavior spec §1: reuses the EXISTING sensitive_lab_results consent
+  // type, sheet, grant/decline handlers, and testIDs — same hook the screen
+  // already uses for pdf_egress above; no new consent type, no new sheet).
+  const sensitiveLabJit = useJitConsent('sensitive_lab_results', tokenStorage, apiBaseUrl);
+
   // Merge store-level consent into gate state on each render
   const currentGateState: PdfEgressGateState = {
     pdfEgressGranted: jit.gate === 'already_granted',
@@ -318,13 +326,39 @@ export function DoctorPdfScreen({
   // record) so a read failure degrades to exclude rather than crashing the
   // whole build — evaluateScopeGate in consentScopeGate.ts also has its own
   // try/catch, so this is defense-in-depth, not the only guard.
+  //
+  // Task #105 Phase 2 (compliance §12 N1/N3, behavior spec §3/§3.1) — the
+  // TWO-FACTOR AND for `sensitive_lab_results` ONLY: notes are included
+  // iff BOTH (a) persistent consent is granted (read from the PERSISTED
+  // consentStore — never an in-memory "just tapped" shortcut, §12 N1's
+  // belt-and-suspenders requirement) AND (b) this build's per-report Toggle
+  // (`builderState.includeSensitiveNotes`) is true. A false EITHER factor
+  // must resolve `false` here so evaluateScopeGate (consentScopeGate.ts)
+  // resolves 'exclude' and buildGatedDoctorReportInput never calls
+  // decodeFieldFromBase64 on valueText/note — genuine exclude-at-source
+  // (C2), enforced BEFORE any query/decrypt (§3.1 point 1). The other 4
+  // scopes are UNCHANGED single-control reads (§3.1 point 3).
+  //
+  // Gate-ordering note (§3.1 binding): this reader only decides the
+  // FIELD-level `sensitive_lab_results` gate. The PARENT record's
+  // `general_health` gate is evaluated independently by
+  // buildGatedDoctorReportInput (gatedReportAssembly.ts) and applies FIRST —
+  // a general_health-excluded record is never queried at all, so this
+  // scope's two-factor AND never even gets a field to decode in that case.
+  // This function must never key note-decode on sensitive_lab_results alone.
   const readPdfScopeConsent = useCallback((scope: PdfConsentScope): boolean => {
     try {
+      if (scope === 'sensitive_lab_results') {
+        return (
+          builderState.includeSensitiveNotes === true &&
+          consentStore.isGranted('sensitive_lab_results') === true
+        );
+      }
       return consentStore.isGranted(scope as ConsentType);
     } catch {
       return false; // fail-CLOSED (C1) — unreadable ⇒ treated as not granted
     }
-  }, []);
+  }, [builderState.includeSensitiveNotes]);
 
   // Populated synchronously by assembleReportHtml on every attempt (the ONLY
   // writer); read by runStepUpAttempt right after the assembler settles to
@@ -604,6 +638,74 @@ export function DoctorPdfScreen({
     // After optimistic grant, gate evaluates 'already_granted' on next render;
     // the Preview button will be enabled for the next tap.
   }, [jit]);
+
+  // ── Sensitive-notes manifest Toggle (Task #105 Phase 2) ─────────────────────
+  // behavior spec §2.2/§2.3/§2.4 — T-1..T-4 transitions. `showSensitiveLabJit`
+  // owns whether the JIT sheet is currently up (independent of the pdf_egress
+  // sheet above — only one of the two is ever shown, since this Toggle is
+  // only interactive in the 'builder' phase).
+  const [showSensitiveLabJit, setShowSensitiveLabJit] = useState(false);
+
+  // T-1/T-2/E-N2: tapping the Toggle while OFF. Consistency note (§2.4):
+  // branch on the HOOK's `gate` (not a raw consentStore.isGranted read) so
+  // an unreadable consent treats as not-granted -> show_jit (E-N2 fail-CLOSED),
+  // matching the "general_health_needed" pre-gate precedent used elsewhere.
+  const handleSensitiveNotesToggleOn = useCallback(() => {
+    if (sensitiveLabJit.isLoading) return; // T-4: inert while a JIT POST is in flight
+    if (sensitiveLabJit.gate === 'already_granted') {
+      // T-2: already granted -> direct flip, sheet-free.
+      setBuilderState((prev) => applySensitiveNotesToggled(prev, true));
+      return;
+    }
+    // T-1 (show_jit) / E-N2 (unreadable, treated as not-granted by the hook's
+    // own evaluateJitGate): open the sheet. Do NOT flip the Toggle yet.
+    setShowSensitiveLabJit(true);
+  }, [sensitiveLabJit.gate, sensitiveLabJit.isLoading]);
+
+  // T-3: tapping the Toggle while ON always flips OFF directly for this
+  // build only — never revokes persistent consent, never shows a sheet, no
+  // network (§5).
+  const handleSensitiveNotesToggleOff = useCallback(() => {
+    if (sensitiveLabJit.isLoading) return; // T-4
+    setBuilderState((prev) => applySensitiveNotesToggled(prev, false));
+  }, [sensitiveLabJit.isLoading]);
+
+  const handleSensitiveNotesTogglePress = useCallback(() => {
+    if (builderState.includeSensitiveNotes) {
+      handleSensitiveNotesToggleOff();
+    } else {
+      handleSensitiveNotesToggleOn();
+    }
+  }, [builderState.includeSensitiveNotes, handleSensitiveNotesToggleOff, handleSensitiveNotesToggleOn]);
+
+  // J-1 GRANT: set includeSensitiveNotes=true + persist consent (optimistic
+  // + POST/queue, inherited from useJitConsent.grant() — E-N5 offline path).
+  const handleSensitiveLabGrant = useCallback(() => {
+    sensitiveLabJit.grant();
+    setBuilderState((prev) => applySensitiveNotesToggled(prev, true));
+    setShowSensitiveLabJit(false);
+  }, [sensitiveLabJit]);
+
+  // J-2 DECLINE ('hide-notes-btn'): stays false, no POST, sheet dismisses.
+  const handleSensitiveLabDecline = useCallback(() => {
+    sensitiveLabJit.decline();
+    setShowSensitiveLabJit(false);
+    // includeSensitiveNotes is already false (never flipped on T-1) — no-op.
+  }, [sensitiveLabJit]);
+
+  // Task #105 Phase 2 a11y (pdf-doctor-ui.md §2.2.3): announce the new Toggle
+  // state politely on Grant/Decline resolving (mirrors DeleteAccountSheet's
+  // M-2 pattern). Fires only when includeSensitiveNotes transitions.
+  const prevIncludeSensitiveNotesRef = useRef(builderState.includeSensitiveNotes);
+  useEffect(() => {
+    if (prevIncludeSensitiveNotesRef.current !== builderState.includeSensitiveNotes) {
+      const announcement = builderState.includeSensitiveNotes
+        ? t('pdfDoctor.manifest.sensitiveNotes.liveAnnounce.on')
+        : t('pdfDoctor.manifest.sensitiveNotes.liveAnnounce.off');
+      AccessibilityInfo.announceForAccessibility(announcement);
+    }
+    prevIncludeSensitiveNotesRef.current = builderState.includeSensitiveNotes;
+  }, [builderState.includeSensitiveNotes, t]);
 
   // ─────────────────────────────────────────────────────────────────────────
   // ── Render ───────────────────────────────────────────────────────────────
@@ -888,33 +990,20 @@ export function DoctorPdfScreen({
         <Text style={styles.sectionLabel}>{t('pdf.screen.manifestTitle')}</Text>
         <View style={styles.manifestCard}>
           {/*
-           * All ManifestRow entries are DISPLAY-ONLY (non-interactive).
-           * The first four items are always included in the PDF.
-           *
-           * DEFERRED: sensitive_lab_results opt-in toggle (spec §2.2 / §4).
-           * The spec requires a real Toggle gated by useJitConsent('sensitive_lab_results')
-           * to wire BuilderPhaseState.includeSensitiveNotes=true. This is deferred to
-           * a future slice because the sensitive_lab_results consent type and its
-           * associated UX flow have not been fully specced for this release.
-           * Safe default: sensitive notes are always hidden (includeSensitiveNotes=false),
-           * so no unintended health-data egress occurs in the meantime.
+           * The first four rows are DISPLAY-ONLY (non-interactive) — always
+           * included under general_health (spec §2.1). The lab-notes row
+           * below is the ONE interactive manifest row (task #105 Phase 2,
+           * behavior spec §2.2/§3): a real Toggle gated by
+           * useJitConsent('sensitive_lab_results'), wiring
+           * BuilderPhaseState.includeSensitiveNotes.
            */}
           <ManifestRow icon="◉" label={t('pdf.screen.manifestMedication')} />
           <ManifestRow icon="◉" label={t('pdf.screen.manifestKickCounts')} />
           <ManifestRow icon="◉" label={t('pdf.screen.manifestSelfLogs')} />
           <ManifestRow icon="◉" label={t('pdf.screen.manifestAppointments')} />
-          {/* Lab notes row: display-only placeholder; toggle is DEFERRED (see above).
-           * mobile-reviewer fix (cluster 6 review): was icon="☐" — an empty
-           * checkbox glyph that LOOKS tappable on a row with no onPress at
-           * all (every other row uses the non-interactive "◉" filled dot).
-           * Replaced with a plain non-interactive text badge (reusing the
-           * existing manifestLabDefault "ค่าเริ่มต้น: ซ่อนไว้" / "Default:
-           * hidden" copy — no new i18n key needed) instead of a
-           * checkbox-shaped glyph. */}
-          <ManifestRow
-            icon="◉"
-            label={t('pdf.screen.manifestLabNotes')}
-            badge={t('pdf.screen.manifestLabDefault')}
+          <SensitiveNotesToggleRow
+            checked={builderState.includeSensitiveNotes}
+            onPress={handleSensitiveNotesTogglePress}
           />
         </View>
 
@@ -953,6 +1042,23 @@ export function DoctorPdfScreen({
         onRetry={handleGrant}
         parentalAttested={jit.parentalAttested}
         onParentalAttest={jit.setParentalAttested}
+      />
+
+      {/* JIT consent sheet for sensitive_lab_results (Task #105 Phase 2,
+       * behavior spec §2.3 — T-1). Declines via 'hide-notes-btn', not
+       * 'decline-btn' (JitConsentSheet already routes this internally via
+       * isSensitiveLab). Only meaningful in the 'builder' phase, same as the
+       * Toggle itself (§2). */}
+      <JitConsentSheet
+        type="sensitive_lab_results"
+        visible={showSensitiveLabJit && builderState.phase === 'builder'}
+        onGrant={handleSensitiveLabGrant}
+        onDecline={handleSensitiveLabDecline}
+        isLoading={sensitiveLabJit.isLoading}
+        error={sensitiveLabJit.error}
+        onRetry={handleSensitiveLabGrant}
+        parentalAttested={sensitiveLabJit.parentalAttested}
+        onParentalAttest={sensitiveLabJit.setParentalAttested}
       />
 
       {/* ── Month/year picker modal (FIX 3, §8A.2) ─────────────────────────── */}
@@ -1081,6 +1187,92 @@ function ManifestRow({ icon, label, badge }: ManifestRowProps): React.JSX.Elemen
           <Text style={styles.manifestBadge}>{'  · '}{badge}</Text>
         ) : null}
       </Text>
+    </View>
+  );
+}
+
+// ─── Sensitive-notes manifest Toggle row (Task #105 Phase 2) ──────────────────
+// pdf-doctor-ui.md §2.2.1/§2.2.3 — the ONE interactive manifest row.
+//
+// Containment-rule / a11y note (frontend-spec accessibility findings): the
+// interactive switch semantics live on the TouchableOpacity that wraps ONLY
+// the Toggle control + its own label text (accessibilityRole="switch" is
+// applied to that TouchableOpacity, which VoiceOver/TalkBack then reads as
+// ONE element — its accessibilityLabel already carries the full sentence,
+// §2.2.3's a11yLabel.off/.on strings). The row's leading state-glyph Text is
+// a decorative sibling (accessibilityElementsHidden), matching every other
+// ManifestRow in this file, so nothing gets nested inside the switch element
+// itself. Per §2.2.1 "the whole row is NOT the hit target" — deliberately
+// only the Toggle + its label are wrapped by the pressable, not the row View.
+interface SensitiveNotesToggleRowProps {
+  checked: boolean;
+  onPress: () => void;
+}
+
+function SensitiveNotesToggleRow({
+  checked,
+  onPress,
+}: SensitiveNotesToggleRowProps): React.JSX.Element {
+  const { t } = useT();
+  const { t: theme } = useTheme();
+  const styles = makeStyles(theme);
+
+  const a11yLabel = checked
+    ? t('pdfDoctor.manifest.sensitiveNotes.a11yLabel.on')
+    : t('pdfDoctor.manifest.sensitiveNotes.a11yLabel.off');
+  const helperText = checked
+    ? t('pdfDoctor.manifest.sensitiveNotes.helper.on')
+    : t('pdfDoctor.manifest.sensitiveNotes.helper.off');
+
+  return (
+    <View style={styles.manifestRow}>
+      <Text
+        style={checked ? styles.manifestIconGranted : styles.manifestIcon}
+        accessibilityElementsHidden
+      >
+        {checked ? '◉' : '☐'}
+      </Text>
+      <View style={styles.sensitiveNotesTextGroup}>
+        <Text style={styles.manifestLabel} accessibilityElementsHidden>
+          {t('pdfDoctor.manifest.sensitiveNotes.label')}
+        </Text>
+        <Text style={styles.sensitiveNotesHelper} accessibilityElementsHidden>
+          {helperText}
+        </Text>
+      </View>
+      {/*
+       * The Toggle itself — §2.2.1: "only the Toggle control itself and its
+       * own label are interactive" (deliberate friction; a stray tap here
+       * opens a consent flow for the most sensitive data on this screen).
+       * ≥48×48dp target (§2.2.3); accessibilityHint only announced OFF
+       * (matches §2.2.3 — SR users get the "what happens next" hint before
+       * they commit; once ON there is nothing further to explain).
+       */}
+      <TouchableOpacity
+        testID="pdf-screen-sensitive-notes-toggle"
+        style={styles.sensitiveNotesToggleTrack}
+        onPress={onPress}
+        accessibilityRole="switch"
+        accessibilityLabel={a11yLabel}
+        accessibilityState={{ checked, disabled: false }}
+        accessibilityHint={
+          checked ? undefined : t('pdfDoctor.manifest.sensitiveNotes.a11yHint')
+        }
+      >
+        <View
+          style={[
+            styles.sensitiveNotesToggleTrackInner,
+            checked && styles.sensitiveNotesToggleTrackInnerOn,
+          ]}
+        >
+          <View
+            style={[
+              styles.sensitiveNotesToggleThumb,
+              checked && styles.sensitiveNotesToggleThumbOn,
+            ]}
+          />
+        </View>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -1625,6 +1817,61 @@ function makeStyles(t: ThemeTokens) {
     fontFamily: t.type.caption.fontFamily,
     fontSize: t.type.caption.size,
     color: t.color.text.primary,
+  },
+
+  // Sensitive-notes Toggle row (Task #105 Phase 2 — pdf-doctor-ui.md §2.2.7
+  // token table; every token here is an EXISTING ห้องแม่ semantic token —
+  // no new hex/primitive introduced, per that section's binding rule).
+  manifestIconGranted: {
+    fontSize: 16,
+    color: t.color.text.primary,
+    marginTop: 1,
+    minWidth: 20,
+  },
+  sensitiveNotesTextGroup: {
+    flex: 1,
+  },
+  sensitiveNotesHelper: {
+    fontFamily: t.type.caption.fontFamily,
+    fontSize: t.type.caption.size,
+    lineHeight: t.type.caption.lineHeight,
+    color: t.color.text.secondary, // jade-600, ≥15sp only per build-spec R4 (§2.2.7)
+    marginTop: 2,
+  },
+  // Touch target: the TouchableOpacity itself is the ≥48×48dp hit area
+  // (§2.2.3 WCAG 2.5.8/2.5.5) — the visible track inside it is smaller
+  // (a standard switch track), centered within the padded touchable.
+  sensitiveNotesToggleTrack: {
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sensitiveNotesToggleTrackInner: {
+    width: 44,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: t.color.surface.divider, // hairline track, Off (§2.2.7)
+    justifyContent: 'center',
+    paddingHorizontal: 2,
+  },
+  sensitiveNotesToggleTrackInnerOn: {
+    backgroundColor: t.color.accent.interactive, // amber-700 fill, On (§2.2.7)
+  },
+  sensitiveNotesToggleThumb: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: t.color.surface.base, // ivory-100 thumb, Off (§2.2.7)
+    alignSelf: 'flex-start',
+  },
+  sensitiveNotesToggleThumbOn: {
+    // t.color.text.onDark = white (#FFFFFF) — the existing "text/element on
+    // a colored surface" token, reused here for the thumb-on-accent.interactive
+    // pair (§2.2.7 — "white on accent.interactive" 5.23:1, already computed;
+    // same pair Grant's button label uses elsewhere in this file). No new hex.
+    backgroundColor: t.color.text.onDark,
+    alignSelf: 'flex-end',
   },
 
   // Where card

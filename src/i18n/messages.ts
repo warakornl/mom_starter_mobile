@@ -989,6 +989,11 @@ const th = {
   'consent.sensitive_lab.hide_note': 'ถ้าปิด บันทึกจะถูกซ่อน ยังสร้าง PDF ได้',
   'consent.sensitive_lab.grant_btn': 'ยินยอมและรวมบันทึก',
   'consent.sensitive_lab.hide_btn': 'ซ่อนบันทึก',
+  // New (task #113 R1/R1b, ruling §12 N5 points 5/7) — irreversibility +
+  // third-party/family-data informed-consent lines (first-run-consent.md §3.2b/§6).
+  'consent.sensitive_lab.irreversible_note': 'เมื่อแชร์ไฟล์แล้ว จะเรียกคืนไม่ได้',
+  'consent.sensitive_lab.third_party_note':
+    'โน้ตอาจมีข้อมูลของคนอื่น (เช่น คู่ครอง/ครอบครัว) — พิจารณาก่อนใส่',
 
   // ── infant_feeding JIT sheet (§3.2c + consent-copy.md §6.1) ──────────────
   'consent.infant_feeding.title': 'บันทึกการให้นมลูก',
@@ -1194,6 +1199,17 @@ const th = {
   'pdf.screen.manifestAppointments': 'นัดหมายและเช็กลิสต์',
   'pdf.screen.manifestLabNotes': 'ผลแล็บ/บันทึกข้อความ (HIV ฯลฯ)',
   'pdf.screen.manifestLabDefault': 'ค่าเริ่มต้น: ซ่อนไว้',
+  // Sensitive-notes Toggle row (task #105/#113 — pdf-doctor-ui.md §2.2.4)
+  'pdfDoctor.manifest.sensitiveNotes.label': 'ผลแล็บ/บันทึกข้อความ (HIV, ซิฟิลิส, DCIP ฯลฯ)',
+  'pdfDoctor.manifest.sensitiveNotes.helper.off': 'ค่าเริ่มต้น: ซ่อนไว้ · เปิดเพื่อใส่ในรายงาน',
+  'pdfDoctor.manifest.sensitiveNotes.helper.on': 'รวมอยู่ในรายงานนี้ · แตะเพื่อซ่อนอีกครั้ง',
+  'pdfDoctor.manifest.sensitiveNotes.a11yLabel.off':
+    'รวมผลแล็บและบันทึกข้อความในรายงาน ปิดอยู่ ค่าเริ่มต้นคือซ่อนไว้',
+  'pdfDoctor.manifest.sensitiveNotes.a11yLabel.on':
+    'รวมผลแล็บและบันทึกข้อความในรายงาน เปิดอยู่ รวมอยู่ในรายงานนี้',
+  'pdfDoctor.manifest.sensitiveNotes.a11yHint': 'แตะเพื่อขอความยินยอมและรวมบันทึกที่ละเอียดอ่อน',
+  'pdfDoctor.manifest.sensitiveNotes.liveAnnounce.on': 'เปิดแล้ว รวมอยู่ในรายงานนี้',
+  'pdfDoctor.manifest.sensitiveNotes.liveAnnounce.off': 'ปิดแล้ว ซ่อนบันทึกในรายงาน',
   'pdf.screen.whereTitle': 'ไฟล์นี้จะไปไหน',
   'pdf.screen.whereLine1': 'สร้างบนเครื่องนี้ · แชร์เมื่อคุณสั่ง',
   'pdf.screen.whereLine2': 'ไม่เก็บสำเนาบนคลาวด์โดยไม่ได้ขอ',
@@ -2492,6 +2508,11 @@ const en: MsgShape = {
   'consent.sensitive_lab.hide_note': 'If off, notes are hidden; PDF still works',
   'consent.sensitive_lab.grant_btn': 'Grant & include notes',
   'consent.sensitive_lab.hide_btn': 'Hide notes',
+  // New (task #113 R1/R1b, ruling §12 N5 points 5/7) — irreversibility +
+  // third-party/family-data informed-consent lines (first-run-consent.md §3.2b/§6).
+  'consent.sensitive_lab.irreversible_note': "Once you share the file, it can't be taken back",
+  'consent.sensitive_lab.third_party_note':
+    "Notes may include other people's information (e.g. partner/family) — consider before including",
 
   // ── infant_feeding JIT sheet ──────────────────────────────────────────────
   'consent.infant_feeding.title': 'Log your baby\'s feeding sessions',
@@ -2680,6 +2701,17 @@ const en: MsgShape = {
   'pdf.screen.manifestAppointments': 'Appointments & checklist',
   'pdf.screen.manifestLabNotes': 'Lab results / text notes (HIV etc.)',
   'pdf.screen.manifestLabDefault': 'Default: hidden',
+  // Sensitive-notes Toggle row (task #105/#113 — pdf-doctor-ui.md §2.2.4)
+  'pdfDoctor.manifest.sensitiveNotes.label': 'Lab results / text notes (HIV, syphilis, DCIP, etc.)',
+  'pdfDoctor.manifest.sensitiveNotes.helper.off': 'Default: hidden · turn on to include',
+  'pdfDoctor.manifest.sensitiveNotes.helper.on': 'Included in this report · tap to hide again',
+  'pdfDoctor.manifest.sensitiveNotes.a11yLabel.off':
+    'Include lab results and text notes in the report, off, hidden by default',
+  'pdfDoctor.manifest.sensitiveNotes.a11yLabel.on':
+    'Include lab results and text notes in the report, on, included in this report',
+  'pdfDoctor.manifest.sensitiveNotes.a11yHint': 'Double tap to ask for consent and include sensitive notes',
+  'pdfDoctor.manifest.sensitiveNotes.liveAnnounce.on': 'On, included in this report',
+  'pdfDoctor.manifest.sensitiveNotes.liveAnnounce.off': 'Off, notes hidden in this report',
   'pdf.screen.whereTitle': 'Where this file goes',
   'pdf.screen.whereLine1': 'Built on this device · shared only when you choose',
   'pdf.screen.whereLine2': 'No cloud copy unless you ask',

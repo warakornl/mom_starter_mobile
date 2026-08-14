@@ -97,17 +97,24 @@ describe('ConsentNudgeModal — quiet action hierarchy + tap target (#40)', () =
 describe('JitConsentSheet — quiet action hierarchy + tap target (#40)', () => {
   const source = fs.readFileSync(JIT_PATH, 'utf8');
 
-  it('declineBtnLabel (quiet/decline/"hide notes" action) uses T.color.text.heading, not text.primary', () => {
+  // R4 (task 105/113 follow-up, pdf-doctor-ui.md §2.2.6 / first-run-consent.md
+  // §3.2b): Decline/"Hide notes" was equalized to the SAME visual weight as
+  // Grant (N5.4 no-dark-pattern fix) — it is no longer a demoted quiet/
+  // text-only action, so it intentionally no longer uses the quiet
+  // text.heading ink; it now shares Grant's amber-700 accent (outlined,
+  // not filled) to read as an equally-weighted sibling choice.
+  it('declineBtnLabel (equal-weight "Hide notes"/decline action, R4) uses T.color.accent.interactive, matching Grant\'s accent — not a demoted quiet ink', () => {
     const declineLabelBlock = source.match(/declineBtnLabel:\s*{[^}]*}/)?.[0] ?? '';
-    expect(declineLabelBlock).toMatch(/t\.color\.text\.heading/);
-    expect(declineLabelBlock).not.toMatch(/t\.color\.text\.primary/);
+    expect(declineLabelBlock).toMatch(/t\.color\.accent\.interactive/);
   });
 
-  it('declineBtn provides a >=48dp tap target', () => {
+  it('declineBtn is equal-weight to Grant (R4): same radius/height tokens as button.primary, outlined (not filled)', () => {
     const declineBtnBlock = source.match(/\n  declineBtn:\s*{[^}]*}/)?.[0] ?? '';
-    const minHeightMatch = declineBtnBlock.match(/minHeight:\s*(\d+)/);
-    expect(minHeightMatch).not.toBeNull();
-    expect(Number(minHeightMatch?.[1])).toBeGreaterThanOrEqual(48);
+    expect(declineBtnBlock).toMatch(/minHeight:\s*t\.button\.primary\.height/);
+    expect(declineBtnBlock).toMatch(/borderRadius:\s*t\.button\.primary\.radius/);
+    expect(declineBtnBlock).toMatch(/borderColor:\s*t\.color\.accent\.interactive/);
+    // Outlined, not filled — must NOT set the same solid accent backgroundColor as Grant.
+    expect(declineBtnBlock).not.toMatch(/backgroundColor:\s*t\.button\.primary\.bg/);
   });
 
   it('retryBtn (error-panel quiet action) provides a >=48dp tap target', () => {

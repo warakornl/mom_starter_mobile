@@ -176,6 +176,12 @@ export function builderPhaseInitial(today: string): BuilderPhaseState {
 /**
  * applyMonthFromChanged — user changed the "Month from" picker.
  * Updates monthFrom, recomputes dateFrom, clears any cached HTML.
+ *
+ * sensitive-notes-toggle-behavior.md §4.1 R-a / AC-R1 (fail-CLOSED): a range
+ * change is a different disclosure than the report the mother previously
+ * configured, so the per-build sensitive-notes opt-in must be re-affirmed —
+ * includeSensitiveNotes resets to false. Persistent consent (consentStore)
+ * is untouched; only this ephemeral per-build flag resets (§4.2).
  */
 export function applyMonthFromChanged(
   prev: BuilderPhaseState,
@@ -188,12 +194,16 @@ export function applyMonthFromChanged(
     dateFrom,
     generatedHtml: null,
     gatedInput: null,
+    includeSensitiveNotes: false,
   };
 }
 
 /**
  * applyMonthToChanged — user changed the "Month to" picker.
  * Updates monthTo, recomputes dateTo (last day of the selected month), clears cached HTML.
+ *
+ * sensitive-notes-toggle-behavior.md §4.1 R-b / AC-R2 — same fail-CLOSED
+ * reset as applyMonthFromChanged (see doc comment there).
  */
 export function applyMonthToChanged(
   prev: BuilderPhaseState,
@@ -207,6 +217,7 @@ export function applyMonthToChanged(
     dateTo,
     generatedHtml: null,
     gatedInput: null,
+    includeSensitiveNotes: false,
   };
 }
 
@@ -334,12 +345,45 @@ export function applyPreviewError(prev: BuilderPhaseState, error: string): Build
 /**
  * applyBackToBuilder — user tapped ‹ back from preview or error.
  * Returns to builder so the user can adjust the range or retrigger.
+ *
+ * sensitive-notes-toggle-behavior.md §4.1 R-d / AC-R3 (fail-CLOSED): entering
+ * the Builder again to start a NEW build is a new build attempt (mirrors the
+ * step-up spec's "re-entering Preview is a NEW attempt") — the per-build
+ * sensitive-notes opt-in must be re-affirmed, so includeSensitiveNotes
+ * resets to false. This is distinct from applyStepUpCancelled (R-e), which
+ * deliberately does NOT reset it (nothing was built on a cancel).
  */
 export function applyBackToBuilder(prev: BuilderPhaseState): BuilderPhaseState {
   return {
     ...prev,
     phase: 'builder',
     generationError: null,
+    includeSensitiveNotes: false,
+  };
+}
+
+/**
+ * applySensitiveNotesToggled — the Toggle's own state transition (behavior
+ * spec §2/§3.2). This is a PURE Builder-phase (`IDLE`) in-memory mutation
+ * with zero I/O and zero decrypt — it does not read or write consentStore,
+ * does not evaluate any scope gate, and does not touch any health data. The
+ * two-factor read that actually decides inclusion happens later, inside
+ * GENERATING (see DoctorPdfScreen's readPdfScopeConsent).
+ *
+ * Callers (DoctorPdfScreen.tsx) are responsible for the T-1/T-2 branch
+ * decision (whether to route through the JIT sheet first) — this function
+ * only commits the resulting value once that decision has been made:
+ *   T-2 / J-1 GRANT  → applySensitiveNotesToggled(prev, true)
+ *   T-3              → applySensitiveNotesToggled(prev, false)
+ *   J-2/J-3 (decline/dismiss) → no call (value stays false, already default)
+ */
+export function applySensitiveNotesToggled(
+  prev: BuilderPhaseState,
+  value: boolean,
+): BuilderPhaseState {
+  return {
+    ...prev,
+    includeSensitiveNotes: value,
   };
 }
 

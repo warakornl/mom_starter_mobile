@@ -30,6 +30,7 @@ import {
   applyStepUpFloorShown,
   applyFloorInputChanged,
   applyStepUpCancelled,
+  applySensitiveNotesToggled,
   type BuilderPhaseState,
 } from './DoctorPdfScreenLogic';
 import type { DoctorReportInput } from './doctorReportAssembler';
@@ -143,6 +144,14 @@ describe('applyMonthFromChanged', () => {
     expect(next.monthTo).toBe(initial.monthTo);
     expect(next.dateTo).toBe(initial.dateTo);
   });
+
+  // AC-R1 (pdf-doctor-sensitive-notes-toggle-behavior.md §4.1 R-a) — fail-CLOSED
+  // reset: a range change must clear the per-build sensitive-notes opt-in.
+  it('AC-R1: resets includeSensitiveNotes to false (fail-CLOSED range-change reset, §4.1 R-a)', () => {
+    const withToggleOn: BuilderPhaseState = { ...initial, includeSensitiveNotes: true };
+    const next = applyMonthFromChanged(withToggleOn, '2026-05');
+    expect(next.includeSensitiveNotes).toBe(false);
+  });
 });
 
 // ─── applyMonthToChanged ──────────────────────────────────────────────────────
@@ -196,6 +205,13 @@ describe('applyMonthToChanged', () => {
     const next = applyMonthToChanged(initial, '2026-09');
     expect(next.monthFrom).toBe(initial.monthFrom);
     expect(next.dateFrom).toBe(initial.dateFrom);
+  });
+
+  // AC-R2 (behavior spec §4.1 R-b) — fail-CLOSED reset on "Month to" change.
+  it('AC-R2: resets includeSensitiveNotes to false (fail-CLOSED range-change reset, §4.1 R-b)', () => {
+    const withToggleOn: BuilderPhaseState = { ...initial, includeSensitiveNotes: true };
+    const next = applyMonthToChanged(withToggleOn, '2026-08');
+    expect(next.includeSensitiveNotes).toBe(false);
   });
 });
 
@@ -376,6 +392,57 @@ describe('applyBackToBuilder', () => {
     const next = applyBackToBuilder(error);
     expect(next.generationError).toBeNull();
   });
+
+  // AC-R3 (behavior spec §4.1 R-d) — returning to Builder to start a NEW
+  // build must re-affirm the per-build sensitive-notes opt-in (fail-CLOSED).
+  it('AC-R3: resets includeSensitiveNotes to false (fail-CLOSED "new build" reset, §4.1 R-d)', () => {
+    const previewWithToggleOn: BuilderPhaseState = {
+      ...builderPhaseInitial(today),
+      phase: 'preview',
+      generatedHtml: '<html/>',
+      includeSensitiveNotes: true,
+    };
+    const next = applyBackToBuilder(previewWithToggleOn);
+    expect(next.includeSensitiveNotes).toBe(false);
+  });
+});
+
+// ─── applySensitiveNotesToggled ────────────────────────────────────────────────
+// Pure Builder-phase in-memory mutation (behavior spec §3.2 anti-reorder
+// invariant) — sets includeSensitiveNotes with zero I/O and zero decrypt.
+
+describe('applySensitiveNotesToggled', () => {
+  const today = '2026-07-15';
+  const initial = builderPhaseInitial(today);
+
+  it('AC-T1: fresh Builder state has includeSensitiveNotes === false (default OFF, §2.1/R-c)', () => {
+    expect(initial.includeSensitiveNotes).toBe(false);
+  });
+
+  it('sets includeSensitiveNotes to true', () => {
+    const next = applySensitiveNotesToggled(initial, true);
+    expect(next.includeSensitiveNotes).toBe(true);
+  });
+
+  it('sets includeSensitiveNotes to false', () => {
+    const on: BuilderPhaseState = { ...initial, includeSensitiveNotes: true };
+    const next = applySensitiveNotesToggled(on, false);
+    expect(next.includeSensitiveNotes).toBe(false);
+  });
+
+  it('returns a new state object (immutable)', () => {
+    const next = applySensitiveNotesToggled(initial, true);
+    expect(next).not.toBe(initial);
+  });
+
+  it('does not touch phase, range, or any other field (pure single-field mutation)', () => {
+    const next = applySensitiveNotesToggled(initial, true);
+    expect(next.phase).toBe(initial.phase);
+    expect(next.monthFrom).toBe(initial.monthFrom);
+    expect(next.monthTo).toBe(initial.monthTo);
+    expect(next.generatedHtml).toBe(initial.generatedHtml);
+    expect(next.gatedInput).toBe(initial.gatedInput);
+  });
 });
 
 // ─── assembleReportIfGranted tests (unchanged) ────────────────────────────────
@@ -470,5 +537,17 @@ describe('applyStepUpCancelled', () => {
     const next = applyStepUpCancelled(applyStepUpPrompting(builderPhaseInitial('2026-07-15')));
     expect(next.phase).not.toBe('error');
     expect(next.generationError).toBeNull();
+  });
+
+  // AC-R4 (behavior spec §4.1 R-e) — a step-up cancel returns to Builder
+  // BYTE-FOR-BYTE unchanged; includeSensitiveNotes must NOT be reset (this is
+  // the one deliberate non-reset — nothing was built, nothing egressed).
+  it('AC-R4: PRESERVES includeSensitiveNotes=true across a step-up cancel (§4.1 R-e)', () => {
+    const withToggleOn: BuilderPhaseState = {
+      ...applyStepUpFloorShown(builderPhaseInitial('2026-07-15'), 'en'),
+      includeSensitiveNotes: true,
+    };
+    const next = applyStepUpCancelled(withToggleOn);
+    expect(next.includeSensitiveNotes).toBe(true);
   });
 });

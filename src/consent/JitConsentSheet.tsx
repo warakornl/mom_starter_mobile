@@ -172,11 +172,25 @@ export function JitConsentSheet({
               {t(BODY_COPY_KEY[type] as Parameters<typeof t>[0])}
             </Text>
 
-            {/* Additional note for sensitive_lab_results (hide note) */}
+            {/* Additional notes for sensitive_lab_results (task 113 R1/R1b,
+             * ruling §12 N5 points 5/7): hide-note (existing), plus the two
+             * NEW informed-consent lines — irreversibility-once-shared and
+             * may-contain-third-party/family-data. Both are plain declarative
+             * facts, not warnings (§0's "attention without anxiety" — no red,
+             * no alarm iconography), rendered in the order specified by
+             * first-run-consent.md §3.2b / pdf-doctor-ui.md §2.2.6. */}
             {isSensitiveLab && (
-              <Text style={styles.noteCaption}>
-                {t('consent.sensitive_lab.hide_note')}
-              </Text>
+              <>
+                <Text style={styles.noteCaption}>
+                  {t('consent.sensitive_lab.hide_note')}
+                </Text>
+                <Text style={styles.noteCaption}>
+                  {t('consent.sensitive_lab.irreversible_note')}
+                </Text>
+                <Text style={styles.noteCaption}>
+                  {t('consent.sensitive_lab.third_party_note')}
+                </Text>
+              </>
             )}
 
             {/* Additional note for child_health (browse note) */}
@@ -242,7 +256,14 @@ export function JitConsentSheet({
               </TouchableOpacity>
             )}
 
-            {/* Grant / Grant & include button (Primary rose/600) */}
+            {/*
+             * Grant / Grant & include button — filled color.accent.interactive
+             * (amber-700). (Stale-comment fix, task 105: this previously said
+             * "Primary rose/600" — that was the deprecated Clean palette label
+             * left over from before the ห้องแม่ migration; the code has used
+             * t.button.primary.bg = amber-700 all along, only the comment was
+             * wrong. See first-run-consent.md §3.2b's button-token table.)
+             */}
             <TouchableOpacity
               testID={JIT_GRANT_BTN_TESTID[type]}
               style={[styles.grantBtn, !grantEnabled && styles.grantBtnDisabled]}
@@ -261,15 +282,37 @@ export function JitConsentSheet({
               )}
             </TouchableOpacity>
 
-            {/* Decline / Not now / Hide notes button (Quiet rose/700 text-only) */}
+            {/*
+             * Decline / Not now / Hide notes button.
+             * (Stale-comment fix, task 105: this previously said "Quiet
+             * rose/700 text-only" — deprecated Clean-palette label left over
+             * from before the ห้องแม่ migration.)
+             *
+             * R4 (pdf-doctor-ui.md §2.2.6 / first-run-consent.md §3.2b task
+             * task 113 follow-up): equalized to the SAME visual weight as Grant —
+             * same full-width size, same corner radius (t.radius.md), same
+             * type scale (t.type.body.size via declineBtnLabel) — only the
+             * fill differs (outlined amber-700-on-ivory, not a bare-text/
+             * hairline ghost). This resolves the N5.4 no-dark-pattern tension
+             * from the previous filled-Primary/quiet-text-only asymmetry,
+             * which read as a nudge-to-grant. Applies to EVERY caller of this
+             * shared sheet (first-run JIT flow + the Doctor-PDF Toggle JIT
+             * entry) — intended, since both inherit this sheet as-is.
+             */}
             <TouchableOpacity
               testID={JIT_DECLINE_BTN_TESTID[type]}
-              style={styles.declineBtn}
+              style={[styles.declineBtn, !declineEnabled && styles.declineBtnDisabledContainer]}
               onPress={declineEnabled ? onDecline : undefined}
               disabled={!declineEnabled}
               accessibilityRole="button"
+              accessibilityLabel={
+                isSensitiveLab
+                  ? t('consent.sensitive_lab.hide_btn')
+                  : t('consent.jit.decline_btn')
+              }
+              accessibilityState={{ disabled: !declineEnabled }}
             >
-              <Text style={[styles.declineBtnLabel, !declineEnabled && styles.declineBtnDisabled]}>
+              <Text style={[styles.declineBtnLabel, !declineEnabled && styles.declineBtnLabelDisabled]}>
                 {isSensitiveLab
                   ? t('consent.sensitive_lab.hide_btn')
                   : t('consent.jit.decline_btn')}
@@ -418,23 +461,34 @@ function makeStyles(t: ThemeTokens) {
     opacity: 0.7,
   },
 
-  // Decline / Hide notes button (quiet text-only)
+  // Decline / Not now / Hide notes button.
+  // R4 (task 113 follow-up, first-run-consent.md §3.2b): EQUAL visual
+  // weight to Grant — same full-width sizing (minHeight = button.primary.height,
+  // same borderRadius) — outlined amber-700-on-ivory, never a bare-text/
+  // hairline-only ghost (which would read as a dark-pattern nudge-to-grant,
+  // N5.4). Only the fill differs from Grant (outlined vs filled).
   declineBtn: {
+    backgroundColor: t.color.surface.base,
+    borderWidth: 1.5,
+    borderColor: t.color.accent.interactive,
+    borderRadius: t.button.primary.radius,
+    minHeight: t.button.primary.height,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 48,
     marginBottom: 8,
+  },
+  declineBtnDisabledContainer: {
+    opacity: 0.5,
   },
   declineBtnLabel: {
     fontFamily: t.type.label.fontFamily,
     fontSize: t.type.body.size,
-    // Quiet/decline/"hide notes" action ink — matches ManageConsentsScreen's
-    // sheetQuietBtnLabel fix (cluster 6 review): calm confirmed-choice heading
-    // ink, not body-copy primary ink and never the reserved error/alarm color.
-    color: t.color.text.heading,
+    // Same amber-700 accent as Grant's fill — the equal-weight sibling
+    // action, not a demoted quiet/ghost label (R4).
+    color: t.color.accent.interactive,
   },
-  declineBtnDisabled: {
-    opacity: 0.5,
+  declineBtnLabelDisabled: {
+    opacity: 0.7,
   },
 
   // Change-later note

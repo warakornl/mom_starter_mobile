@@ -34,11 +34,12 @@
           "calendarPermission": "แอปต้องการสิทธิ์เข้าถึงปฏิทินในเครื่อง เพื่อเพิ่มนัดหมายที่คุณบันทึกไว้ลงในปฏิทินของคุณ"
         }
       ],
-      "./plugins/withSqliteBackupExclusion.js"
+      "./plugins/withSqliteBackupExclusion.js",
+      "./plugins/withoutApsEnvironment.js"
     ],
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.momstarter.app",
+      "bundleIdentifier": "com.terkii.momstarter",
       "infoPlist": {
         "NSFaceIDUsageDescription": "Used to confirm your identity before permanently deleting your account and all associated data.",
         "NSCalendarsWriteOnlyAccessUsageDescription": "แอปต้องการสิทธิ์เพิ่มนัดหมายลงในปฏิทินของคุณ (เขียนได้อย่างเดียว ไม่อ่านปฏิทินเดิมของคุณ)"

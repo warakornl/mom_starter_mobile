@@ -1,12 +1,17 @@
 /**
  * homeTabScreen.feedingLog.test.tsx — TDD RED → GREEN
  *
- * Bug #4 (🟢): "ย้ายบันทึกการให้นมไปอยู่ในหน้าหลัก" (move feeding-log entry to Home).
+ * Bug #4 (🟢), corrected by UAT Task #121: "บันทึกการให้นม" (feeding log) is a
+ * POSTPARTUM-ONLY feature (infant_feeding). It must NEVER appear while the
+ * user is still PREGNANT — feeding a baby that hasn't been born yet is not a
+ * valid state. The original Bug #4 fix wrongly showed the row in the
+ * pregnant (!isLoss) branch too; Task #121 removes that.
  *
  * Requirements:
  *   - HomeTabScreen gains an `onFeedingLog?: () => void` prop.
- *   - Renders a feeding-log entry row in NON-LOSS states: pregnant (!isLoss) and postpartum.
- *   - Pressing the row invokes onFeedingLog.
+ *   - Renders a feeding-log entry row ONLY in the postpartum state.
+ *   - MUST be ABSENT while pregnant (lifecycle==='pregnant', non-loss) — Task #121.
+ *   - Pressing the row (postpartum) invokes onFeedingLog.
  *   - MUST be hidden when lifecycle==='ended' (isLoss) — loss-gate discipline.
  *
  * Approach: mock `react` hooks so calling HomeTabScreen(props) as a plain function
@@ -250,20 +255,15 @@ function baseProps(onFeedingLog?: () => void): Record<string, unknown> {
   };
 }
 
-describe('HomeTabScreen — Bug #4: feeding-log entry (pregnant, non-loss)', () => {
-  it('renders a feeding-log row and invokes onFeedingLog on press', () => {
+describe('HomeTabScreen — Task #121: feeding-log entry is ABSENT while pregnant', () => {
+  it('does NOT render the feeding-log row when lifecycle is "pregnant" (non-loss, consented)', () => {
     forcedScreenState = { kind: 'pregnant', profile: PREGNANT_PROFILE, ga: GA_FIXTURE };
     const { HomeTabScreen } = require('./HomeTabScreen');
     const onFeedingLog = jest.fn();
     const tree = HomeTabScreen(baseProps(onFeedingLog));
 
     const rows = findAll(tree, (el) => (el.props as Record<string, unknown>).testID === 'home-feeding-log-row');
-    expect(rows.length).toBe(1);
-
-    const onPress = (rows[0]!.props as Record<string, unknown>).onPress as () => void;
-    expect(typeof onPress).toBe('function');
-    onPress();
-    expect(onFeedingLog).toHaveBeenCalledTimes(1);
+    expect(rows).toHaveLength(0);
   });
 });
 

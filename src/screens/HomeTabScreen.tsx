@@ -124,7 +124,9 @@ export interface HomeTabScreenProps {
   onCapture?: () => void;
   /**
    * Navigate to FeedingLogScreen (Bug #4 — entry moved here from Supplies tab).
-   * Shown in non-loss states only (pregnant !isLoss, and postpartum).
+   * POSTPARTUM ONLY (Task #121 fix): infant_feeding is a postpartum feature —
+   * it must never appear while lifecycle==='pregnant' (there is no baby to
+   * feed yet). NOT shown in the pregnant branch, and hidden in loss state too.
    * SD-9: no health data in this prop — it is a navigation callback only.
    * FW-1: row label is a neutral Thai verb ("บันทึกการให้นม") only.
    */
@@ -1038,7 +1040,9 @@ export function HomeTabScreen({
           />
 
           {/*
-           * Bug #4: feeding-log entry — postpartum is a non-loss state, always shown here.
+           * Bug #4 / Task #121: feeding-log entry — POSTPARTUM ONLY. infant_feeding is
+           * a postpartum feature and must never appear during pregnancy (Task #121
+           * removed the equivalent row from the pregnant branch above).
            * Inlined (not a helper sub-component) so plain-function-call unit tests can
            * traverse the full element tree without a renderer (same convention as the
            * Doctor Report row above / AutoDecrementSettingsScreen's all-inline body).
@@ -1175,22 +1179,6 @@ export function HomeTabScreen({
         >
           <Text style={styles.doctorReportLabel}>{t('home.doctorReport')}</Text>
         </TouchableOpacity>
-
-        {/*
-         * Bug #4: feeding-log entry — non-loss pregnant state only (loss-gate discipline).
-         * Inlined (not a helper sub-component) — see postpartum branch comment above.
-         */}
-        {!isLoss && (
-          <TouchableOpacity
-            testID="home-feeding-log-row"
-            style={styles.doctorReportRow}
-            onPress={onFeedingLog}
-            accessibilityRole="button"
-            accessibilityLabel={t('home.feedingLog')}
-          >
-            <Text style={styles.doctorReportLabel}>{t('home.feedingLog')}</Text>
-          </TouchableOpacity>
-        )}
 
       </ScrollView>
 

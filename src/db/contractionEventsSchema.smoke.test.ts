@@ -17,7 +17,11 @@
 import { createInMemorySqliteExecutor } from './nodeSqliteTestDriver';
 import { runMigrations } from './migrationRunner';
 import { MIGRATIONS } from './migrations';
-import { V1_WIPE_ELIGIBLE_TABLES, V1_IMMUTABLE_TRIGGERS } from './migrations/v1_initial_schema';
+// TASK #135: contraction_events moved out of v1 into its own v2 migration
+// (mobile-reviewer #133 flag — an already-v1 device must pick it up via a
+// real v1->v2 step). This schema-shape smoke test now sources its
+// wipe/trigger expectations from the v2 module.
+import { V2_WIPE_ELIGIBLE_TABLES as V1_WIPE_ELIGIBLE_TABLES, V2_IMMUTABLE_TRIGGERS as V1_IMMUTABLE_TRIGGERS } from './migrations/v2_contraction_events';
 
 function listTables(db: ReturnType<typeof createInMemorySqliteExecutor>): string[] {
   return db

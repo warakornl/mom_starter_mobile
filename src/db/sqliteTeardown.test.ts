@@ -13,8 +13,12 @@
 import { createInMemorySqliteExecutor } from './nodeSqliteTestDriver';
 import { runMigrations } from './migrationRunner';
 import { MIGRATIONS } from './migrations';
-import { V1_WIPE_ELIGIBLE_TABLES, SCHEMA_META_TABLE } from './migrations/v1_initial_schema';
-import { wipeAllSqliteTables } from './sqliteTeardown';
+import { SCHEMA_META_TABLE } from './migrations/v1_initial_schema';
+// TASK #135: contraction_events moved to a v2 migration (mobile-reviewer
+// #133 flag) — import the FULL combined wipe-eligible list (v1+v2) from
+// sqliteTeardown.ts (still exported as V1_WIPE_ELIGIBLE_TABLES for
+// backward-compat) rather than the now-v1-only export in v1_initial_schema.ts.
+import { V1_WIPE_ELIGIBLE_TABLES, wipeAllSqliteTables } from './sqliteTeardown';
 
 function makeDb() {
   const db = createInMemorySqliteExecutor();

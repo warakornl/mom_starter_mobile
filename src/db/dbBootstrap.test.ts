@@ -28,7 +28,9 @@ describe('dbBootstrap.bootstrapDatabase()', () => {
   it('opens the DB exactly once and runs migrations up to the latest version', () => {
     const executor = bootstrapDatabase();
     expect(openMomStarterDatabase).toHaveBeenCalledTimes(1);
-    expect(getSchemaVersion(executor)).toBe(1);
+    // TASK #135: latest version is now 2 (v2_contraction_events split out of
+    // v1 — mobile-reviewer #133 flag).
+    expect(getSchemaVersion(executor)).toBe(2);
   });
 
   it('is idempotent — a second call reuses the same executor and does not re-open the DB', () => {

@@ -258,9 +258,10 @@ export function clearLogoutBlock(): void {
 }
 
 /**
- * Restores the in-memory latch from durable storage (2.3). Call ONCE at app
- * startup, BEFORE the login screen can be reached — mirrors
- * lifecycleSnapshotStore.loadFromStorage() / consentStore.loadFromStorage().
+ * Restores the in-memory latch from durable storage (2.3). Kicked off (unawaited)
+ * at app startup; handleSignIn additionally awaits ensureLogoutBlockLoaded() before
+ * its latch check, so the block is enforced even if this load has not settled yet —
+ * mirrors lifecycleSnapshotStore.loadFromStorage() / consentStore.loadFromStorage().
  *
  * This is what makes the block survive a genuine app restart: a fresh JS
  * module evaluation always starts with `logoutBlocked = false` in memory,

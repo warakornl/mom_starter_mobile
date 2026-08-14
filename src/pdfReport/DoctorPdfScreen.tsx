@@ -293,7 +293,7 @@ export function DoctorPdfScreen({
           // the AC-8 window (background mid-GENERATING, authorization
           // consumed but the assembler promise still in flight) this marks
           // the record invalidated so any later code path that checks
-          // isAuthorizationValid() sees the true picture. The actual
+          // its invalidatedReason sees the true picture. The actual
           // discard-the-result behavior is enforced by the attempt-token
           // check in runStepUpAttempt's resolution handler below (the
           // authorization record complements, not replaces, that guard).
@@ -429,7 +429,7 @@ export function DoctorPdfScreen({
           } else if (state === 'GENERATING') {
             // Task #94 item 4 (F-1): create + immediately consume the real
             // StepUpAuthorization record (S-6 item 1 — consumption on entry
-            // to GENERATING, same tick as AUTHENTICATED). isAuthorizationValid
+            // to GENERATING, same tick as AUTHENTICATED). invalidatedReason
             // is checked below when the result resolves; a background event
             // in between (handled by the AppState effect above) calls
             // invalidateAuthorization, which is a documented no-op on an

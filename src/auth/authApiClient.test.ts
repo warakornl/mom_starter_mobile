@@ -38,6 +38,28 @@ function spyFetch(
   return { fn, calls };
 }
 
+/**
+ * A fetch that never resolves on its own, but rejects with an AbortError
+ * once the request's AbortSignal fires — simulates a half-open network
+ * (mirrors accountApiClient.test.ts's hangingFetch helper).
+ */
+function hangingFetch(): FetchFn {
+  return (_url, init) =>
+    new Promise((_, reject) => {
+      const signal = init?.signal;
+      if (signal) {
+        if (signal.aborted) {
+          reject(new DOMException('The operation was aborted.', 'AbortError'));
+          return;
+        }
+        signal.addEventListener('abort', () => {
+          reject(new DOMException('The operation was aborted.', 'AbortError'));
+        });
+      }
+      // else: never resolves/rejects (would hang forever without a timeout).
+    });
+}
+
 const BASE = 'http://localhost:8080';
 
 const TOKENS: AuthTokens = {
@@ -203,6 +225,22 @@ describe('authClient.refresh', () => {
       expect(r.status).toBe(401);
       expect(r.code).toBe('token_reuse_detected');
     }
+  });
+
+  it('rejects (throws) when the request hangs past the bounded timeout — prevents a half-open network from hanging REFRESHING forever', async () => {
+    // createAuthClient's 4th positional param is an injectable refresh
+    // timeout (ms) — mirrors createAccountApiClient's timeoutMs param.
+    // 10ms so the test runs fast; production default is 8000ms (§ bounded
+    // timeout requirement, coldStartBootstrap offline-first fix).
+    const client = createAuthClient(BASE, hangingFetch(), 10);
+    await expect(client.refresh({ refreshToken: 'rt.opaque' })).rejects.toThrow();
+  }, 2000);
+
+  it('does not fire the internal timeout when the response arrives in time (no false-positive abort)', async () => {
+    const newTokens: AuthTokens = { ...TOKENS, accessToken: 'at.rotated' };
+    const client = createAuthClient(BASE, makeResponse(200, newTokens), 8000);
+    const r = await client.refresh({ refreshToken: 'rt.opaque' });
+    expect(r.ok).toBe(true);
   });
 });
 

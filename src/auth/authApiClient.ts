@@ -85,6 +85,34 @@ function jsonPost(baseUrl: string, fetchFn: FetchFn, path: string, body: unknown
 }
 
 /**
+ * jsonPost with a bounded internal timeout — used ONLY by `refresh` (cold-
+ * start offline-first fix). A half-open network (request sent, no response
+ * ever arrives) would otherwise hang REFRESHING forever with no Retry
+ * affordance. On timeout the returned promise REJECTS (AbortError), which
+ * `refresh`'s caller (coldStartBootstrap.ts) already treats identically to
+ * any other "fetch threw" network error — see the offline fail-open branch
+ * there. Deliberately NOT using `AbortSignal.timeout()` — Hermes/RN support
+ * is inconsistent across Expo SDKs (see accountApiClient.ts's identical
+ * AbortController + setTimeout pattern, which this mirrors).
+ */
+function jsonPostWithTimeout(
+  baseUrl: string,
+  fetchFn: FetchFn,
+  path: string,
+  body: unknown,
+  timeoutMs: number,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  return fetchFn(`${baseUrl}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: controller.signal,
+  }).finally(() => clearTimeout(timeoutId));
+}
+
+/**
  * Authenticated POST — includes `Authorization: Bearer <accessToken>`.
  * Used for endpoints that require Bearer (§C/Conventions).
  * NEVER logs the accessToken.
@@ -142,13 +170,23 @@ function jsonDeleteAuth(
   });
 }
 
+/** Default bounded timeout for POST /auth/refresh (cold-start offline-first fix). */
+const DEFAULT_REFRESH_TIMEOUT_MS = 8_000;
+
 /**
  * Creates an auth API client bound to a base URL and a fetch implementation.
  *
  * @param baseUrl - e.g. `"https://api.example.com"` (no trailing slash)
  * @param fetchFn - defaults to the global `fetch`; inject a mock in tests
+ * @param refreshTimeoutMs - bounded timeout for `refresh` ONLY (default
+ *   8000ms); prevents a half-open network from hanging the cold-start
+ *   REFRESHING state forever. Injectable for fast tests.
  */
-export function createAuthClient(baseUrl: string, fetchFn: FetchFn = fetch) {
+export function createAuthClient(
+  baseUrl: string,
+  fetchFn: FetchFn = fetch,
+  refreshTimeoutMs: number = DEFAULT_REFRESH_TIMEOUT_MS,
+) {
   return {
     /**
      * POST /auth/login → 200 AuthTokens
@@ -200,7 +238,7 @@ export function createAuthClient(baseUrl: string, fetchFn: FetchFn = fetch) {
      * the client MUST force re-login (§B §3).
      */
     async refresh(req: RefreshRequest): Promise<RefreshResult> {
-      const res = await jsonPost(baseUrl, fetchFn, '/v1/auth/refresh', req);
+      const res = await jsonPostWithTimeout(baseUrl, fetchFn, '/v1/auth/refresh', req, refreshTimeoutMs);
       if (res.ok) {
         const tokens = (await res.json()) as AuthTokens;
         return { ok: true, tokens };

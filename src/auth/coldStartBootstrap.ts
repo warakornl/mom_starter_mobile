@@ -74,8 +74,16 @@ export type UnauthEntryReason =
  *                    NEW app-observed-failure count for THIS LOCK session
  *                    (cancels do not increment, §4.7); `primaryAction`
  *                    tells the caller whether to promote password (>=3).
- *   lock_offline   — stay in LOCK; offline strip; Retry re-runs the refresh
- *                    (network error, §7.4 — tokens untouched).
+ *   lock_offline   — RESERVED / no longer returned by the network-error
+ *                    branch as of the offline-first cold-start fix (2026-08):
+ *                    a refresh network-error/timeout AFTER biometric success
+ *                    now returns `authed_entry` instead (§7.4 revised — the
+ *                    app is FULL offline-first; a dead-end offline lock
+ *                    screen contradicted that product decision). Kept in the
+ *                    type/AppLockContainer switch as a defensive no-op
+ *                    surface in case a future caller needs a distinct
+ *                    "reachable but refresh unavailable" state; currently
+ *                    unreachable from this module's production code path.
  *   lock_error     — stay in LOCK; distinct calm "ลองใหม่อีกครั้ง" card;
  *                    non-401 5xx from refresh (§4.5 step 6) — tokens KEPT,
  *                    no teardown, NOT the offline strip, NOT unauth_entry.
@@ -314,8 +322,27 @@ export async function runColdStartBootstrap(
   try {
     refreshResult = await authClient.refresh({ refreshToken: freshTokens.refreshToken });
   } catch {
-    // fetch threw — no HTTP response at all -> network error (§4.5 step 5 / §7.4).
-    return { kind: 'lock_offline' };
+    // fetch threw — no HTTP response at all: offline (or a bounded timeout/
+    // abort from authApiClient's refresh, which throws the SAME way as a
+    // raw network error — see authApiClient.ts). This is NOT an HTTP 401/
+    // reuse/expiry response (those are handled below, unchanged) — it means
+    // we could not reach the server at all.
+    //
+    // Offline fail-OPEN (product decision: FULL offline-first, confirmed
+    // bug fix): this branch is reachable ONLY after deviceAuth.authenticate()
+    // already returned success===true above (device biometric/passcode
+    // gate) AND a valid stored refreshToken was present (Step 4/5 above) —
+    // SECURITY_LEVEL_NONE devices never reach here (§7.1 fail-closed,
+    // unchanged), and a failed/cancelled biometric prompt never reaches here
+    // either (returns lock_cancelled above, unchanged). So entering the app
+    // here still required proving device possession + biometric/passcode
+    // for THIS traversal. The existing local session + on-device SQLite data
+    // (already decrypted only after authed_entry, INV-AL-1) is what the
+    // mother sees — no token rotation happens (there is no HTTP response to
+    // rotate from) and NOTHING is cleared. The next ONLINE refresh, or a
+    // genuine 401/token_reuse_detected response, still runs the unchanged
+    // rotation (line ~321) / full-teardown (line ~343) paths below.
+    return { kind: 'authed_entry' };
   }
 
   if (refreshResult.ok) {

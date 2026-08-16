@@ -444,23 +444,180 @@ describe('AC-AL-14 (refresh 401/token_reuse_detected/expired -> FULL teardown, u
   });
 });
 
-// ─── AC-AL-15 — network error -> stay LOCK, offline strip, no clear ──────────
+// ─── AC-AL-15 — network error -> OFFLINE FAIL-OPEN to authed_entry ──────────
+//
+// Bug fix (confirmed offline-first cold-start defect, 2026-08): a user who
+// logged in before, reopening the app OFFLINE, was permanently stuck in
+// LOCK (`lock_offline` was a dead end — Retry re-fails, "sign in with
+// password" also needs network). Product decision: the app is FULL
+// offline-first. This branch is reached ONLY after (a) a valid stored
+// refreshToken AND (b) deviceAuth.authenticate() already returned
+// success===true (§7.1/SEC-AL-3 unchanged above this point) — so the
+// offline fail-open is gated behind the SAME biometric/passcode prompt as
+// the online path. Tokens are NOT rotated or cleared here; the next ONLINE
+// refresh (or a 401 from the server) still runs the normal rotation/teardown
+// path untouched (see AC-AL-14/AC-AL-16 above, unchanged).
 
-describe('AC-AL-15 (refresh network error -> tokens NOT cleared, stay LOCK offline, Retry re-runs refresh)', () => {
-  it('routes to lock_offline without clearing or tearing down', async () => {
+describe('AC-AL-15 (refresh network error, post-biometric-success -> authed_entry, tokens untouched, offline fail-open)', () => {
+  it('routes to authed_entry (NOT lock_offline) without clearing, rotating, or tearing down tokens', async () => {
     const storage = new InMemoryTokenStorage();
     await storage.save(TOKENS);
     const teardownSpy = jest.fn(async () => {});
     const outcome = await runColdStartBootstrap(
       baseDeps({
         tokenStorage: storage,
+        deviceAuth: createMockDeviceAuthAdapter({ enrolledLevel: 3, authSuccess: true }),
         authClient: { refresh: async () => { throw new Error('network down'); } },
         performFullTeardown: teardownSpy,
       }),
     );
-    expect(outcome.kind).toBe('lock_offline');
+    expect(outcome.kind).toBe('authed_entry');
+    expect(outcome.kind).not.toBe('lock_offline');
     expect(teardownSpy).not.toHaveBeenCalled();
+    // Tokens are UNTOUCHED — not rotated (no fetch response to rotate from),
+    // not cleared (no teardown ran).
     expect(await storage.load()).toEqual(TOKENS);
+  });
+});
+
+// ─── Offline-first cold-start regression — positive path ────────────────────
+
+describe('Offline-first cold start (stored session + biometric success enters the app while offline)', () => {
+  it('an already-authenticated user, offline, with biometric success, reaches authed_entry and never sees a dead-end lock', async () => {
+    const storage = new InMemoryTokenStorage();
+    await storage.save(TOKENS);
+    const { states, cb } = captureStates();
+    const outcome = await runColdStartBootstrap(
+      baseDeps({
+        tokenStorage: storage,
+        deviceAuth: createMockDeviceAuthAdapter({ enrolledLevel: 3, authSuccess: true }),
+        authClient: {
+          refresh: async () => {
+            throw new TypeError('Network request failed');
+          },
+        },
+        onStateChange: cb,
+      }),
+    );
+    expect(states).toContain('LOCK');
+    expect(states).toContain('REFRESHING');
+    expect(outcome.kind).toBe('authed_entry');
+    expect(await storage.load()).toEqual(TOKENS);
+  });
+});
+
+// ─── Offline-first cold start — network TIMEOUT/abort also fail-opens ───────
+
+describe('Offline cold start — refresh TIMEOUT/abort (half-open network) also -> authed_entry', () => {
+  it('a refresh that rejects with an AbortError (timeout) is treated identically to a network error', async () => {
+    const storage = new InMemoryTokenStorage();
+    await storage.save(TOKENS);
+    const outcome = await runColdStartBootstrap(
+      baseDeps({
+        tokenStorage: storage,
+        deviceAuth: createMockDeviceAuthAdapter({ enrolledLevel: 3, authSuccess: true }),
+        authClient: {
+          refresh: async () => {
+            throw new DOMException('The operation was aborted.', 'AbortError');
+          },
+        },
+      }),
+    );
+    expect(outcome.kind).toBe('authed_entry');
+    expect(await storage.load()).toEqual(TOKENS);
+  });
+});
+
+// ─── SECURITY REGRESSION — offline fail-open must NOT weaken the gate ───────
+
+describe('SECURITY (offline fail-open is reachable ONLY after biometric success)', () => {
+  it('(a) biometric FAILURE offline -> stays lock_cancelled, NEVER authed_entry, refresh never called', async () => {
+    const storage = new InMemoryTokenStorage();
+    await storage.save(TOKENS);
+    const refreshSpy = jest.fn(async () => {
+      throw new Error('should never be called');
+    });
+    const outcome = await runColdStartBootstrap(
+      baseDeps({
+        tokenStorage: storage,
+        deviceAuth: createMockDeviceAuthAdapter({
+          enrolledLevel: 3,
+          authSuccess: false,
+          authError: 'authentication_failed',
+        }),
+        authClient: { refresh: refreshSpy },
+      }),
+    );
+    expect(outcome.kind).toBe('lock_cancelled');
+    expect(outcome.kind).not.toBe('authed_entry');
+    expect(refreshSpy).not.toHaveBeenCalled();
+    expect(await storage.load()).toEqual(TOKENS);
+  });
+
+  it('(a2) biometric user-CANCEL offline -> stays lock_cancelled, NEVER authed_entry, refresh never called', async () => {
+    const storage = new InMemoryTokenStorage();
+    await storage.save(TOKENS);
+    const refreshSpy = jest.fn(async () => {
+      throw new Error('should never be called');
+    });
+    const outcome = await runColdStartBootstrap(
+      baseDeps({
+        tokenStorage: storage,
+        deviceAuth: createMockDeviceAuthAdapter({
+          enrolledLevel: 3,
+          authSuccess: false,
+          authError: 'user_cancel',
+        }),
+        authClient: { refresh: refreshSpy },
+      }),
+    );
+    expect(outcome.kind).toBe('lock_cancelled');
+    expect(outcome.kind).not.toBe('authed_entry');
+    expect(refreshSpy).not.toHaveBeenCalled();
+  });
+
+  it('(b) NO biometric/passcode enrolled (SECURITY_LEVEL_NONE) -> fails CLOSED to unauth_entry, never reaches the offline refresh branch at all', async () => {
+    const storage = new InMemoryTokenStorage();
+    await storage.save(TOKENS);
+    const authenticateSpy = jest.fn(async () => ({ success: true }));
+    const refreshSpy = jest.fn(async () => {
+      throw new Error('should never be called');
+    });
+    const outcome = await runColdStartBootstrap(
+      baseDeps({
+        tokenStorage: storage,
+        deviceAuth: { getEnrolledLevel: async () => SECURITY_LEVEL_NONE, authenticate: authenticateSpy },
+        authClient: { refresh: refreshSpy },
+      }),
+    );
+    expect(outcome.kind).toBe('unauth_entry');
+    expect(outcome.kind === 'unauth_entry' && outcome.reason).toBe('no_device_lock');
+    expect(outcome.kind).not.toBe('authed_entry');
+    expect(authenticateSpy).not.toHaveBeenCalled();
+    expect(refreshSpy).not.toHaveBeenCalled();
+    // Tokens are left untouched by the NONE fail-closed path (pre-existing
+    // behavior, unchanged by this fix).
+    expect(await storage.load()).toEqual(TOKENS);
+  });
+
+  it('(c) a REAL 401/token_reuse_detected response (not a network error) still runs full teardown -> unauth_entry, UNCHANGED by the offline fail-open fix', async () => {
+    const storage = new InMemoryTokenStorage();
+    await storage.save(TOKENS);
+    const teardownSpy = jest.fn(async () => {});
+    const outcome = await runColdStartBootstrap(
+      baseDeps({
+        tokenStorage: storage,
+        deviceAuth: createMockDeviceAuthAdapter({ enrolledLevel: 3, authSuccess: true }),
+        authClient: {
+          refresh: async () => ({ ok: false, status: 401, code: 'token_reuse_detected', message: 'x' }),
+        },
+        performFullTeardown: teardownSpy,
+      }),
+    );
+    expect(teardownSpy).toHaveBeenCalledTimes(1);
+    expect(outcome.kind).toBe('unauth_entry');
+    expect(outcome.kind === 'unauth_entry' && outcome.reason).toBe('refresh_401');
+    expect(outcome.kind).not.toBe('authed_entry');
   });
 });
 

@@ -139,17 +139,32 @@ describe('AC-AL-14 (refresh 401 -> full teardown invoked -> onUnauth)', () => {
   });
 });
 
-describe('AC-AL-15 (network error -> stays LOCK offline, never calls onUnauth or onAuthed)', () => {
-  it('shows the offline copy and neither callback fires until Retry succeeds', async () => {
+describe('AC-AL-15 (offline-first fix, 2026-08: network error after biometric success -> onAuthed fires, app enters offline — no dead-end lock screen)', () => {
+  it('calls onAuthed (not onUnauth, not a stuck offline lock) when refresh throws a network error post-biometric-success', async () => {
     const storage = new InMemoryTokenStorage();
     await storage.save(TOKENS);
     const deviceAuth = { getEnrolledLevel: jest.fn(async () => 3), authenticate: jest.fn(async () => ({ success: true })) };
     const authClient = { refresh: jest.fn(async () => { throw new Error('offline'); }) };
     const { onAuthed, onUnauth } = renderContainer({ tokenStorage: storage, deviceAuth, authClient });
 
-    await screen.findByText('คุณออฟไลน์อยู่ · ต้องต่ออินเทอร์เน็ตเพื่อดำเนินการต่อ');
-    expect(onAuthed).not.toHaveBeenCalled();
+    await waitFor(() => expect(onAuthed).toHaveBeenCalledTimes(1));
     expect(onUnauth).not.toHaveBeenCalled();
+    // Tokens are untouched — not rotated (no HTTP response), not cleared.
+    expect(await storage.load()).toEqual(TOKENS);
+  });
+
+  it('SECURITY regression: a device with NO biometric/passcode enrolled still calls onUnauth, never onAuthed, even though refresh would have thrown a network error', async () => {
+    const storage = new InMemoryTokenStorage();
+    await storage.save(TOKENS);
+    const authenticateSpy = jest.fn(async () => ({ success: true }));
+    const deviceAuth = { getEnrolledLevel: jest.fn(async () => 0), authenticate: authenticateSpy };
+    const refreshSpy = jest.fn(async () => { throw new Error('should never be called'); });
+    const { onUnauth, onAuthed } = renderContainer({ tokenStorage: storage, deviceAuth, authClient: { refresh: refreshSpy } });
+
+    await waitFor(() => expect(onUnauth).toHaveBeenCalledTimes(1));
+    expect(authenticateSpy).not.toHaveBeenCalled();
+    expect(refreshSpy).not.toHaveBeenCalled();
+    expect(onAuthed).not.toHaveBeenCalled();
   });
 });
 

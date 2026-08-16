@@ -353,7 +353,7 @@ export function MedicationPlanFormSheet({
         onPress={onClose}
         accessible={false}
       />
-      <View style={styles.sheet}>
+      <View testID="med-sheet" style={styles.sheet}>
         <KeyboardAwareFormSheet contentContainerStyle={styles.sheetContent}>
 
           {/* Sheet title + close */}
@@ -832,7 +832,11 @@ function makeStyles(t: ThemeTokens) {
     backgroundColor: t.color.surface.base,         // #FBF6F1 ivory-100 (from #FFFFFF — no white surfaces)
     borderTopLeftRadius: t.radius.lg,              // 20dp
     borderTopRightRadius: t.radius.lg,             // 20dp
-    maxHeight: '90%',
+    // `height` (not `maxHeight`) — gives the flex:1 KeyboardAwareFormSheet
+    // child a definite main-axis height basis. maxHeight alone left this
+    // View's height unconstrained, so the flex:1 child collapsed to ~0dp
+    // on-device (Yoga), rendering the sheet as an unusable sliver.
+    height: '90%',
     // Sheet is anchored to the bottom via the Modal's default layout
   },
   sheetContent: {

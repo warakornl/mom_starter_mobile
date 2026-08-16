@@ -15,7 +15,7 @@
  *     does not auto-submit (spec §3).
  */
 import React from 'react';
-import { TextInput } from 'react-native';
+import { StyleSheet, TextInput } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -76,5 +76,32 @@ describe('MedicationPlanFormSheet — keyboard handling (real render, sheet vari
 
     fireEvent(dose, 'submitEditing');
     expect(onSave).not.toHaveBeenCalled();
+  });
+
+  /**
+   * REGRESSION (layout collapse, commit 79f9dfc): the sheet's outer <View
+   * style={styles.sheet}> must give the flex:1 KeyboardAwareFormSheet child
+   * a DEFINITE height basis (`height`), not just `maxHeight`. A flex:1 child
+   * inside an auto-height/unconstrained-main-axis parent collapses to ~0
+   * height on-device (Yoga), rendering the sheet as an unusable sliver —
+   * schedule/time fields and Save become near-zero-height and untappable.
+   *
+   * CAVEAT: RNTL/jest-expo does not run the Yoga layout engine, so this test
+   * cannot reproduce the actual on-device collapse. It only proves the STYLE
+   * ITSELF resolves to a bounded height, as a structural guard against
+   * regressing back to `maxHeight`-only. Final confirmation is on-device.
+   */
+  it('REGRESSION: sheet container style resolves to a definite (non-percent-max-only) height', () => {
+    renderSheet();
+    const sheet = screen.getByTestId('med-sheet');
+    const resolved = StyleSheet.flatten(sheet.props.style) as {
+      height?: number | string;
+      flex?: number;
+      maxHeight?: number | string;
+    };
+
+    const hasHeightBasis =
+      resolved.height !== undefined || resolved.flex !== undefined;
+    expect(hasHeightBasis).toBe(true);
   });
 });

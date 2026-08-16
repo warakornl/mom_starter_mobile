@@ -1705,7 +1705,7 @@ const th = {
   // Week hero zone tap affordance (a11y label suffix; §4.2)
   'home.tapForMilestone': 'แตะเพื่อดูข้อมูลสัปดาห์',
   // Amber CTA labels (§4.1 state matrix)
-  'home.captureToday': 'เพิ่มการบันทึกวันนี้',
+  'home.captureToday': 'เพิ่มการบันทึกคุณแม่',
   // §4.1 Loss-state CTA text change
   'home.captureFeeling': 'บันทึกความรู้สึกวันนี้',
   // Kick-count today label (AccentRow value; §4.1 data list)
@@ -3322,7 +3322,7 @@ const en: MsgShape = {
   // ── Mother's Room re-skin (mother-room-build-spec.md §4.1) ──────────────────
   'home.greeting': 'Hello, Khun Mae',
   'home.tapForMilestone': 'Tap for weekly milestone',
-  'home.captureToday': 'Add a log for today',
+  'home.captureToday': "Add a log for mother",
   'home.captureFeeling': 'Record your feelings today',
   'home.kickCountToday': 'today',
 

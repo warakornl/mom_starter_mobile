@@ -19,7 +19,7 @@
  *   - All colors via theme.color.* tokens (no banned hex)
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -27,9 +27,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 
 import {
@@ -43,6 +40,7 @@ import { useT } from '../i18n/LanguageContext';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { EyeIcon } from '../icons/EyeIcon';
 import { EyeOffIcon } from '../icons/EyeOffIcon';
+import { KeyboardAwareFormScreen } from '../keyboard/KeyboardAwareFormScreen';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -88,6 +86,9 @@ export function RegisterScreen({
   const [outcome, setOutcome] = useState<RegisterOutcome | null>(null);
 
   const canSubmit = validateEmailField(email) === null && validatePasswordField(password);
+
+  // Return-key chaining (keyboard-handling-ui.md §3): email "next" → focus password.
+  const passwordInputRef = useRef<TextInput>(null);
 
   // ─── Handlers ──────────────────────────────────────────────────────────────
 
@@ -152,14 +153,10 @@ export function RegisterScreen({
   // ─── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <KeyboardAvoidingView
+    <KeyboardAwareFormScreen
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      contentContainerStyle={styles.scroll}
     >
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        keyboardShouldPersistTaps="handled"
-      >
         {showOffline && (
           <View style={styles.offlineStrip} accessibilityLiveRegion="polite">
             <Text style={styles.offlineText}>{t('register.offline')}</Text>
@@ -193,6 +190,9 @@ export function RegisterScreen({
           keyboardType="email-address"
           textContentType="emailAddress"
           accessibilityLabel={t('register.emailLabel')}
+          returnKeyType="next"
+          onSubmitEditing={() => passwordInputRef.current?.focus()}
+          blurOnSubmit={false}
         />
         {emailError && (
           <Text style={styles.fieldError} accessibilityRole="alert">
@@ -203,6 +203,7 @@ export function RegisterScreen({
         <Text style={styles.label}>{t('register.passwordLabel')}</Text>
         <View style={styles.passwordRow}>
           <TextInput
+            ref={passwordInputRef}
             testID="register-password"
             style={[
               styles.input,
@@ -219,6 +220,8 @@ export function RegisterScreen({
             textContentType="newPassword"
             accessibilityLabel={t('register.passwordLabel')}
             placeholderTextColor={theme.input.placeholder}
+            returnKeyType="done"
+            onSubmitEditing={() => { /* done = dismiss only, no auto-submit (spec §3) */ }}
           />
           <TouchableOpacity
             style={styles.eyeButton}
@@ -270,8 +273,7 @@ export function RegisterScreen({
         </TouchableOpacity>
 
         <Text style={styles.disclaimer}>{t('register.disclaimer')}</Text>
-      </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardAwareFormScreen>
   );
 }
 

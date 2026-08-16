@@ -36,6 +36,13 @@ jest.mock('react-native', () => ({
   Platform: { OS: 'ios' },
 }));
 
+// KeyboardAwareFormSheet wraps react-native-keyboard-controller (real
+// native/Reanimated code) — mocked to a passthrough for this tree-shallow
+// render pattern. Real behavior covered by KeyboardAwareFormSheet.rntl.test.tsx.
+jest.mock('../keyboard/KeyboardAwareFormSheet', () => ({
+  KeyboardAwareFormSheet: 'KeyboardAwareFormSheet',
+}));
+
 jest.mock('../i18n/LanguageContext', () => ({
   useT: jest.fn(() => ({
     t: (k: string) => k,
@@ -110,6 +117,10 @@ function findAll(node: unknown, pred: (el: React.ReactElement) => boolean): Reac
     const props = el.props as Record<string, unknown>;
     if (props.ListFooterComponent) walk(props.ListFooterComponent);
     if (props.ListEmptyComponent) walk(props.ListEmptyComponent);
+    // KeyboardAwareFormSheet (keyboard-handling-ui.md rollout) renders the
+    // Save button via a `stickyFooter` PROP, not JSX children (mocked to a
+    // bare string tag here) — walk that prop too.
+    if (props.stickyFooter !== undefined) walk(props.stickyFooter);
   }
   walk(node);
   return acc;
@@ -377,6 +388,7 @@ describe('SuppliesScreen — Bug #4: feeding-log entry REMOVED from this screen'
         const props = el.props as Record<string, unknown>;
         if (props.ListFooterComponent) walk(props.ListFooterComponent);
         if (props.ListEmptyComponent) walk(props.ListEmptyComponent);
+        if (props.stickyFooter !== undefined) walk(props.stickyFooter);
       }
       walk(node);
       return texts;

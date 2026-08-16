@@ -61,6 +61,14 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
+// react-native-keyboard-controller (real native/Reanimated code,
+// keyboard-handling-ui.md rollout) — needed because this suite's "F" describe
+// block below uses jest.requireActual('../supplies/SuppliesScreen'), which
+// transitively imports KeyboardAwareFormSheet → this module.
+jest.mock('react-native-keyboard-controller', () =>
+  require('../testUtils/mockKeyboardController'),
+);
+
 jest.mock('@react-navigation/bottom-tabs', () => ({
   createBottomTabNavigator: () => ({ Navigator: 'Tab.Navigator', Screen: 'Tab.Screen' }),
 }));

@@ -48,7 +48,6 @@ import {
   TextInput,
   TouchableOpacity,
   Modal,
-  ScrollView,
   ActivityIndicator,
   StyleSheet,
   Platform,
@@ -58,6 +57,7 @@ import { matchesConfirmWord, CONFIRM_WORDS } from './confirmWordMatch';
 import type { SupportedLocale } from './confirmWordMatch';
 import { useT } from '../i18n/LanguageContext';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
+import { KeyboardAwareFormSheet } from '../keyboard/KeyboardAwareFormSheet';
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 export interface DeleteAccountSheetProps {
@@ -180,12 +180,11 @@ export function DeleteAccountSheet({
       accessibilityViewIsModal
     >
       <View style={styles.overlay}>
-        <ScrollView
+        <KeyboardAwareFormSheet
           style={styles.sheet}
           contentContainerStyle={styles.sheetContent}
-          keyboardShouldPersistTaps="handled"
           // Allow sheet to scroll when disclosure + nudge + input exceed visible area (§5.5)
-          bounces={false}
+          scrollViewProps={{ bounces: false }}
         >
           {/* Handle */}
           <View style={styles.handle} accessibilityElementsHidden />
@@ -288,6 +287,11 @@ export function DeleteAccountSheet({
               }
               // Hint for SR (supplemental; the label above is primary):
               accessibilityHint={t('accountRights.delete.confirmLabel')}
+              // spec §3 exception does NOT apply here — deletion is
+              // destructive/irreversible, so "done" dismisses only; the
+              // mother must still tap the explicit Confirm button.
+              returnKeyType="done"
+              onSubmitEditing={() => { /* done = dismiss only, no auto-submit (spec §3) */ }}
             />
           </View>
 
@@ -406,7 +410,7 @@ export function DeleteAccountSheet({
 
           {/* Extra bottom padding for home-bar safe area */}
           <View style={styles.bottomSpacer} />
-        </ScrollView>
+        </KeyboardAwareFormSheet>
       </View>
     </Modal>
   );

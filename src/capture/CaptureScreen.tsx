@@ -65,7 +65,6 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  ScrollView,
   Modal,
   StyleSheet,
   SafeAreaView,
@@ -73,6 +72,7 @@ import {
   Platform,
 } from 'react-native';
 import { ConsentNudgeModal } from '../consent/ConsentNudgeModal';
+import { KeyboardAwareFormScreen } from '../keyboard/KeyboardAwareFormScreen';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useRoute, useNavigation, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -212,6 +212,7 @@ function WeightRegion({ value, onChangeText, hint, unit, a11yLabel }: WeightRegi
           placeholderTextColor={theme.input.placeholder}
           accessibilityLabel={a11yLabel}
           returnKeyType="done"
+          onSubmitEditing={() => { /* done = dismiss only, no auto-submit (spec §3) */ }}
         />
         <Text style={fieldStyles.unitLabel} accessibilityElementsHidden>{unit}</Text>
       </View>
@@ -256,6 +257,9 @@ function BpRegion({
 }: BpRegionProps): React.JSX.Element {
   const { t: theme } = useTheme();
   const fieldStyles = makeFieldStyles(theme);
+  // Return-key chaining (keyboard-handling-ui.md §3): systolic "next" →
+  // diastolic "done" — previously declared but not wired (dead returnKey props).
+  const diastolicInputRef = useRef<TextInput>(null);
   return (
     <View style={fieldStyles.regionContainer}>
       <View style={fieldStyles.bpRow}>
@@ -272,9 +276,12 @@ function BpRegion({
           placeholderTextColor={theme.input.placeholder}
           accessibilityLabel={systolicA11yLabel}
           returnKeyType="next"
+          onSubmitEditing={() => diastolicInputRef.current?.focus()}
+          blurOnSubmit={false}
         />
         <Text style={fieldStyles.bpSeparator} accessibilityElementsHidden>/</Text>
         <TextInput
+          ref={diastolicInputRef}
           testID="capture-diastolic-input"
           style={[
             fieldStyles.bpField,
@@ -287,6 +294,7 @@ function BpRegion({
           placeholderTextColor={theme.input.placeholder}
           accessibilityLabel={diastolicA11yLabel}
           returnKeyType="done"
+          onSubmitEditing={() => { /* done = dismiss only, no auto-submit (spec §3) */ }}
         />
         <Text style={fieldStyles.unitLabel} accessibilityElementsHidden>{unit}</Text>
       </View>
@@ -912,10 +920,27 @@ export function CaptureScreen({ tokenStorage, apiBaseUrl }: CaptureScreenProps):
         <View style={styles.headerSpacer} />
       </View>
 
-      <ScrollView
+      <KeyboardAwareFormScreen
         style={styles.body}
         contentContainerStyle={styles.bodyContent}
-        keyboardShouldPersistTaps="handled"
+        stickyFooter={
+          <TouchableOpacity
+            testID="capture-save-btn"
+            style={[
+              styles.saveBtn,
+              (!saveEnabled || isSaving) && styles.saveBtnDisabled,
+            ]}
+            onPress={isSaving ? undefined : handleSave}
+            disabled={!saveEnabled || isSaving}
+            accessibilityRole="button"
+            accessibilityLabel={t('capture.save')}
+            accessibilityState={{ disabled: !saveEnabled || isSaving }}
+          >
+            {isSaving
+              ? <ActivityIndicator color={theme.color.text.onDark} size="small" />
+              : <Text style={styles.saveBtnText}>{t('capture.save')}</Text>}
+          </TouchableOpacity>
+        }
       >
         {/*
           Type segmented control — hidden when pre-set from a specific context.
@@ -1029,6 +1054,8 @@ export function CaptureScreen({ tokenStorage, apiBaseUrl }: CaptureScreenProps):
             placeholderTextColor={theme.input.placeholder}
             accessibilityLabel={t('capture.field.note')}
             textAlignVertical="top"
+            returnKeyType="done"
+            onSubmitEditing={() => { /* done = dismiss only, no auto-submit (spec §3) */ }}
           />
           <Text style={styles.privacyLine}>{t('capture.notePrivacy')}</Text>
         </View>
@@ -1071,27 +1098,7 @@ export function CaptureScreen({ tokenStorage, apiBaseUrl }: CaptureScreenProps):
 
         {/* Bottom spacing so Save button doesn't obscure last field */}
         <View style={styles.bottomSpacer} />
-      </ScrollView>
-
-      {/* Save button — primary, thumb-anchored (accessibility-notes §2) */}
-      <View style={styles.footer}>
-        <TouchableOpacity
-          testID="capture-save-btn"
-          style={[
-            styles.saveBtn,
-            (!saveEnabled || isSaving) && styles.saveBtnDisabled,
-          ]}
-          onPress={isSaving ? undefined : handleSave}
-          disabled={!saveEnabled || isSaving}
-          accessibilityRole="button"
-          accessibilityLabel={t('capture.save')}
-          accessibilityState={{ disabled: !saveEnabled || isSaving }}
-        >
-          {isSaving
-            ? <ActivityIndicator color={theme.color.text.onDark} size="small" />
-            : <Text style={styles.saveBtnText}>{t('capture.save')}</Text>}
-        </TouchableOpacity>
-      </View>
+      </KeyboardAwareFormScreen>
 
       {/* Consent nudge modal (general_health gate — §B.4) */}
       <ConsentNudgeModal
@@ -1387,12 +1394,15 @@ function makeStyles(t: ThemeTokens) {
     backgroundColor: t.color.surface.base,
   },
   saveBtn: {
-    height: t.button.primary.height,        // 52dp
+    // minHeight (not fixed height) — spec §6: a large Dynamic-Type Thai
+    // label must be able to grow the button instead of clipping. Min 52dp
+    // floor via t.button.primary.height (also satisfies a11y ≥48dp).
+    minHeight: t.button.primary.height,
+    paddingVertical: t.spacing[3],
     backgroundColor: t.button.primary.bg,
     borderRadius: t.button.primary.radius,  // 12dp — was hard-coded 999/pill; primary CTA uses radius.md
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: t.button.primary.height,     // a11y ≥ 48dp
   },
   saveBtnDisabled: {
     backgroundColor: t.scrim.amber,

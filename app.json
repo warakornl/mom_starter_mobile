@@ -13,6 +13,7 @@
       "backgroundColor": "#FBF6F1"
     },
     "scheme": "momstarter",
+    "newArchEnabled": true,
     "assetBundlePatterns": [
       "**/*"
     ],

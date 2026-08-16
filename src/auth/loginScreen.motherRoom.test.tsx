@@ -39,6 +39,15 @@ jest.mock('react-native', () => ({
   StyleSheet: { create: (o: unknown) => o },
 }));
 
+// KeyboardAwareFormScreen (src/keyboard/) wraps react-native-keyboard-controller
+// (real native/Reanimated code) — this file's tree-shallow render pattern mocks
+// react-native wholesale, so the wrapper is mocked to a thin passthrough here.
+// Its own keyboard-follow/dismiss behavior is covered by
+// KeyboardAwareFormScreen.rntl.test.tsx (real render).
+jest.mock('../keyboard/KeyboardAwareFormScreen', () => ({
+  KeyboardAwareFormScreen: 'KeyboardAwareFormScreen',
+}));
+
 jest.mock('react', () => {
   const actualReact = jest.requireActual('react') as typeof import('react');
   return {
@@ -46,6 +55,7 @@ jest.mock('react', () => {
     useState: jest.fn((init: unknown) => [init, jest.fn()]),
     useEffect: jest.fn(),
     useMemo: jest.fn((factory: () => unknown) => factory()),
+    useRef: jest.fn((init: unknown) => ({ current: init })),
   };
 });
 

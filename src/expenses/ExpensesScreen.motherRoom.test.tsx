@@ -49,6 +49,13 @@ jest.mock('react-native', () => ({
   Platform: { OS: 'ios' },
 }));
 
+// KeyboardAwareFormSheet wraps react-native-keyboard-controller (real
+// native/Reanimated code) — mocked to a passthrough for this tree-shallow
+// render pattern. Real behavior covered by KeyboardAwareFormSheet.rntl.test.tsx.
+jest.mock('../keyboard/KeyboardAwareFormSheet', () => ({
+  KeyboardAwareFormSheet: 'KeyboardAwareFormSheet',
+}));
+
 jest.mock('@react-native-community/datetimepicker', () => ({
   __esModule: true,
   default: 'DateTimePicker',
@@ -131,6 +138,10 @@ function walkAll(
 
   walkAll((el.props as { children?: unknown }).children, visitEl, visitText);
   const props = el.props as Record<string, unknown>;
+  // KeyboardAwareFormSheet/Screen (keyboard-handling-ui.md rollout) render
+  // their sticky footer (Save/Delete buttons) via a `stickyFooter` PROP, not
+  // JSX children (mocked to a bare string tag here) — walk that prop too.
+  if (props.stickyFooter !== undefined) walkAll(props.stickyFooter, visitEl, visitText);
   if (props.ListHeaderComponent) walkAll(props.ListHeaderComponent, visitEl, visitText);
   const data = props.data as unknown[] | undefined;
   if (props.renderItem && data && data.length > 0) {

@@ -35,9 +35,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 
 import {
@@ -49,6 +46,7 @@ import { validateEmailField } from './loginScreenLogic';
 import { createAuthClient } from './authApiClient';
 import { useT } from '../i18n/LanguageContext';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
+import { KeyboardAwareFormScreen } from '../keyboard/KeyboardAwareFormScreen';
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 export interface ForgotPasswordScreenProps {
@@ -171,14 +169,10 @@ export function ForgotPasswordScreen({
   // ─── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <KeyboardAvoidingView
+    <KeyboardAwareFormScreen
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      contentContainerStyle={styles.scroll}
     >
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        keyboardShouldPersistTaps="handled"
-      >
         {/* ── Confirmation state (spec §2.2, SEC-INV-1) ── */}
         {showConfirmation ? (
           <View style={styles.confirmationBlock}>
@@ -302,8 +296,7 @@ export function ForgotPasswordScreen({
             </TouchableOpacity>
           </>
         )}
-      </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardAwareFormScreen>
   );
 }
 

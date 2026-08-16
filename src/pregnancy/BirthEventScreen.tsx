@@ -49,7 +49,6 @@ import {
   TextInput,
   StyleSheet,
   SafeAreaView,
-  ScrollView,
   Alert,
   ActivityIndicator,
   Modal,
@@ -68,6 +67,7 @@ import {
   buildHospitalStayFields,
 } from './hospitalStayLogic';
 import { BuddhistDateField } from './BuddhistDateField';
+import { KeyboardAwareFormScreen } from '../keyboard/KeyboardAwareFormScreen';
 import { toCivilDate, parseCivilDate } from '../calendar/dateTimePickerFormat';
 
 /**
@@ -407,10 +407,9 @@ export function BirthEventScreen({
           <Text style={styles.cancelBtnText}>{'‹ '}{t('general.back')}</Text>
         </TouchableOpacity>
       </View>
-      <ScrollView
+      <KeyboardAwareFormScreen
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
       >
         {/* Header — celebratory, warm, brief (§4.2 / task: "ยินดีด้วย") */}
         <View style={styles.headerRow}>
@@ -619,7 +618,7 @@ export function BirthEventScreen({
             </Text>
           )}
         </TouchableOpacity>
-      </ScrollView>
+      </KeyboardAwareFormScreen>
 
       {/* ── Hospital admission date picker (Task #118 — native, no keyboard).
           Android: dialog rendered directly; iOS: bottom-sheet Modal with

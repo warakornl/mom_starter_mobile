@@ -83,6 +83,7 @@ import { formatCivilDate, formatYearMonth } from '../i18n/messages';
 import type { Locale } from '../auth/types';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { ReceiptIcon } from '../icons/ReceiptIcon';
+import { KeyboardAwareFormSheet } from '../keyboard/KeyboardAwareFormSheet';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -211,6 +212,11 @@ function ExpenseFormModal({
     parseCivilDate(form.incurredOn),
   );
 
+  // Return-key chaining (keyboard-handling-ui.md §3): amount "next" → note
+  // "done" (dismiss only, no auto-submit). Category chips + date picker are
+  // non-text fields — skipped per spec (reached by tap as today).
+  const noteInputRef = useRef<TextInput>(null);
+
   function openDatePicker() {
     setTempPickerDate(parseCivilDate(form.incurredOn));
     setShowDatePicker(true);
@@ -264,7 +270,34 @@ function ExpenseFormModal({
           <View style={formStyles.headerSpacer} />
         </View>
 
-        <ScrollView style={formStyles.body} contentContainerStyle={formStyles.bodyContent}>
+        <KeyboardAwareFormSheet
+          style={formStyles.body}
+          contentContainerStyle={formStyles.bodyContent}
+          stickyFooter={
+            <>
+              <TouchableOpacity
+                testID="expenses-form-save"
+                style={[formStyles.saveBtn, !saveEnabled && formStyles.saveBtnDisabled]}
+                onPress={onSave}
+                disabled={!saveEnabled}
+                accessibilityRole="button"
+                accessibilityLabel={t('expenses.save')}
+              >
+                <Text style={formStyles.saveBtnText}>{t('expenses.save')}</Text>
+              </TouchableOpacity>
+              {isEdit && onDelete && (
+                <TouchableOpacity
+                  style={formStyles.deleteBtn}
+                  onPress={onDelete}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('expenses.delete')}
+                >
+                  <Text style={formStyles.deleteBtnText}>{t('expenses.delete')}</Text>
+                </TouchableOpacity>
+              )}
+            </>
+          }
+        >
           {/* Amount field */}
           <Text style={formStyles.label}>{t('expenses.fieldAmount')}</Text>
           <View style={formStyles.amountRow}>
@@ -278,6 +311,9 @@ function ExpenseFormModal({
               placeholder="0"
               placeholderTextColor={theme.input.placeholder}
               autoFocus={!isEdit}
+              returnKeyType="next"
+              onSubmitEditing={() => noteInputRef.current?.focus()}
+              blurOnSubmit={false}
             />
           </View>
 
@@ -306,6 +342,7 @@ function ExpenseFormModal({
           {/* Note field */}
           <Text style={formStyles.label}>{t('expenses.fieldNote')}</Text>
           <TextInput
+            ref={noteInputRef}
             style={[formStyles.input, formStyles.noteInput]}
             value={form.note}
             onChangeText={(v) => onChange({ note: v })}
@@ -313,6 +350,8 @@ function ExpenseFormModal({
             numberOfLines={3}
             placeholder={t('expenses.fieldNote')}
             placeholderTextColor={theme.input.placeholder}
+            returnKeyType="done"
+            onSubmitEditing={() => { /* done = dismiss only, no auto-submit (spec §3) */ }}
           />
           <Text style={formStyles.privacyLine}>{t('expenses.notePrivacyLine')}</Text>
 
@@ -324,30 +363,7 @@ function ExpenseFormModal({
               {form.note ? `\n${form.note}` : ''}
             </Text>
           </View>
-        </ScrollView>
-
-        <View style={formStyles.footer}>
-          <TouchableOpacity
-            testID="expenses-form-save"
-            style={[formStyles.saveBtn, !saveEnabled && formStyles.saveBtnDisabled]}
-            onPress={onSave}
-            disabled={!saveEnabled}
-            accessibilityRole="button"
-            accessibilityLabel={t('expenses.save')}
-          >
-            <Text style={formStyles.saveBtnText}>{t('expenses.save')}</Text>
-          </TouchableOpacity>
-          {isEdit && onDelete && (
-            <TouchableOpacity
-              style={formStyles.deleteBtn}
-              onPress={onDelete}
-              accessibilityRole="button"
-              accessibilityLabel={t('expenses.delete')}
-            >
-              <Text style={formStyles.deleteBtnText}>{t('expenses.delete')}</Text>
-            </TouchableOpacity>
-          )}
-        </View>
+        </KeyboardAwareFormSheet>
       </SafeAreaView>
 
       {/* ── Date picker — Android: dialog rendered directly ── */}
@@ -620,7 +636,10 @@ function makeFormStyles(t: ThemeTokens) {
     gap: 8,
   },
   saveBtn: {
-    height: t.button.primary.height,                                        // 52dp ✓
+    // minHeight (not fixed height) — spec §6: a large Dynamic-Type Thai
+    // label must be able to grow the button instead of clipping. Min 52dp floor.
+    minHeight: t.button.primary.height,                                     // 52dp ✓
+    paddingVertical: t.spacing[3],
     backgroundColor: t.button.primary.bg,                                   // #9A5F0A amber-700 (from #A8505A)
     borderRadius: t.button.primary.radius,                                  // 12dp (from 999/pill)
     alignItems: 'center',

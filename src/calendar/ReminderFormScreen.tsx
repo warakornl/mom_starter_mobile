@@ -31,7 +31,6 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  ScrollView,
   StyleSheet,
   Alert,
   Switch,
@@ -57,6 +56,7 @@ import { reanchor } from '../notifications';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { CloseIcon } from '../icons/CloseIcon';
 import type { Lifecycle } from '../pregnancy/types';
+import { KeyboardAwareFormScreen } from '../keyboard/KeyboardAwareFormScreen';
 
 // ─── FLAG-4 grammar validation — imported from pure-TS module (testable) ──────
 //
@@ -447,7 +447,20 @@ export function ReminderFormScreen({
   // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
-    <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
+    <KeyboardAwareFormScreen
+      style={styles.container}
+      contentContainerStyle={styles.contentPadding}
+      stickyFooter={
+        <TouchableOpacity
+          testID="reminder-save"
+          style={styles.saveBtn}
+          onPress={handleSave}
+          accessibilityRole="button"
+        >
+          <Text style={styles.saveBtnText}>{t('reminder.save')}</Text>
+        </TouchableOpacity>
+      }
+    >
       {/* Title */}
       <Text style={styles.label}>{t('reminder.fieldTitle')}</Text>
       <TextInput
@@ -458,6 +471,12 @@ export function ReminderFormScreen({
         placeholder={t('reminder.titlePlaceholder')}
         placeholderTextColor={theme.input.placeholder}
         autoFocus={!isEdit}
+        // Title is the only ALWAYS-present text field — the interval field
+        // is conditional (every_n_days/weekly only, mutually exclusive) so
+        // it cannot be reliably chained into (spec §3: non-text/conditional
+        // fields are reached by tap, not return-key). "done" = dismiss only.
+        returnKeyType="done"
+        onSubmitEditing={() => { /* done = dismiss only, no auto-submit (spec §3) */ }}
       />
       {titleError ? <Text style={styles.errorText}>{titleError}</Text> : null}
 
@@ -589,6 +608,8 @@ export function ReminderFormScreen({
             value={interval}
             onChangeText={setInterval}
             keyboardType="number-pad"
+            returnKeyType="done"
+            onSubmitEditing={() => { /* done = dismiss only, no auto-submit (spec §3) */ }}
           />
           {fieldError('interval') ? (
             <Text style={styles.errorText}>{fieldError('interval')}</Text>
@@ -606,6 +627,8 @@ export function ReminderFormScreen({
             keyboardType="number-pad"
             placeholder="1"
             placeholderTextColor={theme.input.placeholder}
+            returnKeyType="done"
+            onSubmitEditing={() => { /* done = dismiss only, no auto-submit (spec §3) */ }}
           />
           {fieldError('interval') ? (
             <Text style={styles.errorText}>{fieldError('interval')}</Text>
@@ -755,16 +778,7 @@ export function ReminderFormScreen({
         {t('reminder.notificationCarryForward')}
       </Text>
 
-      {/* Save */}
-      <TouchableOpacity
-        testID="reminder-save"
-        style={styles.saveBtn}
-        onPress={handleSave}
-        accessibilityRole="button"
-      >
-        <Text style={styles.saveBtnText}>{t('reminder.save')}</Text>
-      </TouchableOpacity>
-
+      {/* Save moved to the sticky footer (keyboard-handling-ui.md §2); Delete/Cancel stay in-flow. */}
       {isEdit && (
         <TouchableOpacity style={styles.deleteBtn} onPress={handleDelete}>
           <Text style={styles.deleteBtnText}>{t('reminder.delete')}</Text>
@@ -838,7 +852,7 @@ export function ReminderFormScreen({
           </View>
         </Modal>
       )}
-    </ScrollView>
+    </KeyboardAwareFormScreen>
   );
 }
 
@@ -846,7 +860,8 @@ export function ReminderFormScreen({
 
 function makeStyles(t: ThemeTokens) {
   return StyleSheet.create({
-  container: { flex: 1, backgroundColor: t.color.surface.base, padding: t.spacing[4] },
+  container: { flex: 1, backgroundColor: t.color.surface.base },
+  contentPadding: { padding: t.spacing[4] },
   label: {
     fontFamily: t.type.caption.fontFamily,
     fontSize: t.type.caption.size,
@@ -1044,9 +1059,15 @@ function makeStyles(t: ThemeTokens) {
   saveBtn: {
     backgroundColor: t.button.primary.bg,
     borderRadius: t.radius.md,
+    // minHeight (not fixed height) + vertical padding — spec §6: a large
+    // Dynamic-Type Thai label must be able to grow the button instead of
+    // clipping. Min 52dp floor via t.button.primary.height.
+    minHeight: t.button.primary.height,
     paddingVertical: 14,
+    justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 24,
+    // marginTop removed — button now lives in the sticky footer (which owns
+    // its own paddingTop), not in-flow after other fields.
   },
   saveBtnText: {
     fontFamily: t.type.bodyLarge.fontFamily,

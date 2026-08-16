@@ -883,6 +883,12 @@ export function DoctorPdfScreen({
             accessibilityLabel={t('pdf.stepup.floorInputLabel')}
             autoCapitalize="none"
             autoCorrect={false}
+            // spec §2.2/§5.2 in-flow-button exception: single field, single
+            // confirm action. §3 exception applies — "done" MAY submit
+            // directly since this is the sole required input; only commits
+            // when the typed word actually matches (floorMatches guard).
+            returnKeyType="done"
+            onSubmitEditing={() => { if (floorMatches) void handleFloorConfirm(); }}
           />
           <TouchableOpacity
             testID="pdf-screen-stepup-floor-confirm-btn"

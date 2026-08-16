@@ -15,6 +15,12 @@ jest.mock('react-native', () => ({
 // every other shallow-render suite that touches a date-picker screen does
 // (see profileSetupScreen.motherRoom.test.tsx / captureScreen.motherRoom.test.tsx).
 jest.mock('@react-native-community/datetimepicker', () => 'DateTimePicker');
+// KeyboardAwareFormScreen wraps react-native-keyboard-controller (real
+// native/Reanimated code) — mocked to a passthrough for this tree-shallow
+// render pattern. Real behavior covered by KeyboardAwareFormScreen.rntl.test.tsx.
+jest.mock('../keyboard/KeyboardAwareFormScreen', () => ({
+  KeyboardAwareFormScreen: 'KeyboardAwareFormScreen',
+}));
 jest.mock('react', () => {
   const r = jest.requireActual('react') as typeof import('react');
   return { ...r, useState: jest.fn((i: unknown) => [i, jest.fn()]) };

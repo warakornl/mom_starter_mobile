@@ -35,7 +35,7 @@
  * All tokens from T.* — NO inline hex outside tokens.ts.
  */
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -43,9 +43,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 
 import {
@@ -62,6 +59,7 @@ import { clearResetToken } from '../deepLink/resetDeepLink';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { EyeIcon } from '../icons/EyeIcon';
 import { EyeOffIcon } from '../icons/EyeOffIcon';
+import { KeyboardAwareFormScreen } from '../keyboard/KeyboardAwareFormScreen';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -116,6 +114,9 @@ export function ResetPasswordScreen({
   // Async/UI state
   const [loading, setLoading] = useState(false);
   const [outcome, setOutcome] = useState<ResetPasswordOutcome | null>(null);
+
+  // Return-key chaining (keyboard-handling-ui.md §3): new password "next" → confirm password.
+  const confirmPasswordInputRef = useRef<TextInput>(null);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const authClient = useMemo(() => createAuthClient(apiBaseUrl), [apiBaseUrl]);
@@ -230,14 +231,10 @@ export function ResetPasswordScreen({
   // ─── Form state (idle / submitting / validation / rate_limited / error) ────
 
   return (
-    <KeyboardAvoidingView
+    <KeyboardAwareFormScreen
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      contentContainerStyle={styles.scroll}
     >
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        keyboardShouldPersistTaps="handled"
-      >
         {/* Offline strip */}
         {showOffline && (
           <View style={styles.offlineStrip} accessibilityLiveRegion="polite">
@@ -276,6 +273,9 @@ export function ResetPasswordScreen({
             placeholderTextColor={theme.input.placeholder}
             accessibilityLabel={t('reset.newPasswordLabel')}
             editable={!loading}
+            returnKeyType="next"
+            onSubmitEditing={() => confirmPasswordInputRef.current?.focus()}
+            blurOnSubmit={false}
           />
           <TouchableOpacity
             style={styles.eyeButton}
@@ -311,6 +311,7 @@ export function ResetPasswordScreen({
         <Text style={[styles.label, styles.labelSpacing]}>{t('reset.confirmLabel')}</Text>
         <View style={styles.passwordRow}>
           <TextInput
+            ref={confirmPasswordInputRef}
             testID="reset-confirm-password"
             style={[styles.input, styles.passwordInput, showMismatch && styles.inputError]}
             value={confirm}
@@ -321,6 +322,8 @@ export function ResetPasswordScreen({
             placeholderTextColor={theme.input.placeholder}
             accessibilityLabel={t('reset.confirmLabel')}
             editable={!loading}
+            returnKeyType="done"
+            onSubmitEditing={() => { /* done = dismiss only, no auto-submit (spec §3) */ }}
           />
           <TouchableOpacity
             style={styles.eyeButton}
@@ -362,8 +365,7 @@ export function ResetPasswordScreen({
             <Text style={styles.submitText}>{t('reset.submit')}</Text>
           )}
         </TouchableOpacity>
-      </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardAwareFormScreen>
   );
 }
 

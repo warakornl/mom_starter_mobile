@@ -21,7 +21,7 @@
  *   - Fonts: Sarabun throughout (no IBMPlexSans)
  */
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -29,9 +29,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 
 import {
@@ -47,6 +44,7 @@ import { takePendingLoginSuccessToast } from './loginSuccessToast';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { EyeIcon } from '../icons/EyeIcon';
 import { EyeOffIcon } from '../icons/EyeOffIcon';
+import { KeyboardAwareFormScreen } from '../keyboard/KeyboardAwareFormScreen';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -114,6 +112,11 @@ export function LoginScreen({
   const storage = useMemo(() => tokenStorage ?? new InMemoryTokenStorage(), [tokenStorage]);
   const canSubmit = validatePasswordField(password) && validateEmailField(email) === null;
 
+  // Return-key chaining (keyboard-handling-ui.md §3): email "next" → focus
+  // password; password is the last field → "done" dismisses only (does not
+  // auto-submit — mirrors CaptureScreen's existing "done" convention).
+  const passwordInputRef = useRef<TextInput>(null);
+
   // ─── Handlers ──────────────────────────────────────────────────────────────
 
   function handleEmailBlur() {
@@ -175,14 +178,10 @@ export function LoginScreen({
   // ─── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <KeyboardAvoidingView
+    <KeyboardAwareFormScreen
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      contentContainerStyle={styles.scroll}
     >
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        keyboardShouldPersistTaps="handled"
-      >
         {/* §3.3 reset-success banner — jade-100 wash (7.18:1 AAA on jade-800 text) */}
         {successBanner !== null && (
           <View
@@ -226,6 +225,9 @@ export function LoginScreen({
           keyboardType="email-address"
           textContentType="emailAddress"
           accessibilityLabel={t('login.emailLabel')}
+          returnKeyType="next"
+          onSubmitEditing={() => passwordInputRef.current?.focus()}
+          blurOnSubmit={false}
         />
         {emailError && (
           <Text style={styles.fieldError} accessibilityRole="alert">
@@ -236,6 +238,7 @@ export function LoginScreen({
         <Text style={styles.label}>{t('login.passwordLabel')}</Text>
         <View style={styles.passwordRow}>
           <TextInput
+            ref={passwordInputRef}
             testID="login-password"
             style={[styles.input, styles.passwordInput]}
             value={password}
@@ -245,6 +248,8 @@ export function LoginScreen({
             textContentType="password"
             accessibilityLabel={t('login.passwordLabel')}
             placeholderTextColor={theme.input.placeholder}
+            returnKeyType="done"
+            onSubmitEditing={() => { /* done = dismiss only, no auto-submit (spec §3) */ }}
           />
           <TouchableOpacity
             style={styles.eyeButton}
@@ -334,8 +339,7 @@ export function LoginScreen({
         >
           <Text style={styles.quietLinkText}>{t('login.createAccount')}</Text>
         </TouchableOpacity>
-      </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardAwareFormScreen>
   );
 }
 

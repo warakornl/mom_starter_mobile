@@ -29,7 +29,6 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  ScrollView,
   StyleSheet,
   Alert,
   Switch,
@@ -57,6 +56,7 @@ import {
 import { buildAncReminderRecord } from './ancReminderBuilder';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import type { Lifecycle } from '../pregnancy/types';
+import { KeyboardAwareFormScreen } from '../keyboard/KeyboardAwareFormScreen';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -198,6 +198,14 @@ export function AppointmentFormScreen({
     parseCivilDate(initState.date || localCivilToday()),
   );
   const [tempPickerTime, setTempPickerTime] = useState<Date>(parseCivilTime(initState.time));
+
+  // Return-key chaining (keyboard-handling-ui.md §3): title "next" → location
+  // "next" → doctor "next" → note "done" (dismiss only, no auto-submit).
+  // Date/time pickers + the all-day Switch are non-text fields — skipped
+  // per spec (reached by tap as today).
+  const locationInputRef = useRef<TextInput>(null);
+  const doctorInputRef = useRef<TextInput>(null);
+  const noteInputRef = useRef<TextInput>(null);
 
   // Calendar sync client — created once per mount (bound to calendarSyncStore)
   const clientRef = useRef(
@@ -370,7 +378,20 @@ export function AppointmentFormScreen({
   // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
-    <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
+    <KeyboardAwareFormScreen
+      style={styles.flexBase}
+      contentContainerStyle={styles.container}
+      stickyFooter={
+        <TouchableOpacity
+          testID="appointment-save"
+          style={styles.saveBtn}
+          onPress={handleSave}
+          accessibilityRole="button"
+        >
+          <Text style={styles.saveBtnText}>{t('appointment.save')}</Text>
+        </TouchableOpacity>
+      }
+    >
       {/* ── Disclaimer header band (INV-A6 — rose/50 bg, 100% visible, from-suggestion only) ── */}
       {initState.headerDisclaimer ? (
         <View
@@ -395,6 +416,8 @@ export function AppointmentFormScreen({
         placeholderTextColor={theme.input.placeholder}
         autoFocus={!isEdit}
         returnKeyType="next"
+        onSubmitEditing={() => locationInputRef.current?.focus()}
+        blurOnSubmit={false}
       />
       {titleError ? <Text style={styles.errorText}>{titleError}</Text> : null}
 
@@ -460,27 +483,36 @@ export function AppointmentFormScreen({
       {/* Location (R-A: folded into note) */}
       <Text style={styles.label}>{t('appointment.fieldLocation')}</Text>
       <TextInput
+        ref={locationInputRef}
         style={styles.input}
         value={location}
         onChangeText={setLocation}
         placeholder={t('appointment.locationPlaceholder')}
         placeholderTextColor={theme.input.placeholder}
+        returnKeyType="next"
+        onSubmitEditing={() => doctorInputRef.current?.focus()}
+        blurOnSubmit={false}
       />
 
       {/* Doctor (R-A: folded into note) */}
       <Text style={styles.label}>{t('appointment.fieldDoctor')}</Text>
       <TextInput
+        ref={doctorInputRef}
         style={styles.input}
         value={doctor}
         onChangeText={setDoctor}
         placeholder={t('appointment.doctorPlaceholder')}
         placeholderTextColor={theme.input.placeholder}
+        returnKeyType="next"
+        onSubmitEditing={() => noteInputRef.current?.focus()}
+        blurOnSubmit={false}
       />
 
       {/* Extra note */}
       <Text style={styles.label}>{t('appointment.fieldNote')}</Text>
       <Text style={styles.hint}>{t('appointment.noteFormatHint')}</Text>
       <TextInput
+        ref={noteInputRef}
         style={[styles.input, styles.textarea]}
         value={extraNote}
         onChangeText={setExtraNote}
@@ -488,6 +520,9 @@ export function AppointmentFormScreen({
         placeholderTextColor={theme.input.placeholder}
         multiline
         numberOfLines={3}
+        returnKeyType="done"
+        blurOnSubmit={true}
+        onSubmitEditing={() => { /* done = dismiss only, no auto-submit (spec §3) */ }}
       />
 
       {/* ── Reminder toggle (Surface 6 — from-suggestion only, default OFF) ── */}
@@ -519,16 +554,7 @@ export function AppointmentFormScreen({
         </View>
       ) : null}
 
-      {/* Buttons */}
-      <TouchableOpacity
-        testID="appointment-save"
-        style={styles.saveBtn}
-        onPress={handleSave}
-        accessibilityRole="button"
-      >
-        <Text style={styles.saveBtnText}>{t('appointment.save')}</Text>
-      </TouchableOpacity>
-
+      {/* Buttons — Save moved to the sticky footer (keyboard-handling-ui.md §2); Delete/Cancel stay in-flow. */}
       {isEdit && (
         <TouchableOpacity style={styles.deleteBtn} onPress={handleDelete}>
           <Text style={styles.deleteBtnText}>{t('appointment.delete')}</Text>
@@ -649,7 +675,7 @@ export function AppointmentFormScreen({
           </View>
         </Modal>
       )}
-    </ScrollView>
+    </KeyboardAwareFormScreen>
   );
 }
 
@@ -657,7 +683,11 @@ export function AppointmentFormScreen({
 
 function makeStyles(t: ThemeTokens) {
   return StyleSheet.create({
-  container: { flex: 1, backgroundColor: t.color.surface.base, padding: t.spacing[4] },
+  // flexBase: outer wrapper style (Pressable dismiss-surface) — bg only, no
+  // padding (padding lives on `container`, the scroll CONTENT container, so
+  // it scrolls with the fields instead of clipping the outer flex box).
+  flexBase: { flex: 1, backgroundColor: t.color.surface.base },
+  container: { padding: t.spacing[4] },
   /**
    * Disclaimer header band — roselle wash bg, always-on, never truncated (INV-A6).
    * Full-width, no line limit, never behind a "read more" control.
@@ -816,9 +846,11 @@ function makeStyles(t: ThemeTokens) {
     backgroundColor: t.button.primary.bg,
     borderRadius: t.radius.md,
     minHeight: t.button.primary.height,
+    paddingVertical: t.spacing[3],
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: t.spacing[6],
+    // marginTop removed — button now lives in the sticky footer (which owns
+    // its own paddingTop), not in-flow after other fields.
   },
   saveBtnText: {
     fontFamily: t.type.bodyLarge.fontFamily,

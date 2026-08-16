@@ -33,16 +33,14 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  ScrollView,
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { TokenStorage } from '../auth/tokenStorage';
 import { useT } from '../i18n/LanguageContext';
+import { KeyboardAwareFormScreen } from '../keyboard/KeyboardAwareFormScreen';
 import {
   runInfoEntryGet,
   runInfoSave,
@@ -121,6 +119,11 @@ export function ProfileInfoEditScreen({
   // fresh entry GET. Only actually intercepts navigation when `navigation`
   // is provided by the caller (optional prop — see report).
   const isDirtyRef = useRef(false);
+
+  // Return-key chaining (keyboard-handling-ui.md §3): first name "next" →
+  // last name "next" → baby name "done" (dismiss only, no auto-submit).
+  const lastNameInputRef = useRef<TextInput>(null);
+  const babyNameInputRef = useRef<TextInput>(null);
 
   // ── State ──────────────────────────────────────────────────────────────────
   const [screenState, setScreenState] = useState<InfoScreenState>({ mode: 'loading' });
@@ -246,6 +249,9 @@ export function ProfileInfoEditScreen({
     onChangeText: (text: string) => void,
     error: string | null,
     testID?: string,
+    inputRef?: React.RefObject<TextInput | null>,
+    returnKeyType: 'next' | 'done' = 'next',
+    onSubmitEditing?: () => void,
   ): React.JSX.Element {
     return (
       <View style={styles.fieldContainer}>
@@ -255,6 +261,7 @@ export function ProfileInfoEditScreen({
           <Text style={styles.optionalTag}>{t('profileInfo.field.optional')}</Text>
         </Text>
         <TextInput
+          ref={inputRef}
           style={[styles.input, error ? styles.inputError : null]}
           value={value}
           onChangeText={onChangeText}
@@ -263,6 +270,9 @@ export function ProfileInfoEditScreen({
           maxLength={105} // slight buffer; strict 100-char validated before PUT
           autoCorrect={false}
           testID={testID}
+          returnKeyType={returnKeyType}
+          onSubmitEditing={onSubmitEditing}
+          blurOnSubmit={returnKeyType === 'done'}
         />
         {error ? <Text style={styles.errorText}>{error}</Text> : null}
       </View>
@@ -317,14 +327,23 @@ export function ProfileInfoEditScreen({
       style={styles.container}
       testID="profile-info-edit-screen"
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.keyboardAvoid}
+      <KeyboardAwareFormScreen
+        contentContainerStyle={styles.scrollContent}
+        stickyFooter={
+          <TouchableOpacity
+            style={[styles.saveBtn, isSaving && styles.saveBtnDisabled]}
+            onPress={() => void handleSave()}
+            disabled={isSaving}
+            testID="profile-info-edit-save-btn"
+          >
+            {isSaving ? (
+              <ActivityIndicator size="small" color={theme.color.text.onDark} />
+            ) : (
+              <Text style={styles.saveBtnText}>{t('profileInfo.save')}</Text>
+            )}
+          </TouchableOpacity>
+        }
       >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-        >
           {/* Subtitle */}
           <Text style={styles.subtitle}>{t('profileInfo.subtitle')}</Text>
 
@@ -340,6 +359,9 @@ export function ProfileInfoEditScreen({
             },
             errors.motherFirstName,
             'profile-info-edit-first-name-input',
+            undefined,
+            'next',
+            () => lastNameInputRef.current?.focus(),
           )}
 
           {/* Mother last name */}
@@ -354,6 +376,9 @@ export function ProfileInfoEditScreen({
             },
             errors.motherLastName,
             'profile-info-edit-last-name-input',
+            lastNameInputRef,
+            'next',
+            () => babyNameInputRef.current?.focus(),
           )}
 
           {/* Baby name */}
@@ -368,6 +393,9 @@ export function ProfileInfoEditScreen({
             },
             errors.babyName,
             'profile-info-edit-baby-name-input',
+            babyNameInputRef,
+            'done',
+            () => { /* done = dismiss only, no auto-submit (spec §3) */ },
           )}
 
           {/* Privacy note (PDPA user assurance) */}
@@ -379,22 +407,7 @@ export function ProfileInfoEditScreen({
               {saveError}
             </Text>
           ) : null}
-
-          {/* Save button */}
-          <TouchableOpacity
-            style={[styles.saveBtn, isSaving && styles.saveBtnDisabled]}
-            onPress={() => void handleSave()}
-            disabled={isSaving}
-            testID="profile-info-edit-save-btn"
-          >
-            {isSaving ? (
-              <ActivityIndicator size="small" color={theme.color.text.onDark} />
-            ) : (
-              <Text style={styles.saveBtnText}>{t('profileInfo.save')}</Text>
-            )}
-          </TouchableOpacity>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareFormScreen>
     </SafeAreaView>
   );
 }
@@ -407,9 +420,6 @@ function makeStyles(t: ThemeTokens) {
   container: {
     flex: 1,
     backgroundColor: t.color.surface.base,
-  },
-  keyboardAvoid: {
-    flex: 1,
   },
   scrollContent: {
     padding: 20,

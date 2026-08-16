@@ -47,6 +47,13 @@ jest.mock('react-native', () => ({
 // own test mocks.
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView' }));
 
+// KeyboardAwareFormScreen wraps react-native-keyboard-controller (real
+// native/Reanimated code) — mocked to a passthrough for this tree-shallow
+// render pattern. Real behavior covered by KeyboardAwareFormScreen.rntl.test.tsx.
+jest.mock('../keyboard/KeyboardAwareFormScreen', () => ({
+  KeyboardAwareFormScreen: 'KeyboardAwareFormScreen',
+}));
+
 jest.mock('../i18n/LanguageContext', () => ({
   useT: () => ({ t: (k: string) => k, locale: 'th' }),
 }));
@@ -152,6 +159,12 @@ function findAll(node: unknown, pred: (el: React.ReactElement) => boolean): Reac
     const el = n as React.ReactElement;
     if (pred(el)) acc.push(el);
     walk((el.props as { children?: unknown }).children);
+    // KeyboardAwareFormScreen (keyboard-handling-ui.md rollout) renders its
+    // save button via a `stickyFooter` PROP, not JSX children (it's mocked
+    // to a bare string tag here, so its own implementation never runs) —
+    // walk that prop too so save-button assertions below still find it.
+    const stickyFooter = (el.props as { stickyFooter?: unknown }).stickyFooter;
+    if (stickyFooter !== undefined) walk(stickyFooter);
   }
   walk(node);
   return acc;

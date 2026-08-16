@@ -63,6 +63,7 @@ import type { SupplyItemRecord, SupplyCategory, RejectedRecord } from '../sync/s
 import { useT } from '../i18n/LanguageContext';
 import { interpolate } from '../i18n/messages';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
+import { KeyboardAwareFormSheet } from '../keyboard/KeyboardAwareFormSheet';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export interface SuppliesScreenProps {
@@ -165,6 +166,14 @@ function SupplyFormModal({
   const formStyles = makeFormStyles(theme);
   const isEdit = Boolean(form.id);
 
+  // Return-key chaining (keyboard-handling-ui.md §3): name "next" → unit
+  // "next" → on-hand qty "next" → low threshold "done" (dismiss only — was
+  // previously wired to onSave directly, an unintended auto-submit-on-return
+  // bug; the mother now still taps the sticky Save CTA to confirm).
+  const unitInputRef = useRef<TextInput>(null);
+  const onHandQtyInputRef = useRef<TextInput>(null);
+  const lowThresholdInputRef = useRef<TextInput>(null);
+
   return (
     <Modal
       visible={visible}
@@ -182,7 +191,21 @@ function SupplyFormModal({
           </TouchableOpacity>
         </View>
 
-        <ScrollView style={formStyles.body} contentContainerStyle={formStyles.bodyContent}>
+        <KeyboardAwareFormSheet
+          style={formStyles.body}
+          contentContainerStyle={formStyles.bodyContent}
+          stickyFooter={
+            <TouchableOpacity
+              testID="supplies-form-save"
+              style={formStyles.saveBtn}
+              onPress={onSave}
+              accessibilityRole="button"
+              accessibilityLabel={t('supplies.save')}
+            >
+              <Text style={formStyles.saveBtnText}>{t('supplies.save')}</Text>
+            </TouchableOpacity>
+          }
+        >
           {/* Name */}
           <Text style={formStyles.label}>{t('supplies.fieldName')}</Text>
           <TextInput
@@ -194,6 +217,8 @@ function SupplyFormModal({
             placeholderTextColor={theme.input.placeholder}
             autoFocus={!isEdit}
             returnKeyType="next"
+            onSubmitEditing={() => unitInputRef.current?.focus()}
+            blurOnSubmit={false}
           />
 
           {/* Category */}
@@ -206,47 +231,42 @@ function SupplyFormModal({
           {/* Unit */}
           <Text style={formStyles.label}>{t('supplies.fieldUnit')}</Text>
           <TextInput
+            ref={unitInputRef}
             style={formStyles.input}
             value={form.unit}
             onChangeText={(v) => onChange({ unit: v })}
             placeholder={t('supplies.unitPlaceholder')}
             placeholderTextColor={theme.input.placeholder}
             returnKeyType="next"
+            onSubmitEditing={() => onHandQtyInputRef.current?.focus()}
+            blurOnSubmit={false}
           />
 
           {/* Qty on hand */}
           <Text style={formStyles.label}>{t('supplies.fieldOnHandQty')}</Text>
           <TextInput
+            ref={onHandQtyInputRef}
             style={formStyles.input}
             value={form.onHandQty}
             onChangeText={(v) => onChange({ onHandQty: v.replace(/[^0-9]/g, '') })}
             keyboardType="number-pad"
             returnKeyType="next"
+            onSubmitEditing={() => lowThresholdInputRef.current?.focus()}
+            blurOnSubmit={false}
           />
 
           {/* Low threshold */}
           <Text style={formStyles.label}>{t('supplies.fieldLowThreshold')}</Text>
           <TextInput
+            ref={lowThresholdInputRef}
             style={formStyles.input}
             value={form.lowThreshold}
             onChangeText={(v) => onChange({ lowThreshold: v.replace(/[^0-9]/g, '') })}
             keyboardType="number-pad"
             returnKeyType="done"
-            onSubmitEditing={onSave}
+            onSubmitEditing={() => { /* done = dismiss only, no auto-submit (spec §3) */ }}
           />
-        </ScrollView>
-
-        <View style={formStyles.footer}>
-          <TouchableOpacity
-            testID="supplies-form-save"
-            style={formStyles.saveBtn}
-            onPress={onSave}
-            accessibilityRole="button"
-            accessibilityLabel={t('supplies.save')}
-          >
-            <Text style={formStyles.saveBtnText}>{t('supplies.save')}</Text>
-          </TouchableOpacity>
-        </View>
+        </KeyboardAwareFormSheet>
       </SafeAreaView>
     </Modal>
   );
@@ -326,7 +346,10 @@ function makeFormStyles(t: ThemeTokens) {
     borderTopColor: t.color.surface.divider,                                // #E8DDD5 (from #EBE1D9)
   },
   saveBtn: {
-    height: t.button.primary.height,                                        // 52dp ✓
+    // minHeight (not fixed height) — spec §6: a large Dynamic-Type Thai
+    // label must be able to grow the button instead of clipping. Min 52dp floor.
+    minHeight: t.button.primary.height,                                     // 52dp ✓
+    paddingVertical: t.spacing[3],
     backgroundColor: t.button.primary.bg,                                   // #9A5F0A amber-700 (from #A8505A)
     borderRadius: t.button.primary.radius,                                  // 12dp (from 999/pill)
     alignItems: 'center',

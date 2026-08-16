@@ -22,14 +22,13 @@
  *  - No sensitive fields in route params (passed via callbacks only — PDPA SD-9)
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Modal,
   View,
   Text,
   TextInput,
   TouchableOpacity,
-  ScrollView,
   Switch,
   Platform,
   StyleSheet,
@@ -53,6 +52,7 @@ import { decodeFieldFromBase64 } from '../capture/captureScreenLogic';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { LockIcon } from '../icons/LockIcon';
 import { CloseIcon } from '../icons/CloseIcon';
+import { KeyboardAwareFormSheet } from '../keyboard/KeyboardAwareFormSheet';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -147,6 +147,11 @@ export function MedicationPlanFormSheet({
   const [dose, setDose] = useState('');
   const [active, setActive] = useState(true);
   const [picker, setPicker] = useState<SchedulePickerState>(defaultPickerState(localCivilToday()));
+
+  // Return-key chaining (keyboard-handling-ui.md §3): name "next" → dose
+  // "done" (dismiss only — schedule fields after dose are picker/toggle
+  // controls, non-text, reached by tap per spec).
+  const doseInputRef = useRef<TextInput>(null);
 
   // Validation: only shown after first Save attempt
   const [hasSubmitted, setHasSubmitted] = useState(false);
@@ -349,7 +354,7 @@ export function MedicationPlanFormSheet({
         accessible={false}
       />
       <View style={styles.sheet}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheetContent}>
+        <KeyboardAwareFormSheet contentContainerStyle={styles.sheetContent}>
 
           {/* Sheet title + close */}
           <View style={styles.sheetTitleRow}>
@@ -383,6 +388,9 @@ export function MedicationPlanFormSheet({
             // Disable autocomplete/suggestions — spec §5.1 verbatim entry
             textContentType="none"
             accessibilityLabel={t('medication.fieldName')}
+            returnKeyType="next"
+            onSubmitEditing={() => doseInputRef.current?.focus()}
+            blurOnSubmit={false}
           />
           {hasSubmitted && errors.nameError ? (
             <Text style={styles.errorText} accessibilityLiveRegion="polite">
@@ -398,6 +406,7 @@ export function MedicationPlanFormSheet({
           {/* ── Dose ───────────────────────────────────────────────────────── */}
           <Text style={styles.fieldLabel}>{t('medication.fieldDose')}</Text>
           <TextInput
+            ref={doseInputRef}
             testID="med-dose-input"
             style={styles.input}
             value={dose}
@@ -408,6 +417,8 @@ export function MedicationPlanFormSheet({
             autoComplete="off"
             textContentType="none"
             accessibilityLabel={t('medication.fieldDose')}
+            returnKeyType="done"
+            onSubmitEditing={() => { /* done = dismiss only, no auto-submit (spec §3) */ }}
           />
           {/* F7: dose field privacy line with icon/lock glyph (§5.2/§10.3) */}
           <View style={styles.privacyRow} accessibilityElementsHidden>
@@ -755,7 +766,7 @@ export function MedicationPlanFormSheet({
             </View>
           )}
 
-        </ScrollView>
+        </KeyboardAwareFormSheet>
 
         {/* ── Android DateTimePicker (inline dialog) ────────────────────── */}
         {Platform.OS === 'android' && activePicker !== null && (

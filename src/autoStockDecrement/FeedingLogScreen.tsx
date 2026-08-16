@@ -67,7 +67,6 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { v4 as uuidv4 } from 'uuid';
@@ -88,6 +87,7 @@ import { commitFormulaFeedDecrement } from './decrementCommit';
 import { FormulaFeedSection } from './FormulaFeedSection';
 import type { ConsentType } from '../consent/types';
 import type { FeedingSessionRecord } from '../sync/syncTypes';
+import { KeyboardAwareFormScreen } from '../keyboard/KeyboardAwareFormScreen';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -337,7 +337,28 @@ export function FeedingLogScreen({
         <View style={styles.headerSpacer} />
       </View>
 
-      <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
+      <KeyboardAwareFormScreen
+        style={styles.body}
+        contentContainerStyle={styles.bodyContent}
+        stickyFooter={
+          kind !== 'formula' ? (
+            <TouchableOpacity
+              testID="feeding-log-save-btn"
+              style={[
+                styles.saveBtn,
+                (!generalHealthGranted || screenState === 'saving') && styles.saveBtnDisabled,
+              ]}
+              onPress={handleBasicFeedSave}
+              disabled={!generalHealthGranted || screenState === 'saving'}
+              accessibilityRole="button"
+              accessibilityLabel={t('feedingLog.save')}
+              accessibilityState={{ disabled: !generalHealthGranted || screenState === 'saving' }}
+            >
+              <Text style={styles.saveBtnText}>{t('feedingLog.save')}</Text>
+            </TouchableOpacity>
+          ) : undefined
+        }
+      >
 
         {/*
          * General-health consent advisory.
@@ -474,35 +495,7 @@ export function FeedingLogScreen({
         )}
 
         <View style={styles.bottomSpacer} />
-      </ScrollView>
-
-      {/*
-       * Breastfeed / Pump save button — shown only when kind !== 'formula'.
-       * (Formula submit is handled by FormulaFeedSection's own submit button.)
-       *
-       * SD-10: disabled when general_health is not granted.
-       * A11y: ≥48dp minHeight; accessibilityState.disabled reflects disabled state.
-       * testID: feeding-log-save-btn
-       * containment rule: standalone TouchableOpacity outside accessible={true} wrapper.
-       */}
-      {kind !== 'formula' && (
-        <View style={styles.footer}>
-          <TouchableOpacity
-            testID="feeding-log-save-btn"
-            style={[
-              styles.saveBtn,
-              (!generalHealthGranted || screenState === 'saving') && styles.saveBtnDisabled,
-            ]}
-            onPress={handleBasicFeedSave}
-            disabled={!generalHealthGranted || screenState === 'saving'}
-            accessibilityRole="button"
-            accessibilityLabel={t('feedingLog.save')}
-            accessibilityState={{ disabled: !generalHealthGranted || screenState === 'saving' }}
-          >
-            <Text style={styles.saveBtnText}>{t('feedingLog.save')}</Text>
-          </TouchableOpacity>
-        </View>
-      )}
+      </KeyboardAwareFormScreen>
     </SafeAreaView>
   );
 }
@@ -688,22 +681,12 @@ function makeStyles(t: ThemeTokens) {
     lineHeight: t.type.label.lineHeight,
   },
 
-  // ── Footer / save button ──────────────────────────────────────────────────
-  footer: {
-    paddingHorizontal: t.spacing[4],
-    paddingTop: t.spacing[3],
-    paddingBottom: t.spacing[4],
-    borderTopWidth: 1,
-    borderTopColor: t.color.surface.divider,
-    backgroundColor: t.color.surface.base,
-    shadowColor: t.color.text.heading,
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 4,
-  },
+  // ── Save button ────────────────────────────────────────────────────────────
+  // Footer chrome (padding/hairline/shadow) is now owned by
+  // KeyboardAwareFormScreen's stickyFooter (keyboard-handling-ui.md
+  // correction #4 — TOP hairline, no downward shadow) — the old in-flow
+  // `footer` View + its downward shadow style were removed with it.
   saveBtn: {
-    height: t.button.primary.height,
     backgroundColor: t.button.primary.bg,
     // Review fix: align CTA shape with t.button.primary.radius (the ONE
     // primary-CTA treatment) — was radius.pill (999), inconsistent with
@@ -711,7 +694,11 @@ function makeStyles(t: ThemeTokens) {
     borderRadius: t.button.primary.radius,
     alignItems: 'center',
     justifyContent: 'center',
+    // minHeight (not fixed height) — spec §6: a large Dynamic-Type Thai
+    // label must be able to grow the button instead of clipping. Min 52dp
+    // floor via t.button.primary.height.
     minHeight: t.button.primary.height,
+    paddingVertical: t.spacing[3],
   },
   saveBtnDisabled: {
     // Review fix: ad-hoc opacity → the shared disabled-CTA overlay token

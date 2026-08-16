@@ -23,9 +23,16 @@
  *   Fallback chain on failure: Sarabun-SemiBold → Thonburi (iOS) / Noto Sans Thai (Android).
  *
  * Provider nesting order (outer → inner):
- *   LanguageProvider  — i18n (must be outermost so navigators and screens can call useT())
+ *   SafeAreaProvider   — insets (needed by KeyboardStickyView-hosting screens too)
+ *   KeyboardProvider   — react-native-keyboard-controller (keyboard-handling-ui.md);
+ *                        must wrap the whole tree so every screen's
+ *                        KeyboardAwareFormScreen/Sheet (src/keyboard/) can use
+ *                        KeyboardAwareScrollView/KeyboardStickyView anywhere below it.
+ *   ThemeProvider      — theme mode + resolved tokens
+ *   LanguageProvider   — i18n (must be outermost of the render-gated tree so
+ *                        navigators and screens can call useT())
  *   NavigationContainer — react-navigation
- *   RootNavigator     — screen tree
+ *   RootNavigator      — screen tree
  *
  * Security: no secrets logged; no health data in route params (SD-9).
  */
@@ -37,6 +44,7 @@ import './src/polyfills/crypto';
 import React, { useMemo, useEffect, useCallback, useRef, useState } from 'react';
 import { Linking, AppState, type AppStateStatus } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNavigationContainerRef } from '@react-navigation/core';
 import { StatusBar } from 'expo-status-bar';
@@ -264,9 +272,11 @@ export default function App(): React.JSX.Element {
     // OUTSIDE ThemeProvider/NavigationContainer — it needs no async
     // bootstrap of its own, so nothing here depends on the splash gate order.
     <SafeAreaProvider>
-      <ThemeProviderWithGate>
-        {(themeLoaded) => <AppInner themeLoaded={themeLoaded} />}
-      </ThemeProviderWithGate>
+      <KeyboardProvider>
+        <ThemeProviderWithGate>
+          {(themeLoaded) => <AppInner themeLoaded={themeLoaded} />}
+        </ThemeProviderWithGate>
+      </KeyboardProvider>
     </SafeAreaProvider>
   );
 }

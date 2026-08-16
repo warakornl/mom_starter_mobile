@@ -109,6 +109,10 @@ jest.mock('../medication/MedicationPlanListScreen', () => ({ MedicationPlanListS
 jest.mock('../profile/ProfileHubScreen', () => ({ ProfileHubScreen: jest.fn(() => null) }));
 jest.mock('../calendar/AppointmentFormScreen', () => ({ AppointmentFormScreen: jest.fn(() => null) }));
 jest.mock('../calendar/ReminderFormScreen', () => ({ ReminderFormScreen: jest.fn(() => null) }));
+// FeedingLogScreen pulls in react-native-keyboard-controller (real native/
+// Reanimated code, keyboard-handling-ui.md rollout) — mock it like every
+// other screen RootNavigator imports here, this test never renders it.
+jest.mock('../autoStockDecrement/FeedingLogScreen', () => ({ FeedingLogScreen: jest.fn(() => null) }));
 
 jest.mock('../calendar/calendarAddCaptureHandler', () => ({
   buildAddCaptureParams: jest.fn((date: unknown) => ({ loggedAtDate: date })),

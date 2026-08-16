@@ -25,6 +25,7 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Platform } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BirthEventScreen } from './BirthEventScreen';
 import { ThemeProvider } from '../theme/ThemeContext';
 import { LanguageProvider } from '../i18n/LanguageContext';
@@ -75,13 +76,18 @@ const baseProps = {
   onSessionExpired: jest.fn(),
 };
 
+const testInsets = { top: 0, left: 0, right: 0, bottom: 0 };
+const testFrame = { x: 0, y: 0, width: 390, height: 844 };
+
 function renderScreen() {
   return render(
-    <ThemeProvider>
-      <LanguageProvider>
-        <BirthEventScreen {...baseProps} />
-      </LanguageProvider>
-    </ThemeProvider>,
+    <SafeAreaProvider initialMetrics={{ frame: testFrame, insets: testInsets }}>
+      <ThemeProvider>
+        <LanguageProvider>
+          <BirthEventScreen {...baseProps} />
+        </LanguageProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>,
   );
 }
 

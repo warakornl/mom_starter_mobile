@@ -51,6 +51,18 @@ module.exports = {
         '/node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg|uuid)',
         '/node_modules/react-native-reanimated/plugin/',
       ],
+      // Keyboard-handling rollout (keyboard-handling-ui.md): mock the native
+      // react-native-keyboard-controller module at the boundary for every
+      // rntl test — its real implementation is Reanimated/worklets-backed
+      // native code that cannot run under Jest, and the library's own jest
+      // mock maps KeyboardProvider to a bare host-component STRING (renders
+      // no children under jest-expo's renderer). This mock preserves real
+      // child rendering so RNTL queries still reach wrapped screen content.
+      // See src/testUtils/mockKeyboardController.tsx for the mock body.
+      moduleNameMapper: {
+        '^react-native-keyboard-controller$':
+          '<rootDir>/src/testUtils/mockKeyboardController.tsx',
+      },
     },
   ],
 };

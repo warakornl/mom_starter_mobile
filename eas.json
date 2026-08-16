@@ -13,9 +13,16 @@
       }
     },
     "preview": {
-      "distribution": "internal"
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://helpless-sublease-senator.ngrok-free.dev"
+      }
     },
-    "production": {}
+    "production": {
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://api.CHANGE-ME.example.com"
+      }
+    }
   },
   "submit": {
     "production": {

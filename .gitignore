@@ -5,6 +5,11 @@ coverage/
 *.log
 .expo/
 
+# Personal per-developer overrides (e.g. a different LAN backend). Expo loads
+# these with higher priority than .env. The committed .env / .env.production
+# / .env.example files are intentionally NOT ignored — see src/config.ts.
+.env*.local
+
 # Bare workflow: ios/ and android/ are COMMITTED as the source of truth.
 # We no longer run `expo prebuild` — it would overwrite hand-maintained native
 # code (the SQLite iCloud-backup exclusion in AppDelegate.swift, the stripped

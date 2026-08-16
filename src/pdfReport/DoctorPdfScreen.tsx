@@ -301,8 +301,8 @@ export function DoctorPdfScreen({
         // no-op on foreground — only backgrounding invalidates.
       } else if (
         /inactive|background/.test(nextStr) &&
-        stepUpInFlightRef.current &&
-        builderStateRef.current.phase !== 'stepup_prompting'
+        builderStateRef.current.phase !== 'stepup_prompting' &&
+        (stepUpInFlightRef.current || builderStateRef.current.phase === 'stepup_floor')
       ) {
         // S-5/S-6: abandon the in-flight step-up/generate attempt.
         //
@@ -322,6 +322,18 @@ export function DoctorPdfScreen({
         // 'stepup_floor' and 'generating' are APP-owned UI (no OS dialog
         // covers the screen), so backgrounding there is a genuine user leave
         // and MUST still abandon (AC-8) — unchanged below.
+        //
+        // Hardening gap 2 (mobile-reviewer/appsec 🟡, flagged alongside
+        // 27671d9): while the LOCKLESS_FLOOR sheet sits idle awaiting input,
+        // stepUpInFlightRef.current is already false (no attempt is
+        // in-flight — runStepUpAttempt already returned after driving the
+        // gate to floor_required), so the original `stepUpInFlightRef.current
+        // &&` guard never fired here and backgrounding on an idle floor
+        // sheet silently did nothing. The floor exposes no health data
+        // (the assembler only runs after the floor is confirmed), so this
+        // was lower severity than gap 1, but should still abandon cleanly
+        // for consistency — the OR clause above admits 'stepup_floor'
+        // independent of the in-flight guard so this case now abandons too.
         stepUpAttemptRef.current += 1; // supersede any pending resolution
         stepUpInFlightRef.current = false;
         if (stepUpAuthRef.current) {
@@ -513,6 +525,42 @@ export function DoctorPdfScreen({
             // AppState guard sees 'generating' (not a stale 'stepup_prompting')
             // if a background event races this same microtask window.
             builderStateRef.current = { ...builderStateRef.current, phase: 'generating' };
+
+            // Hardening gap 1 (mobile-reviewer/appsec 🟡, flagged alongside
+            // 27671d9): 27671d9 correctly stopped treating a background
+            // event DURING stepup_prompting as an abandon (the OS Face ID
+            // sheet itself resigns the app active). But if that background
+            // persists all the way through to authenticate() resolving
+            // SUCCESS — i.e. the user backgrounded the app (home button)
+            // while Face ID was up and it still authenticated — the gate
+            // was proceeding straight into GENERATING and assembling/
+            // decrypting health data while the app is not foregrounded,
+            // violating AC-8's intent (no health assembly for a user who
+            // has left). Check the live AppState signal at the exact
+            // PROMPTING->GENERATING transition (same appStateRef the
+            // abandon-guard above uses — no new health-data read): if the
+            // app is currently backgrounded/inactive at this instant, treat
+            // it exactly like the existing background-abandon path (bump
+            // the attempt token so any pending resolution is superseded,
+            // clear in-flight, invalidate the just-consumed authorization)
+            // instead of committing to 'generating'. The assembler below
+            // still runs synchronously (runGatedPdfBuild always calls it
+            // once authenticated — unchanged, no new health-data access
+            // added here), but its result is discarded by the myAttempt /
+            // invalidatedReason checks in the resolution handler below,
+            // exactly as an ordinary mid-GENERATING background does — the
+            // user simply has to re-initiate from Builder once foregrounded.
+            if (/inactive|background/.test(appStateRef.current)) {
+              stepUpAttemptRef.current += 1; // supersede this attempt's resolution
+              stepUpInFlightRef.current = false;
+              if (stepUpAuthRef.current) {
+                stepUpAuthRef.current = invalidateAuthorization(stepUpAuthRef.current, 'background');
+              }
+              builderStateRef.current = { ...builderStateRef.current, phase: 'builder' };
+              setBuilderState((prev) => applyStepUpCancelled(prev));
+              return;
+            }
+
             // Task #94 item 4 (F-1): create + immediately consume the real
             // StepUpAuthorization record (S-6 item 1 — consumption on entry
             // to GENERATING, same tick as AUTHENTICATED). invalidatedReason

@@ -8,12 +8,13 @@
  *
  * Navigation map (§4.3):
  *   Inbound:  HomeTabScreen week-zone tap → visible=true
- *   Outbound: ← ปิด button / swipe-down → visible=false (HomeTabScreen)
+ *   Outbound: ✕ close button (CloseIcon, back-button-standard.md §5) /
+ *             swipe-down → visible=false (HomeTabScreen)
  *             CTA "เขียนบันทึกวันนี้" → onNavigateToCapture() → CaptureScreen
  *
  * Layout (§4.2):
  *   Drag handle (4×32dp, ivory-200 pill, centered)
- *   ← ปิด button (48dp tap target)
+ *   ✕ close button (CloseIcon, 48dp tap target)
  *   MilestoneHeroIllustration (120×80dp, animated on open unless loss/reduce-motion)
  *   ─ "ลูกของคุณ" section (hidden in loss state)
  *   ─ "ร่างกายของคุณแม่" section (always present)
@@ -48,6 +49,7 @@ import {
 import { MilestoneHeroIllustration } from '../illustrations/MilestoneHeroIllustration';
 import { useT } from '../i18n/LanguageContext';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
+import { CloseIcon } from '../icons/CloseIcon';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 /**
@@ -68,7 +70,7 @@ export interface WeeklyMilestoneSheetProps {
   visible: boolean;
   /**
    * Callback to close the sheet (outbound → HomeTabScreen).
-   * Called by ← ปิด button and backdrop tap.
+   * Called by the ✕ close button and backdrop tap.
    */
   onClose: () => void;
   /**
@@ -253,7 +255,9 @@ export function WeeklyMilestoneSheet({
           importantForAccessibility="no-hide-descendants"
         />
 
-        {/* §4.2: ← ปิด close button (48dp tap target; first focus on open) */}
+        {/* §4.2/back-button-standard.md §5: ✕ close button (48dp tap target;
+         * first focus on open). CloseIcon, not "‹"/"←" — this dismisses the
+         * sheet, it does not pop a navigation stack entry. */}
         <TouchableOpacity
           testID="milestone-sheet-close"
           style={sheetStyles.closeButton}
@@ -261,7 +265,7 @@ export function WeeklyMilestoneSheet({
           accessibilityRole="button"
           accessibilityLabel={t('milestone.close')}
         >
-          <Text style={sheetStyles.closeButtonText}>{t('milestone.close')}</Text>
+          <CloseIcon color={theme.color.text.primary} size={20} />
         </TouchableOpacity>
 
         <ScrollView
@@ -398,20 +402,15 @@ function makeSheetStyles(t: ThemeTokens) {
     marginBottom: t.spacing[3],               // 12dp below handle
   },
 
-  // §4.2: ← ปิด close button — 48dp tap target
+  // §4.2/back-button-standard.md §5: ✕ close button — 48dp tap target
   closeButton: {
     minHeight: 48,
     minWidth: 48,
     justifyContent: 'center',
+    alignItems: 'flex-start',
     alignSelf: 'flex-start',
     paddingVertical: t.spacing[2],            // 8dp
     paddingHorizontal: t.spacing[3],          // 12dp
-  },
-  closeButtonText: {
-    fontFamily: t.type.label.fontFamily,      // Sarabun-SemiBold
-    fontSize: t.type.label.size,              // 15sp
-    lineHeight: t.type.label.lineHeight,      // 24sp
-    color: t.color.text.botanical,            // jade-800 #2F5042 (8.36:1 AAA)
   },
 
   scroll: { maxHeight: 520 },

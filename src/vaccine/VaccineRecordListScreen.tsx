@@ -55,6 +55,7 @@ import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { LockIcon } from '../icons/LockIcon';
 import { formatCivilDate } from '../i18n/messages';
 import type { Locale } from '../auth/types';
+import { BackButton } from '../components/BackButton';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -365,16 +366,7 @@ export function VaccineRecordListScreen({
 
       {/* ── Top bar: back + title + Add ──────────────────────────────────── */}
       <View style={styles.topBar}>
-        <TouchableOpacity
-          testID="vaccine-back-btn"
-          style={styles.backBtn}
-          onPress={onBack}
-          accessibilityRole="button"
-          accessibilityLabel={t('general.back')}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <Text style={styles.backBtnText}>‹</Text>
-        </TouchableOpacity>
+        <BackButton testID="vaccine-back-btn" onPress={onBack} />
         <Text style={styles.topBarTitle} accessibilityRole="header">
           {t('vaccine.navTitle')}
         </Text>
@@ -535,17 +527,6 @@ function makeStyles(t: ThemeTokens) {
       alignItems: 'center',
       paddingHorizontal: t.spacing[4],
       paddingVertical: 10,
-    },
-    backBtn: {
-      minWidth: 48,
-      minHeight: 48,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    backBtnText: {
-      fontFamily: t.type.label.fontFamily,
-      fontSize: 28,
-      color: t.color.accent.interactive,
     },
     topBarTitle: {
       flex: 1,

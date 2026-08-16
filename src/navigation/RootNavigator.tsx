@@ -716,10 +716,18 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
        *
        * Entry: T3 stage banner "ลูกคลอดแล้ว ›" in CalendarTabScreen.
        * Exit: resets stack to MainTabs; CalendarTabScreen reloads on focus → postpartum.
+       *
+       * headerShown: false — BirthEventScreen renders its OWN back button
+       * (shared BackButton, docs/frontend-spec/back-button-standard.md).
+       * Bug fix (back-button standardization pass): this route previously
+       * carried headerBackTitle with no headerShown:false, which painted the
+       * native-stack header's own back button ON TOP OF the screen's own
+       * cancel/back control — the exact duplicate-back-button bug class
+       * duplicateBackButton.rntl.test.tsx exists to catch.
        */}
       <Stack.Screen
         name="BirthEvent"
-        options={{ title: t('birth.navTitle'), headerBackTitle: t('general.back') }}
+        options={{ title: t('birth.navTitle'), headerShown: false }}
       >
         {({ route, navigation }) => (
           <BirthEventScreen
@@ -989,16 +997,29 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
        * Entry: ProfileHubScreen > "แก้ไขชื่อ / ข้อมูลส่วนตัว" row.
        * AC-13 / SD-5: GET 401 and PUT 401 run full performLogout teardown.
        * SD-9: no name/health data in route params (screen GETs fresh on mount).
+       *
+       * headerShown: false — ProfileInfoEditScreen renders its OWN back
+       * button (BackButton, docs/frontend-spec/back-button-standard.md),
+       * same convention as ManageConsentsScreen / SubUnitSetupScreen.
+       * Bug fix (owner report 2026-08-17): the user was stuck here with no
+       * working back button. IMPORTANT for future edits — the native stack
+       * header is NOT hidden app-wide; it is shown by DEFAULT and themed
+       * globally (see the navigator's screenOptions). A screen that renders
+       * its OWN top bar (like this one) MUST set headerShown:false or it
+       * double-headers, AND must wire its own BackButton to goBack(). The old
+       * config (headerBackTitle only + own top bar + no wired back) is what
+       * left the user stuck. Same bug class as VaccineHistory (commit 054e713).
        */}
       <Stack.Screen
         name="ProfileInfoEdit"
-        options={{ title: t('profileInfo.navTitle'), headerBackTitle: t('general.back') }}
+        options={{ title: t('profileInfo.navTitle'), headerShown: false }}
       >
         {({ navigation }) => (
           <ProfileInfoEditScreen
             navigation={navigation}
             tokenStorage={tokenStorage}
             apiBaseUrl={apiBaseUrl}
+            onBack={() => navigation.goBack()}
             onSaveComplete={() => navigation.goBack()}
             onSessionExpired={() => {
               void performLogout({
@@ -1023,10 +1044,13 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
        * headerShown: false — VaccineRecordListScreen renders its OWN back
        * button (a full-bleed custom screen, same convention as
        * ManageConsentsScreen / AutoDecrementSettingsScreen / SubUnitSetupScreen).
-       * Bug fix (owner report 2026-08): this route previously relied on the
-       * native-stack header (title + headerBackTitle), but the native header
-       * is hidden app-wide for pushed screens — so no back affordance ever
-       * appeared and the user was stuck on this screen.
+       * Bug fix (owner report 2026-08): the user was stuck here with no working
+       * back button. NOTE — the native header is NOT hidden app-wide; it is
+       * shown by DEFAULT and themed globally (navigator screenOptions). Because
+       * this screen renders its own top bar it MUST set headerShown:false (else
+       * double header) and wire its own BackButton to goBack(). The old config
+       * (title + headerBackTitle only, own top bar, no wired back) left the
+       * user stuck.
        */}
       <Stack.Screen
         name="VaccineHistory"

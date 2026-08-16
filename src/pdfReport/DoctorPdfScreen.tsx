@@ -78,6 +78,7 @@ import { useT } from '../i18n/LanguageContext';
 import type { Locale } from '../auth/types';
 import type { TokenStorage } from '../auth/tokenStorage';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
+import { BackButton } from '../components/BackButton';
 import { JitConsentSheet } from '../consent/JitConsentSheet';
 import { useJitConsent } from '../consent/useJitConsent';
 import { localCivilToday } from '../pregnancy/gestationalAge';
@@ -830,16 +831,7 @@ export function DoctorPdfScreen({
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.headerRow}>
-          {/* mobile-reviewer 🟡 fix (cluster 6 review): had role but no
-           * accessibilityLabel — a bare "‹" glyph announced with no meaning. */}
-          <TouchableOpacity
-            onPress={onBack}
-            style={styles.backBtn}
-            accessibilityRole="button"
-            accessibilityLabel={t('general.back')}
-          >
-            <Text style={styles.backBtnText}>‹</Text>
-          </TouchableOpacity>
+          <BackButton onPress={onBack} />
           <Text style={styles.navTitle}>{t('pdf.screen.builderTitle')}</Text>
           <View style={styles.backBtnSpacer} />
         </View>
@@ -948,16 +940,7 @@ export function DoctorPdfScreen({
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.headerRow}>
-          {/* mobile-reviewer 🟡 fix (cluster 6 review): had role but no
-           * accessibilityLabel. */}
-          <TouchableOpacity
-            onPress={() => setBuilderState((p) => applyBackToBuilder(p))}
-            style={styles.backBtn}
-            accessibilityRole="button"
-            accessibilityLabel={t('general.back')}
-          >
-            <Text style={styles.backBtnText}>‹</Text>
-          </TouchableOpacity>
+          <BackButton onPress={() => setBuilderState((p) => applyBackToBuilder(p))} />
           <Text style={styles.navTitle}>{t('pdf.screen.builderTitle')}</Text>
           <View style={styles.backBtnSpacer} />
         </View>
@@ -985,15 +968,11 @@ export function DoctorPdfScreen({
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.headerRow}>
-          <TouchableOpacity
+          <BackButton
             testID="pdf-screen-back-btn"
             onPress={() => setBuilderState((p) => applyBackToBuilder(p))}
-            style={styles.backBtn}
-            accessibilityRole="button"
             accessibilityLabel={t('pdf.screen.backToEdit')}
-          >
-            <Text style={styles.backBtnText}>‹</Text>
-          </TouchableOpacity>
+          />
           <Text style={styles.navTitle}>{t('pdf.screen.previewNavTitle')}</Text>
           <View style={styles.backBtnSpacer} />
         </View>
@@ -1047,17 +1026,7 @@ export function DoctorPdfScreen({
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.headerRow}>
-        {/* mobile-reviewer 🟡 fix (cluster 6 review): had role but no
-         * accessibilityLabel — this is the 4th of 4 header back buttons
-         * flagged in review (the preview-phase one already had a label). */}
-        <TouchableOpacity
-          onPress={onBack}
-          style={styles.backBtn}
-          accessibilityRole="button"
-          accessibilityLabel={t('general.back')}
-        >
-          <Text style={styles.backBtnText}>‹</Text>
-        </TouchableOpacity>
+        <BackButton onPress={onBack} />
         <Text style={styles.navTitle}>{t('pdf.screen.builderTitle')}</Text>
         <View style={styles.backBtnSpacer} />
       </View>
@@ -1852,8 +1821,6 @@ function makeStyles(t: ThemeTokens) {
     borderBottomWidth: 1,
     borderBottomColor: t.color.surface.divider,
   },
-  backBtn: { minWidth: 44, minHeight: 44, justifyContent: 'center' },
-  backBtnText: { fontSize: 22, color: t.color.text.primary },
   backBtnSpacer: { minWidth: 44 },
   navTitle: {
     flex: 1,

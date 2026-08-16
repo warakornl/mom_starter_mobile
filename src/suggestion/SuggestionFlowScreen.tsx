@@ -50,6 +50,7 @@ import type { Stage } from '../pregnancy/gestationalAge';
 import type { Lifecycle } from '../pregnancy/types';
 import { useT } from '../i18n/LanguageContext';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
+import { BackButton } from '../components/BackButton';
 import { buildAncStartPayload } from './ancHandleStart';
 import { ANC_PREFILL_DATE, ANC_CATALOG_COPY } from './ancConfig';
 import { getCategoryIcon } from './categoryIcon';
@@ -658,16 +659,7 @@ export function SuggestionFlowScreen({
     <View testID="suggestion-flow-screen" style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity
-          testID="suggestion-flow-back"
-          style={styles.backBtn}
-          onPress={onBack}
-          accessibilityRole="button"
-          accessibilityLabel={t('general.back')}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <Text style={styles.backBtnText}>{'‹ '}{t('general.back')}</Text>
-        </TouchableOpacity>
+        <BackButton testID="suggestion-flow-back" onPress={onBack} />
         <Text style={styles.navTitle}>{t('suggestion.screen.title')}</Text>
       </View>
 
@@ -758,15 +750,6 @@ function makeStyles(t: ThemeTokens) {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-  },
-  backBtn: {
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  backBtnText: {
-    fontFamily: t.type.label.fontFamily,
-    fontSize: t.type.body.size,
-    color: t.color.text.primary,
   },
   navTitle: {
     flex: 1,

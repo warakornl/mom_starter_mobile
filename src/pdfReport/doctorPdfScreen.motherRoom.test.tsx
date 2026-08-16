@@ -211,16 +211,16 @@ describe('DoctorPdfScreen — ห้องแม่ Phase 2 B4 reskin', () => {
 
   // ─── mobile-reviewer fixes (cluster 6 review) ──────────────────────────────
 
-  it('builder-phase header back button has a non-empty accessibilityLabel', () => {
+  it('builder-phase header renders the shared BackButton wired to onBack (accessibilityLabel is guaranteed unconditionally by BackButton itself — see BackButton.rntl.test.tsx)', () => {
     const tree = DoctorPdfScreen(baseProps) as React.ReactElement;
     const backBtns = findAll(tree, (el) => {
       const p = el.props as Record<string, unknown>;
-      return p.accessibilityRole === 'button' && p.onPress === baseProps.onBack;
+      return (
+        (el.type as { name?: string })?.name === 'BackButton' &&
+        p.onPress === baseProps.onBack
+      );
     });
     expect(backBtns.length).toBeGreaterThan(0);
-    for (const btn of backBtns) {
-      expect((btn.props as { accessibilityLabel?: string }).accessibilityLabel).toBeTruthy();
-    }
   });
 
   it('the lab-notes manifest row no longer uses the tappable-looking "☐" glyph', () => {

@@ -1712,7 +1712,9 @@ const th = {
   'home.kickCountToday': 'วันนี้',
 
   // ── WeeklyMilestoneSheet (§4.2) ───────────────────────────────────────────────
-  'milestone.close': '← ปิด',
+  // back-button-standard.md §5: close uses CloseIcon (✕), not a "← "-prefixed
+  // label — the announced accessibilityLabel is the plain word only.
+  'milestone.close': 'ปิด',
   'milestone.closeSheet': 'ปิดแผ่นข้อมูลสัปดาห์',
   'milestone.babySection': 'ลูกของคุณ',
   'milestone.maternitySection': 'ร่างกายของคุณแม่',
@@ -3327,7 +3329,7 @@ const en: MsgShape = {
   'home.kickCountToday': 'today',
 
   // ── WeeklyMilestoneSheet (§4.2) ───────────────────────────────────────────────
-  'milestone.close': '← Close',
+  'milestone.close': 'Close',
   'milestone.closeSheet': 'Close weekly milestone sheet',
   'milestone.babySection': 'Your Baby',
   'milestone.maternitySection': 'Your Body',

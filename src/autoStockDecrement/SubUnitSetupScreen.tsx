@@ -55,6 +55,7 @@ import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { supplySyncStore } from '../sync/supplySyncStore';
 import { createSyncClient } from '../sync/syncClient';
 import type { SupplyItemRecord } from '../sync/syncTypes';
+import { BackButton } from '../components/BackButton';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -191,15 +192,10 @@ export function SubUnitSetupScreen(
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
       {/* Nav bar */}
       <View style={styles.navBar}>
-        <TouchableOpacity
-          onPress={onBack}
-          style={styles.backBtn}
-          accessibilityRole="button"
+        <BackButton
+          onPress={onBack ?? (() => {})}
           accessibilityLabel={t('autoDecrement.backToSupplies')}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <Text style={styles.backText}>‹</Text>
-        </TouchableOpacity>
+        />
         <Text style={styles.navTitle} role="heading" aria-level={1}>
           {t('subUnitSetup.sectionTitle')}
         </Text>
@@ -345,17 +341,6 @@ function makeStyles(t: ThemeTokens) {
     backgroundColor: t.color.surface.base,
     borderBottomWidth: 1,
     borderBottomColor: t.color.surface.divider,
-  },
-  backBtn: {
-    minWidth: 48,
-    minHeight: 48,
-    justifyContent: 'center',
-    alignItems: 'flex-start',
-  },
-  backText: {
-    color: t.color.accent.interactive,
-    fontSize: t.type.body.size,
-    lineHeight: t.type.body.lineHeight,
   },
   navTitle: {
     flex: 1,

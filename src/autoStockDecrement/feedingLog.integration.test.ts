@@ -50,6 +50,16 @@ jest.mock('react-native', () => ({
   Platform: { OS: 'ios' },
 }));
 
+// CloseIcon (back-button-standard.md §5 conversion) pulls in react-native-svg,
+// which needs the real react-native Touchable API — not available under the
+// shallow react-native mock above. Same stub used by
+// AutoDecrementSettingsScreen.motherRoom.test.tsx.
+jest.mock('react-native-svg', () => ({
+  __esModule: true,
+  default: 'Svg', Svg: 'Svg', Path: 'Path', Circle: 'Circle', Rect: 'Rect',
+  Line: 'Line', G: 'G', Ellipse: 'Ellipse',
+}));
+
 // Bug fix (safe-area top-inset gap): FeedingLogScreen now imports SafeAreaView
 // from react-native-safe-area-context (not react-native core) — matches the
 // convention used by AutoDecrementSettingsScreen/CalendarSyncSettingsScreen's

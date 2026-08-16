@@ -50,6 +50,7 @@ const baseProps = {
   apiBaseUrl: 'https://api.example.com',
   onSaveComplete: jest.fn(),
   onSessionExpired: jest.fn(),
+  onBack: jest.fn(),
 };
 
 function findAll(node: unknown, pred: (el: React.ReactElement) => boolean): React.ReactElement[] {

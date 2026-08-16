@@ -113,6 +113,7 @@ import {
 import type { SelfLogInput } from '../sync/syncTypes';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { EditIcon } from '../icons/EditIcon';
+import { CloseIcon } from '../icons/CloseIcon';
 
 // ─── Navigation types ─────────────────────────────────────────────────────────
 
@@ -909,12 +910,13 @@ export function CaptureScreen({ tokenStorage, apiBaseUrl }: CaptureScreenProps):
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity
+          testID="capture-close-btn"
           onPress={() => navigation.goBack()}
           accessibilityRole="button"
           accessibilityLabel={t('capture.close')}
           style={styles.headerCloseBtn}
         >
-          <Text style={styles.headerCloseText}>‹ {t('capture.close')}</Text>
+          <CloseIcon color={theme.color.text.primary} size={20} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{t('capture.navTitle')}</Text>
         <View style={styles.headerSpacer} />
@@ -1245,12 +1247,7 @@ function makeStyles(t: ThemeTokens) {
     minWidth: 60,
     minHeight: 48,
     justifyContent: 'center',
-  },
-  headerCloseText: {
-    fontFamily: t.type.bodyLarge.fontFamily,
-    fontSize: t.type.bodyLarge.size,       // 17sp (from hand-rolled 16, no lineHeight)
-    lineHeight: t.type.bodyLarge.lineHeight, // 28 — Thai LH ≥1.6×
-    color: t.color.text.primary,
+    alignItems: 'flex-start',
   },
   headerTitle: {
     fontFamily: t.type.heading2.fontFamily,

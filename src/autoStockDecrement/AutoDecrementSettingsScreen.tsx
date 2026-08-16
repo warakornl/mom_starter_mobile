@@ -59,6 +59,7 @@ import type { TokenStorage } from '../auth/tokenStorage';
 import { useT } from '../i18n/LanguageContext';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { CloseIcon } from '../icons/CloseIcon';
+import { BackButton } from '../components/BackButton';
 import { consumptionMappingStore } from './consumptionMappingStore';
 import { supplySyncStore } from '../sync/supplySyncStore';
 import { consentStore } from '../consent/consentStore';
@@ -285,18 +286,14 @@ export function AutoDecrementSettingsScreen(
     // here, the nav bar/back button render flush against the iOS status
     // bar/notch (root-cause of the "jammed at the top" bug across this
     // screen's sub-menus).
-    <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.root} edges={['top', 'bottom']} testID="autodecrement-settings-screen">
       {/* Nav bar */}
       <View style={styles.navBar}>
-        <TouchableOpacity
-          onPress={onBack}
-          style={styles.backBtn}
-          accessibilityRole="button"
+        <BackButton
+          testID="autodecrement-back-btn"
+          onPress={onBack ?? (() => {})}
           accessibilityLabel={t('autoDecrement.backToSupplies')}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <Text style={styles.backText}>‹</Text>
-        </TouchableOpacity>
+        />
         <Text style={styles.navTitle} role="heading" aria-level={1}>
           {t('autoDecrement.navTitle')}
         </Text>
@@ -332,6 +329,7 @@ export function AutoDecrementSettingsScreen(
                   </Text>
                   {onNavigateConsent && (
                     <TouchableOpacity
+                      testID={`autodecrement-consent-cta-${section.activityType}`}
                       style={styles.advisoryLink}
                       onPress={() => onNavigateConsent(section.requiredConsents[0]!)}
                       accessibilityRole="button"
@@ -379,6 +377,7 @@ export function AutoDecrementSettingsScreen(
                    * the Switch into the View's a11y element, making it untappable on iOS.
                    */}
                   <Switch
+                    testID={`autodecrement-toggle-${mapping.id}`}
                     value={mapping.enabled}
                     onValueChange={(val) => handleToggle(mapping, val)}
                     accessibilityRole="switch"
@@ -442,17 +441,6 @@ function makeStyles(t: ThemeTokens) {
     backgroundColor: t.color.surface.base,
     borderBottomWidth: 1,
     borderBottomColor: t.color.surface.divider,
-  },
-  backBtn: {
-    minWidth: 48,
-    minHeight: 48,
-    justifyContent: 'center',
-    alignItems: 'flex-start',
-  },
-  backText: {
-    color: t.color.accent.interactive,
-    fontSize: t.type.body.size,
-    lineHeight: t.type.body.lineHeight,
   },
   navTitle: {
     flex: 1,

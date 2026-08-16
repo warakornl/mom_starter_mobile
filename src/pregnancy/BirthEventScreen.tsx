@@ -60,6 +60,7 @@ import { createPregnancyClient } from './pregnancyApiClient';
 import { localCivilToday } from './gestationalAge';
 import { useT } from '../i18n/LanguageContext';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
+import { BackButton } from '../components/BackButton';
 import { formatCivilDate, type MessageKey } from '../i18n/messages';
 import {
   validateHospitalDates,
@@ -397,15 +398,7 @@ export function BirthEventScreen({
        * prop but never rendered anywhere — a dead affordance with no way back
        * without saving. Explicit in-screen cancel/back, top-left, ≥48dp. */}
       <View style={styles.cancelRow}>
-        <TouchableOpacity
-          testID="birth-cancel-btn"
-          style={styles.cancelBtn}
-          onPress={onCancel}
-          accessibilityRole="button"
-          accessibilityLabel={t('general.back')}
-        >
-          <Text style={styles.cancelBtnText}>{'‹ '}{t('general.back')}</Text>
-        </TouchableOpacity>
+        <BackButton testID="birth-cancel-btn" onPress={onCancel} />
       </View>
       <KeyboardAwareFormScreen
         style={styles.scroll}
@@ -764,17 +757,6 @@ function makeStyles(t: ThemeTokens) {
   cancelRow: {
     paddingHorizontal: 16,
     paddingTop: 8,
-  },
-  cancelBtn: {
-    minHeight: 48,
-    justifyContent: 'center',
-    alignSelf: 'flex-start',
-    paddingHorizontal: 4,
-  },
-  cancelBtnText: {
-    fontFamily: t.type.body.fontFamily,
-    fontSize: t.type.body.size,
-    color: t.color.text.primary,
   },
 
   // Header

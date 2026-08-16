@@ -28,6 +28,7 @@ import type { RootStackParamList } from '../navigation/types';
 import { useT } from '../i18n/LanguageContext';
 import { interpolate } from '../i18n/messages';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
+import { BackButton } from '../components/BackButton';
 import { useProfileSnapshot } from '../pregnancy/PregnancyProfileContext';
 import { showPregnancyContent } from '../pregnancy/pregnancyContentGate';
 import { saveDraft, loadDraft, clearDraft } from './contractionDraftStore';
@@ -237,15 +238,11 @@ export function ContractionTimerScreen({
     <View style={styles.container} testID="contraction-timer-screen">
       {/* Header: close · title · info */}
       <View style={styles.header}>
-        <TouchableOpacity
+        <BackButton
           onPress={handleClose}
-          accessibilityRole="button"
           accessibilityLabel={t('contraction.deleteConfirmCancel')}
           testID="contraction-timer-close-btn"
-          style={styles.headerBtn}
-        >
-          <Text style={styles.headerBtnText}>‹</Text>
-        </TouchableOpacity>
+        />
         <Text style={styles.headerTitle}>{t('contraction.navTitle')}</Text>
         <View style={styles.headerBtn} />
       </View>
@@ -356,11 +353,6 @@ function makeStyles(t: ThemeTokens) {
       minHeight: 48,
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    headerBtnText: {
-      fontFamily: t.type.body.fontFamily,
-      fontSize: 24,
-      color: t.color.text.heading,
     },
     headerTitle: {
       fontFamily: t.type.heading2.fontFamily,

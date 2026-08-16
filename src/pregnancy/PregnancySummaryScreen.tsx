@@ -48,6 +48,7 @@ import { useT } from '../i18n/LanguageContext';
 import { formatCivilDate, type MessageKey } from '../i18n/messages';
 import type { Locale } from '../auth/types';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
+import { BackButton } from '../components/BackButton';
 import { buildPregnancySummary } from './pregnancySummary';
 import type { TrimesterData, KicksSummaryData, MedSummaryData, DeliveryRecordData } from './pregnancySummary';
 import { kickCountSyncStore } from '../kickCount/kickCountSyncStore';
@@ -268,11 +269,7 @@ export function PregnancySummaryScreen({
     return (
       <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
         <View style={styles.navBar}>
-          {onBack && (
-            <TouchableOpacity onPress={onBack} accessibilityRole="button" style={styles.backBtn}>
-              <Text style={styles.backBtnText}>{'‹'}</Text>
-            </TouchableOpacity>
-          )}
+          {onBack && <BackButton onPress={onBack} />}
           <Text style={styles.navTitle} accessibilityRole="header">
             {t('pregnancySummary.navTitle')}
           </Text>
@@ -300,11 +297,7 @@ export function PregnancySummaryScreen({
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       {/* Nav bar */}
       <View style={styles.navBar}>
-        {onBack && (
-          <TouchableOpacity onPress={onBack} accessibilityRole="button" style={styles.backBtn}>
-            <Text style={styles.backBtnText}>{'‹'}</Text>
-          </TouchableOpacity>
-        )}
+        {onBack && <BackButton onPress={onBack} />}
         <Text style={styles.navTitle} accessibilityRole="header">
           {t('pregnancySummary.navTitle')}
         </Text>
@@ -437,17 +430,6 @@ function makeStyles(t: ThemeTokens) {
     lineHeight: t.type.bodyLarge.lineHeight,
     color: t.color.text.heading,
     textAlign: 'center',
-  },
-  backBtn: {
-    width: 44,
-    height: 44,
-    justifyContent: 'center',
-    alignItems: 'flex-start',
-  },
-  backBtnText: {
-    fontFamily: t.type.body.fontFamily,
-    fontSize: 24,
-    color: t.color.text.heading,
   },
 
   // Scroll content

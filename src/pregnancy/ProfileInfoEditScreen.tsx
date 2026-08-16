@@ -41,6 +41,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { TokenStorage } from '../auth/tokenStorage';
 import { useT } from '../i18n/LanguageContext';
 import { KeyboardAwareFormScreen } from '../keyboard/KeyboardAwareFormScreen';
+import { BackButton } from '../components/BackButton';
 import {
   runInfoEntryGet,
   runInfoSave,
@@ -98,6 +99,14 @@ export interface ProfileInfoEditScreenProps {
    * Omit to preserve today's behavior (silent discard on back).
    */
   navigation?: InfoEditNavigationProp;
+  /**
+   * Back-button standard (docs/frontend-spec/back-button-standard.md): wired
+   * from RootNavigator as `onBack={() => navigation.goBack()}`. This screen
+   * renders its OWN top bar + BackButton in every render state, and the
+   * matching Stack.Screen sets headerShown:false — bug fix for the
+   * previously-broken back affordance (bucket D in the spec's audit).
+   */
+  onBack: () => void;
 }
 
 // ─── Component ─────────────────────────────────────────────────────────────────
@@ -108,6 +117,7 @@ export function ProfileInfoEditScreen({
   onSaveComplete,
   onSessionExpired,
   navigation,
+  onBack,
 }: ProfileInfoEditScreenProps): React.JSX.Element {
   const { t } = useT();
   const { t: theme } = useTheme();
@@ -283,6 +293,12 @@ export function ProfileInfoEditScreen({
   if (screenState.mode === 'loading') {
     return (
       <SafeAreaView style={styles.container} testID="profile-info-edit-loading">
+        <View style={styles.navBar}>
+          <BackButton onPress={onBack} />
+          <Text style={styles.navTitle} role="heading" aria-level={1}>
+            {t('profileInfo.navTitle')}
+          </Text>
+        </View>
         <ActivityIndicator size="large" color={theme.color.accent.interactive} style={styles.loadingSpinner} />
         <Text style={styles.loadingText}>{t('profile.editLoading')}</Text>
       </SafeAreaView>
@@ -293,6 +309,12 @@ export function ProfileInfoEditScreen({
   if (screenState.mode === 'not-found') {
     return (
       <SafeAreaView style={styles.container} testID="profile-info-edit-not-found">
+        <View style={styles.navBar}>
+          <BackButton onPress={onBack} />
+          <Text style={styles.navTitle} role="heading" aria-level={1}>
+            {t('profileInfo.navTitle')}
+          </Text>
+        </View>
         <Text style={styles.errorMessage}>{t('profile.editNotFound')}</Text>
       </SafeAreaView>
     );
@@ -302,6 +324,12 @@ export function ProfileInfoEditScreen({
   if (screenState.mode === 'error') {
     return (
       <SafeAreaView style={styles.container} testID="profile-info-edit-error">
+        <View style={styles.navBar}>
+          <BackButton onPress={onBack} />
+          <Text style={styles.navTitle} role="heading" aria-level={1}>
+            {t('profileInfo.navTitle')}
+          </Text>
+        </View>
         <Text style={styles.errorMessage}>{screenState.message}</Text>
         {/* mobile-reviewer 🟡 fix (cluster 6 review): was ~41dp with no
          * accessibilityRole/Label — below the 48dp floor and invisible to
@@ -327,6 +355,12 @@ export function ProfileInfoEditScreen({
       style={styles.container}
       testID="profile-info-edit-screen"
     >
+      <View style={styles.navBar}>
+        <BackButton onPress={onBack} />
+        <Text style={styles.navTitle} role="heading" aria-level={1}>
+          {t('profileInfo.navTitle')}
+        </Text>
+      </View>
       <KeyboardAwareFormScreen
         contentContainerStyle={styles.scrollContent}
         stickyFooter={
@@ -420,6 +454,22 @@ function makeStyles(t: ThemeTokens) {
   container: {
     flex: 1,
     backgroundColor: t.color.surface.base,
+  },
+  navBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: t.spacing[4],
+    paddingVertical: t.spacing[3],
+    backgroundColor: t.color.surface.base,
+    borderBottomWidth: 1,
+    borderBottomColor: t.color.surface.divider,
+  },
+  navTitle: {
+    flex: 1,
+    color: t.color.text.heading,
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    fontWeight: t.type.heading2.fontWeight,
   },
   scrollContent: {
     padding: 20,

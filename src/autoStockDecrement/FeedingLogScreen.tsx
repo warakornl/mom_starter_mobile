@@ -74,6 +74,7 @@ import { v4 as uuidv4 } from 'uuid';
 import type { TokenStorage } from '../auth/tokenStorage';
 import { useT } from '../i18n/LanguageContext';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
+import { CloseIcon } from '../icons/CloseIcon';
 import { consentStore } from '../consent/consentStore';
 import { feedingSessionStore as defaultFeedingSessionStore } from './feedingSessionStore';
 import type { FeedingSessionStore } from './feedingSessionStore';
@@ -326,12 +327,13 @@ export function FeedingLogScreen({
        */}
       <View style={styles.header}>
         <TouchableOpacity
+          testID="feeding-log-close-btn"
           onPress={onBack}
           style={styles.headerCloseBtn}
           accessibilityRole="button"
           accessibilityLabel={t('feedingLog.close')}
         >
-          <Text style={styles.headerCloseText}>‹ {t('feedingLog.close')}</Text>
+          <CloseIcon color={theme.color.text.primary} size={20} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{t('feedingLog.navTitle')}</Text>
         <View style={styles.headerSpacer} />
@@ -530,12 +532,7 @@ function makeStyles(t: ThemeTokens) {
     minWidth: 60,
     minHeight: 48,
     justifyContent: 'center',
-  },
-  headerCloseText: {
-    fontFamily: t.type.bodyLarge.fontFamily,
-    fontSize: t.type.bodyLarge.size,
-    lineHeight: t.type.bodyLarge.lineHeight,
-    color: t.color.text.primary,
+    alignItems: 'flex-start',
   },
   headerTitle: {
     fontFamily: t.type.heading2.fontFamily,

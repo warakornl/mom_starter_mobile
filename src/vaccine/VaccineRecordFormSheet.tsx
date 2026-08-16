@@ -30,6 +30,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
+  Keyboard,
 } from 'react-native';
 
 import { useT } from '../i18n/LanguageContext';
@@ -151,6 +152,10 @@ export function VaccineRecordFormSheet({
   const saveEnabled = isVaccineSaveEnabled(vaccineName, administeredOn);
 
   const handleSave = useCallback(() => {
+    // Dismiss the keyboard before any close-triggering action so it doesn't
+    // animate separately from the sheet's own close animation (owner-requested
+    // polish — avoids a double-animation flash on save).
+    Keyboard.dismiss();
     setHasSubmitted(true);
     const errs = validateVaccineRecord(vaccineName, administeredOn);
     setErrors(errs);
@@ -159,19 +164,27 @@ export function VaccineRecordFormSheet({
     onSave(vaccineName, administeredOn, brand, dose);
   }, [vaccineName, administeredOn, brand, dose, saveEnabled, onSave]);
 
+  // Cancel/back close path (backdrop tap, close button, hardware back) —
+  // dismiss the keyboard first so it doesn't animate separately from the
+  // sheet's own close animation (owner-requested polish).
+  const handleClose = useCallback(() => {
+    Keyboard.dismiss();
+    onClose();
+  }, [onClose]);
+
   // ─── Render ───────────────────────────────────────────────────────────────
 
   return (
     <Modal
       visible={visible}
-      animationType="slide"
+      animationType="fade"
       transparent
-      onRequestClose={onClose}
+      onRequestClose={handleClose}
     >
       <TouchableOpacity
         style={styles.backdrop}
         activeOpacity={1}
-        onPress={onClose}
+        onPress={handleClose}
         accessible={false}
       />
       <View style={styles.sheet}>
@@ -184,7 +197,7 @@ export function VaccineRecordFormSheet({
             </Text>
             <TouchableOpacity
               style={styles.closeBtn}
-              onPress={onClose}
+              onPress={handleClose}
               accessibilityRole="button"
               accessibilityLabel={t('general.cancel')}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}

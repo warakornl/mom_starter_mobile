@@ -16,6 +16,7 @@
  */
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Keyboard, Modal } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { VaccineRecordFormSheet } from './VaccineRecordFormSheet';
@@ -80,6 +81,61 @@ describe('VaccineRecordFormSheet — real render', () => {
     expect(screen.getByTestId('vaccine-brand-input')).toBeTruthy();
     expect(screen.getByTestId('vaccine-dose-input')).toBeTruthy();
     expect(screen.getByTestId('vaccine-save-btn')).toBeTruthy();
+  });
+
+  it('FAIL-ON-REVERT: Save renders IN-FLOW (no sticky footer) so it does not flash during sheet-close', () => {
+    // Owner-requested: the vaccine form is short/single-purpose (keyboard spec
+    // §2 exception) — Save must NOT be passed via KeyboardAwareFormSheet's
+    // stickyFooter (KeyboardStickyView), which flashes during the sheet-close
+    // slide animation. Guard against regressing back to a sticky footer.
+    renderSheet();
+    expect(screen.queryByTestId('keyboard-aware-sticky-footer')).toBeNull();
+    expect(screen.getByTestId('vaccine-save-btn')).toBeTruthy();
+  });
+
+  it('FAIL-ON-REVERT: Modal uses animationType="fade" (not "slide") so the in-flow Save button does not visibly slide/flash on close', () => {
+    renderSheet();
+    const modal = screen.UNSAFE_getByType(Modal);
+    expect(modal.props.animationType).toBe('fade');
+  });
+
+  it('FAIL-ON-REVERT: hardware back (onRequestClose) dismisses the keyboard before onClose fires', () => {
+    const dismissSpy = jest.spyOn(Keyboard, 'dismiss');
+    const onClose = jest.fn();
+    renderSheet({ onClose });
+    fireEvent(screen.UNSAFE_getByType(Modal), 'onRequestClose');
+    expect(dismissSpy).toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
+    const dismissOrder = dismissSpy.mock.invocationCallOrder[0];
+    const closeOrder = onClose.mock.invocationCallOrder[0];
+    expect(dismissOrder).toBeLessThan(closeOrder);
+    dismissSpy.mockRestore();
+  });
+
+  it('FAIL-ON-REVERT: closing via the close (X) button dismisses the keyboard before onClose fires', () => {
+    const dismissSpy = jest.spyOn(Keyboard, 'dismiss');
+    const onClose = jest.fn();
+    renderSheet({ onClose });
+    fireEvent.press(screen.getByLabelText('ยกเลิก'));
+    expect(dismissSpy).toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
+    const dismissOrder = dismissSpy.mock.invocationCallOrder[0];
+    const closeOrder = onClose.mock.invocationCallOrder[0];
+    expect(dismissOrder).toBeLessThan(closeOrder);
+    dismissSpy.mockRestore();
+  });
+
+  it('FAIL-ON-REVERT: pressing Save dismisses the keyboard before onSave fires', () => {
+    const dismissSpy = jest.spyOn(Keyboard, 'dismiss');
+    const onSave = jest.fn();
+    renderSheet({ existingRecord: makeExistingRecord(), onSave });
+    fireEvent.press(screen.getByTestId('vaccine-save-btn'));
+    expect(dismissSpy).toHaveBeenCalled();
+    expect(onSave).toHaveBeenCalled();
+    const dismissOrder = dismissSpy.mock.invocationCallOrder[0];
+    const saveOrder = onSave.mock.invocationCallOrder[0];
+    expect(dismissOrder).toBeLessThan(saveOrder);
+    dismissSpy.mockRestore();
   });
 
   it('FAIL-ON-REVERT: Save is disabled when both vaccineName and date are empty', () => {

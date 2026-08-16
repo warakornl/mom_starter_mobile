@@ -109,6 +109,23 @@ describe('[Reachability] VaccineHistory registered as a Stack.Screen', () => {
     expect(block).not.toContain('route.params.dose');
     expect(block).not.toContain('route.params.administeredOn');
   });
+
+  it('BUG FIX: VaccineHistory uses headerShown: false (custom in-screen back button, not the native stack header)', () => {
+    // Every other pushed screen with a custom top bar (ManageConsents,
+    // AutoDecrementSettingsScreen, SubUnitSetupScreen) hides the native
+    // header so there is exactly ONE back affordance, rendered by the screen
+    // itself. Relying on headerBackTitle here left the screen with NO back
+    // button at all (native header is hidden app-wide via the stack default).
+    const block = extractScreenBlock(ROOT_NAVIGATOR_SRC, 'VaccineHistory');
+    expect(block).toContain('headerShown: false');
+  });
+
+  it('BUG FIX: VaccineHistory registration wires onBack={() => vaccineNav.goBack()} into VaccineRecordListScreen', () => {
+    // FAIL-ON-REVERT: without this prop wired, VaccineRecordListScreen has no
+    // way to call goBack() and the user gets stuck on the screen.
+    const block = extractScreenBlock(ROOT_NAVIGATOR_SRC, 'VaccineHistory');
+    expect(block).toMatch(/onBack=\{\(\)\s*=>\s*vaccineNav\.goBack\(\)\}/);
+  });
 });
 
 // ─── C: Handler wired in BottomTabNavigator ───────────────────────────────────

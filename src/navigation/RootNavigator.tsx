@@ -1019,13 +1019,22 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
        * NO params — SD-9: reads directly from vaccineRecordSyncStore (in-memory,
        *   offline-only MVP slice — mirrors MedicationPlans; see VaccineRecord
        *   "PROPOSED" note in syncTypes.ts — no backend endpoint yet).
+       *
+       * headerShown: false — VaccineRecordListScreen renders its OWN back
+       * button (a full-bleed custom screen, same convention as
+       * ManageConsentsScreen / AutoDecrementSettingsScreen / SubUnitSetupScreen).
+       * Bug fix (owner report 2026-08): this route previously relied on the
+       * native-stack header (title + headerBackTitle), but the native header
+       * is hidden app-wide for pushed screens — so no back affordance ever
+       * appeared and the user was stuck on this screen.
        */}
       <Stack.Screen
         name="VaccineHistory"
-        options={{ title: t('vaccine.navTitle'), headerBackTitle: t('general.back') }}
+        options={{ title: t('vaccine.navTitle'), headerShown: false }}
       >
         {({ navigation: vaccineNav }) => (
           <VaccineRecordListScreen
+            onBack={() => vaccineNav.goBack()}
             onManageConsents={() => vaccineNav.navigate('ManageConsents')}
           />
         )}

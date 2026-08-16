@@ -60,6 +60,15 @@ import type { Locale } from '../auth/types';
 
 interface VaccineRecordListScreenProps {
   onManageConsents: () => void;
+  /**
+   * Bug fix (owner report 2026-08): this screen is a full-bleed pushed
+   * screen (headerShown: false in RootNavigator, same convention as
+   * ManageConsentsScreen / AutoDecrementSettingsScreen / SubUnitSetupScreen)
+   * so it MUST render its own back button — previously it relied on the
+   * native stack header's back button, which never appeared, leaving the
+   * user stuck on this screen.
+   */
+  onBack: () => void;
 }
 
 // ─── Inline Toast component (mirrors MedicationPlanListScreen's InlineToast) ──
@@ -165,6 +174,7 @@ function displayDose(record: VaccineRecord): string | null {
 
 export function VaccineRecordListScreen({
   onManageConsents,
+  onBack,
 }: VaccineRecordListScreenProps): React.JSX.Element {
   const { t, locale } = useT();
   const { t: theme } = useTheme();
@@ -353,8 +363,18 @@ export function VaccineRecordListScreen({
   return (
     <SafeAreaView style={styles.container}>
 
-      {/* ── Top bar: title + Add ──────────────────────────────────────────── */}
+      {/* ── Top bar: back + title + Add ──────────────────────────────────── */}
       <View style={styles.topBar}>
+        <TouchableOpacity
+          testID="vaccine-back-btn"
+          style={styles.backBtn}
+          onPress={onBack}
+          accessibilityRole="button"
+          accessibilityLabel={t('general.back')}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <Text style={styles.backBtnText}>‹</Text>
+        </TouchableOpacity>
         <Text style={styles.topBarTitle} accessibilityRole="header">
           {t('vaccine.navTitle')}
         </Text>
@@ -508,14 +528,27 @@ function makeStyles(t: ThemeTokens) {
     },
 
     // ── Top bar ────────────────────────────────────────────────────────────
+    // Layout: back (leading) + title (flex:1) + Add (trailing) — mirrors
+    // SubUnitSetupScreen's navBar / backBtn / backText convention.
     topBar: {
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'space-between',
       paddingHorizontal: t.spacing[4],
       paddingVertical: 10,
     },
+    backBtn: {
+      minWidth: 48,
+      minHeight: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    backBtnText: {
+      fontFamily: t.type.label.fontFamily,
+      fontSize: 28,
+      color: t.color.accent.interactive,
+    },
     topBarTitle: {
+      flex: 1,
       fontFamily: t.type.heading2.fontFamily,
       fontSize: t.type.heading2.size,
       lineHeight: t.type.heading2.lineHeight,

@@ -51,13 +51,13 @@ function commitVaccineDate(dateStr: string) {
   fireEvent.press(screen.getByTestId('vaccine-date-modal-input-done'));
 }
 
-function renderScreen(onManageConsents = jest.fn()) {
+function renderScreen(onManageConsents = jest.fn(), onBack = jest.fn()) {
   return render(
     <SafeAreaProvider initialMetrics={{ frame: testFrame, insets: testInsets }}>
       <ThemeProvider>
         <LanguageProvider>
           <NavigationContainer>
-            <VaccineRecordListScreen onManageConsents={onManageConsents} />
+            <VaccineRecordListScreen onManageConsents={onManageConsents} onBack={onBack} />
           </NavigationContainer>
         </LanguageProvider>
       </ThemeProvider>
@@ -83,7 +83,7 @@ function OtherScreen() {
   );
 }
 
-function renderTwoScreenStack(onManageConsents = jest.fn()) {
+function renderTwoScreenStack(onManageConsents = jest.fn(), onBack = jest.fn()) {
   const navRef = createNavigationContainerRef();
   const utils = render(
     <SafeAreaProvider initialMetrics={{ frame: testFrame, insets: testInsets }}>
@@ -92,7 +92,12 @@ function renderTwoScreenStack(onManageConsents = jest.fn()) {
           <NavigationContainer ref={navRef}>
             <Stack.Navigator screenOptions={{ headerShown: false }}>
               <Stack.Screen name="Vaccine">
-                {() => <VaccineRecordListScreen onManageConsents={onManageConsents} />}
+                {() => (
+                  <VaccineRecordListScreen
+                    onManageConsents={onManageConsents}
+                    onBack={onBack}
+                  />
+                )}
               </Stack.Screen>
               <Stack.Screen name="Other" component={OtherScreen} />
             </Stack.Navigator>
@@ -115,6 +120,18 @@ beforeEach(() => {
 afterEach(() => {
   vaccineRecordSyncStore.reset();
   consentStore.reset();
+});
+
+describe('VaccineRecordListScreen — back button (bug fix: no dead-end screen)', () => {
+  it('FAIL-ON-REVERT: renders a back button wired to onBack', async () => {
+    const onBack = jest.fn();
+    renderScreen(jest.fn(), onBack);
+    await waitFor(() => expect(screen.getByTestId('vaccine-empty-state')).toBeTruthy());
+
+    const backBtn = screen.getByRole('button', { name: 'กลับ' });
+    fireEvent.press(backBtn);
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('VaccineRecordListScreen — screen states', () => {

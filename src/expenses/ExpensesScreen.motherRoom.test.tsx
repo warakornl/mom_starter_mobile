@@ -220,6 +220,30 @@ describe('ExpensesScreen — review fix: row date is formatted (พ.ศ.), not r
   });
 });
 
+describe('ExpensesScreen — BOOT-LOOP FIX Part 1: note field is base64-encoded at rest, decoded for display', () => {
+  // CRASH BUG: the note enters the SQLite persistence layer as
+  // ExpenseRecord.note, which expensesSqliteRepo.ts's note_cipher BLOB column
+  // ALWAYS treats as base64 (mirrors medication's name/dose ciphers). A raw
+  // plaintext note (what handleSave used to store) crashes on the very next
+  // write-through persist call. This test proves the RENDER side of the fix:
+  // given a note that is already base64-encoded (the shape it will actually
+  // have at rest once handleSave is fixed to encode), the row shows the
+  // DECODED plaintext, never the raw base64 string.
+  it('renders the decoded plaintext for a base64-encoded note, not the raw base64', () => {
+    const plaintext = 'ค่าฝากครรภ์';
+    const encoded = Buffer.from(plaintext, 'utf8').toString('base64');
+    (expensesSyncStore.getExpenses as jest.Mock).mockReturnValue([
+      { ...EXPENSE_ITEM, note: encoded },
+    ]);
+
+    const tree = ExpensesScreen(baseProps) as React.ReactElement;
+    const texts = collectText(tree);
+
+    expect(texts).toContain(plaintext);
+    expect(texts).not.toContain(encoded);
+  });
+});
+
 describe('ExpensesScreen — review fix: month-nav accessibilityLabels are not hardcoded English', () => {
   it('previous/next month buttons do NOT use the literal English "Previous month"/"Next month"', () => {
     const tree = ExpensesScreen(baseProps) as React.ReactElement;

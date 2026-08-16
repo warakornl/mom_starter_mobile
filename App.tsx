@@ -60,17 +60,9 @@ import { Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { SecureTokenStorage } from './src/auth/secureTokenStorage';
 import { API_BASE_URL } from './src/config';
-import { bootstrapDatabase } from './src/db/dbBootstrap';
 import { supplySyncStore } from './src/sync/supplySyncStore';
 import { expensesSyncStore } from './src/expenses/expensesSyncStore';
-import {
-  attachSupplyItemsSqlitePersistence,
-  hydrateSupplyItemsFromSqlite,
-} from './src/sync/supplyItemsSqlitePersistence';
-import {
-  attachExpensesSqlitePersistence,
-  hydrateExpensesFromSqlite,
-} from './src/sync/expensesSqlitePersistence';
+import { runOfflinePersistenceBootstrap } from './src/db/offlinePersistenceBootstrap';
 import { LanguageProvider } from './src/i18n/LanguageContext';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { consentStore } from './src/consent/consentStore';
@@ -110,23 +102,24 @@ export const navigationRef = createNavigationContainerRef<RootStackParamList>();
 
 // ─── SQLite bootstrap — MUST run before any screen reads/writes the local DB ──
 //
-// Offline-first Phase A step 2: opens (or creates) momstarter.db and runs
-// every pending migration synchronously (migrationRunner.ts — 1 migration =
-// 1 transaction). Runs at module-eval time, before any component mounts, so
-// the schema is guaranteed current by the time the first screen queries it.
-// A migration failure throws here (fatal startup error) rather than letting
-// the app run against a half-migrated schema — see dbBootstrap.ts header.
-const _dbExecutor = bootstrapDatabase();
-
-// Non-health offline persistence (Phase A step 2 scope — supplies + expenses
-// ONLY; every other collection stays in-memory-only until Phase B/KMS lands
-// per the task's hard scope limits). Attach write-through persistence BEFORE
-// any screen mounts, then hydrate the in-memory maps from the last-known
-// SQLite rows so an offline cold start shows real data, not empty lists.
-attachSupplyItemsSqlitePersistence(supplySyncStore, _dbExecutor);
-attachExpensesSqlitePersistence(expensesSyncStore, _dbExecutor);
-hydrateSupplyItemsFromSqlite(supplySyncStore, _dbExecutor);
-hydrateExpensesFromSqlite(expensesSyncStore, _dbExecutor);
+// Offline-first Phase A step 2: opens (or creates) momstarter.db, runs every
+// pending migration, attaches write-through persistence, then hydrates the
+// in-memory maps from the last-known SQLite rows so an offline cold start
+// shows real data, not empty lists (supplies + expenses ONLY; every other
+// collection stays in-memory-only until Phase B/KMS lands per the task's
+// hard scope limits).
+//
+// BOOT-LOOP FIX: this whole sequence used to run unguarded at module-eval
+// time — any throw (wedged DB file/WAL, interrupted migration, an
+// undecodable legacy row during hydrate) failed module eval itself, so the
+// splash screen never hid and the app was permanently bricked. Runs at
+// module-eval time, before any component mounts, but
+// runOfflinePersistenceBootstrap() NEVER throws — on any internal failure it
+// degrades to in-memory-only mode (supplySyncStore/expensesSyncStore stay as
+// plain in-memory stores, fully usable for the session, just not durable
+// across restart) and the app keeps booting. See
+// src/db/offlinePersistenceBootstrap.ts header for the full rationale.
+runOfflinePersistenceBootstrap(supplySyncStore, expensesSyncStore);
 
 // ─── Consent persistence setup (B1 + B2) ─────────────────────────────────────
 

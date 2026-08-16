@@ -62,6 +62,7 @@ import { v4 as uuidv4 } from 'uuid';
 import type { TokenStorage } from '../auth/tokenStorage';
 import { createExpensesSyncClient } from '../sync/syncClient';
 import { expensesSyncStore } from './expensesSyncStore';
+import { setExpensesWriteErrorHandler } from '../sync/expensesSqlitePersistence';
 import { executePush } from '../sync/pushOrchestrator';
 import type { ExpenseRecord, ExpenseCategory, RejectedRecord } from '../sync/syncTypes';
 import { useT } from '../i18n/LanguageContext';
@@ -79,6 +80,7 @@ import {
   isValidCivilDate,
 } from './expensesScreenHandlers';
 import { toCivilDate, parseCivilDate } from '../calendar/dateTimePickerFormat';
+import { encodeFieldToBase64, decodeFieldFromBase64 } from '../capture/captureScreenLogic';
 import { formatCivilDate, formatYearMonth } from '../i18n/messages';
 import type { Locale } from '../auth/types';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
@@ -691,9 +693,15 @@ function ExpenseRow({
   // of echoing "YYYY-MM-DD" verbatim — matches the form's date field pattern.
   const formattedDate = formatCivilDate(item.incurredOn, locale as Locale);
 
+  // BOOT-LOOP FIX: item.note is base64-encoded at rest (see handleSave) —
+  // decode before display/a11y label (mirrors MedicationPlanListScreen's
+  // decodeFieldFromBase64 usage). decodeFieldFromBase64 returns null for
+  // null/empty/undecodable input.
+  const decodedNote = decodeFieldFromBase64(item.note);
+
   // Screen-reader label per spec §7
   const a11yLabel = `${satangToBaht(item.amount)} ${catLabel} ${formattedDate}${
-    item.note ? ` ${item.note}` : ''
+    decodedNote ? ` ${decodedNote}` : ''
   }`;
 
   return (
@@ -709,8 +717,8 @@ function ExpenseRow({
       </View>
       <View style={rowStyles.info}>
         <Text style={rowStyles.catLabel}>{catLabel}</Text>
-        {item.note ? (
-          <Text style={rowStyles.note} numberOfLines={2}>{item.note}</Text>
+        {decodedNote ? (
+          <Text style={rowStyles.note} numberOfLines={2}>{decodedNote}</Text>
         ) : (
           <Text style={rowStyles.noNote}>{t('expenses.noNote')}</Text>
         )}
@@ -972,6 +980,18 @@ export function ExpensesScreen({ tokenStorage, apiBaseUrl }: ExpensesScreenProps
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // BOOT-LOOP FIX Part (c): register/unregister this screen as the current
+  // recipient of expenses SQLite write-through failures (attach() happens
+  // once at App.tsx boot, long before this screen mounts — see
+  // expensesSqlitePersistence.ts's setExpensesWriteErrorHandler doc comment).
+  // Surfaces via the same visible-retry syncError banner already used for
+  // sync push/pull errors, rather than crashing.
+  useEffect(() => {
+    setExpensesWriteErrorHandler(() => setSyncError(t('expenses.syncError')));
+    return () => setExpensesWriteErrorHandler(undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t]);
+
   useEffect(() => {
     function handleAppState(next: AppStateStatus): void {
       if (next === 'active') {
@@ -1017,7 +1037,10 @@ export function ExpensesScreen({ tokenStorage, apiBaseUrl }: ExpensesScreenProps
       amountBaht: satangToInputString(item.amount),
       category: item.category,
       incurredOn: item.incurredOn,
-      note: item.note ?? '',
+      // BOOT-LOOP FIX: item.note is base64-encoded at rest — decode for the
+      // editable TextInput (mirrors MedicationPlanFormSheet's
+      // decodeFieldFromBase64 usage when loading an existing plan for edit).
+      note: decodeFieldFromBase64(item.note) ?? '',
     });
     setFormVisible(true);
   }
@@ -1046,7 +1069,11 @@ export function ExpensesScreen({ tokenStorage, apiBaseUrl }: ExpensesScreenProps
         amount: satang,
         category: form.category,
         incurredOn: form.incurredOn,
-        note: form.note.trim() || null,
+        // BOOT-LOOP FIX: note_cipher (expensesSqliteRepo.ts) always decodes
+        // this field as base64 — must encode here, mirrors the
+        // medication/capture pattern (encodeFieldToBase64), never store raw
+        // plaintext (a plaintext note throws atob() on the next persist).
+        note: form.note.trim() ? encodeFieldToBase64(form.note.trim()) : null,
         updatedAt: now,
       };
       expensesSyncStore.enqueueUpdate(updated);
@@ -1057,7 +1084,7 @@ export function ExpensesScreen({ tokenStorage, apiBaseUrl }: ExpensesScreenProps
         amount: satang,
         category: form.category,
         incurredOn: form.incurredOn,
-        note: form.note.trim() || null,
+        note: form.note.trim() ? encodeFieldToBase64(form.note.trim()) : null,
         clientId: uuidv4(),
         version: 0, // create sentinel per contract §5
         createdAt: now,

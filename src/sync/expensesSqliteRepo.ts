@@ -111,9 +111,31 @@ export function upsertExpenseRow(db: SqliteExecutor, item: ExpenseRecord, dirty:
   );
 }
 
-/** Reads every persisted expenses row (including tombstones — mirrors recordMap). */
+/**
+ * Reads every persisted expenses row (including tombstones — mirrors
+ * recordMap).
+ *
+ * Part (b) defense-in-depth (boot-loop fix): rowToRecord() cannot throw for
+ * any currently-possible input (bytesToBase64 has no fallible decode step),
+ * but a future change here (e.g. real AES-GCM decryption, which CAN throw on
+ * a corrupt/legacy row) must never be allowed to abort reading the rest of
+ * the table on cold-start hydrate. Each row is mapped independently; a row
+ * that throws is quarantined (skipped, logged with NO row content) rather
+ * than propagating up through hydrateExpensesFromSqlite() and bricking boot.
+ */
 export function loadAllExpenses(db: SqliteExecutor): ExpenseRecord[] {
-  return db.queryAll<ExpenseRow>('SELECT * FROM expenses').map(rowToRecord);
+  const rows = db.queryAll<ExpenseRow>('SELECT * FROM expenses');
+  const records: ExpenseRecord[] = [];
+  for (const row of rows) {
+    try {
+      records.push(rowToRecord(row));
+    } catch {
+      // Never log row content (id is non-sensitive; note/amount/etc. are not
+      // included in this message).
+      console.warn('[expensesSqliteRepo] loadAllExpenses: skipping an unreadable row');
+    }
+  }
+  return records;
 }
 
 /** Enqueues one mutation into sync_outbox_expenses (record_id + op only — §3 join-at-drain). */

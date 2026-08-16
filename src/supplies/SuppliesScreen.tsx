@@ -64,6 +64,7 @@ import { useT } from '../i18n/LanguageContext';
 import { interpolate } from '../i18n/messages';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { KeyboardAwareFormSheet } from '../keyboard/KeyboardAwareFormSheet';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export interface SuppliesScreenProps {
@@ -181,7 +182,16 @@ function SupplyFormModal({
       presentationStyle="pageSheet"
       onRequestClose={onCancel}
     >
-      <SafeAreaView style={formStyles.container}>
+      {/*
+       * iOS pageSheet is a DETACHED native UIViewController — the root
+       * <KeyboardProvider> (App.tsx) can't observe keyboard events in this
+       * detached VC's window, so KeyboardAwareFormSheet below never insets.
+       * Nesting a second, self-contained KeyboardProvider here gives this
+       * sheet its own native keyboard tracking (see ExpensesScreen's
+       * ExpenseFormModal for the full rationale — identical fix).
+       */}
+      <KeyboardProvider>
+        <SafeAreaView style={formStyles.container}>
         <View style={formStyles.header}>
           <Text style={formStyles.title}>
             {isEdit ? t('supplies.editTitle') : t('supplies.addTitle')}
@@ -267,7 +277,8 @@ function SupplyFormModal({
             onSubmitEditing={() => { /* done = dismiss only, no auto-submit (spec §3) */ }}
           />
         </KeyboardAwareFormSheet>
-      </SafeAreaView>
+        </SafeAreaView>
+      </KeyboardProvider>
     </Modal>
   );
 }

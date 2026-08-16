@@ -86,6 +86,7 @@ import type { Locale } from '../auth/types';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { ReceiptIcon } from '../icons/ReceiptIcon';
 import { KeyboardAwareFormSheet } from '../keyboard/KeyboardAwareFormSheet';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -261,7 +262,21 @@ function ExpenseFormModal({
       presentationStyle="pageSheet"
       onRequestClose={onCancel}
     >
-      <SafeAreaView style={formStyles.container}>
+      {/*
+       * iOS pageSheet is presented as a DETACHED native UIViewController with
+       * its own view hierarchy — the root <KeyboardProvider> (App.tsx) is
+       * mounted on the app's root VC and its native KeyboardControllerView
+       * cannot observe keyboard events in this detached VC's window, so
+       * KeyboardAwareFormSheet below never insets and the keyboard covers
+       * the amount field. Nesting a second, self-contained KeyboardProvider
+       * here gives this sheet its own native keyboard tracking. Confirmed
+       * safe/idempotent: KeyboardProvider owns no module-level/global state —
+       * each instance creates its own KeyboardContext + native
+       * KeyboardControllerView, so nesting simply shadows the outer context
+       * for this subtree (no conflict with the outer provider).
+       */}
+      <KeyboardProvider>
+        <SafeAreaView style={formStyles.container}>
         <View style={formStyles.header}>
           <TouchableOpacity onPress={onCancel} accessibilityRole="button" accessibilityLabel={t('general.cancel')}>
             <Text style={formStyles.cancelBtn}>{t('general.cancel')}</Text>
@@ -366,7 +381,8 @@ function ExpenseFormModal({
             </Text>
           </View>
         </KeyboardAwareFormSheet>
-      </SafeAreaView>
+        </SafeAreaView>
+      </KeyboardProvider>
 
       {/* ── Date picker — Android: dialog rendered directly ── */}
       {Platform.OS === 'android' && showDatePicker && (

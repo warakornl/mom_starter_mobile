@@ -43,6 +43,15 @@ jest.mock('../keyboard/KeyboardAwareFormSheet', () => ({
   KeyboardAwareFormSheet: 'KeyboardAwareFormSheet',
 }));
 
+// SupplyFormModal now nests its own KeyboardProvider (pageSheet detached-VC
+// fix) — mocked to a passthrough for the same reason as KeyboardAwareFormSheet
+// above (real native/Reanimated code; this test tree-walks JSX, it never
+// mounts). Real behavior covered by an on-device check (see task notes) plus
+// KeyboardAwareFormSheet.rntl.test.tsx for the shared wrapper's own render path.
+jest.mock('react-native-keyboard-controller', () => ({
+  KeyboardProvider: 'KeyboardProvider',
+}));
+
 jest.mock('../i18n/LanguageContext', () => ({
   useT: jest.fn(() => ({
     t: (k: string) => k,

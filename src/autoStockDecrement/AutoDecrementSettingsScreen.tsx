@@ -237,8 +237,17 @@ export function AutoDecrementSettingsScreen(
     if (enabled) {
       const section = ACTIVITY_SECTIONS.find((s) => s.activityType === mapping.activityType);
       if (section && !hasAllConsents(section.requiredConsents)) {
-        // Consent missing: do not enqueue. The UI already shows the consent advisory
-        // (via consentGranted=false above), so no additional UI action needed here.
+        // Bug A fix: consent is missing (e.g. revoked, or a stale sync record
+        // between render and tap). The old code silently `return`ed here — the
+        // controlled <Switch value={mapping.enabled}> just bounced back to OFF
+        // with zero feedback, so the mother had no idea why enabling failed.
+        // The gate itself is UNCHANGED (still never enqueues enabled:true
+        // without consent) — this only adds non-silent routing to the consent
+        // flow, mirroring MedicationPlanFormSheet's consentNudge → onManageConsents
+        // pattern. Route to the first missing required consent so the mother
+        // can actually grant it and come back to enable the toggle.
+        const missing = section.requiredConsents.find((c) => !consentStore.isGranted(c));
+        onNavigateConsent?.(missing ?? section.requiredConsents[0]!);
         return;
       }
     }

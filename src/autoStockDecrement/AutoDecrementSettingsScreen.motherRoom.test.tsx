@@ -525,6 +525,130 @@ describe('AutoDecrementSettingsScreen — review fix: toggle/unlink trigger a re
   });
 });
 
+describe('AutoDecrementSettingsScreen — Bug A fix: toggle-enable with missing consent is non-silent', () => {
+  // ROOT CAUSE: handleToggle's consent guard (`if (enabled) { ... if (!hasAllConsents(...)) return; }`)
+  // silently `return`ed when a required consent was missing. The controlled
+  // <Switch value={mapping.enabled}> then just bounced back to OFF with
+  // ZERO feedback — the mother has no idea why enabling didn't work.
+  // Realistic trigger: consent is revoked (or a stale sync record renders a
+  // row) between the render that showed the Switch and the tap that fires
+  // onValueChange — hasAllConsents is re-checked live inside the handler.
+  //
+  // FAIL-ON-REVERT: if handleToggle goes back to a bare silent `return`
+  // (no onNavigateConsent call), the "does NOT silently no-op" test fails
+  // because onNavigateConsent is never invoked.
+
+  it('does NOT silently no-op: tapping enable with a missing required consent invokes onNavigateConsent (routes to consent flow)', () => {
+    const { consumptionMappingStore } = require('./consumptionMappingStore');
+    (consumptionMappingStore.getAll as jest.Mock).mockReturnValueOnce([DIAPER_MAPPING]);
+    const { consentStore } = require('../consent/consentStore');
+    // Consent granted at render time so the row + Switch actually render.
+    (consentStore.isGranted as jest.Mock).mockImplementation(() => true);
+
+    const onNavigateConsent = jest.fn();
+    const tree = AutoDecrementSettingsScreen({
+      ...baseProps,
+      onNavigateConsent,
+    }) as React.ReactElement;
+    const switches = findAll(tree, (el) =>
+      (el.props as Record<string, unknown>).accessibilityRole === 'switch',
+    );
+    expect(switches.length).toBeGreaterThan(0);
+    const onValueChange = (switches[0]!.props as Record<string, unknown>)
+      .onValueChange as (v: boolean) => void;
+
+    // Simulate consent becoming unavailable between render and tap (live
+    // re-check inside handleToggle, same hasAllConsents() call it always made).
+    (consentStore.isGranted as jest.Mock).mockImplementation(() => false);
+
+    onValueChange(true);
+
+    // Non-silent: the missing-consent nudge/navigation must fire.
+    expect(onNavigateConsent).toHaveBeenCalledTimes(1);
+    expect(onNavigateConsent).toHaveBeenCalledWith(
+      expect.stringMatching(/^(general_health|infant_feeding)$/),
+    );
+
+    (consentStore.isGranted as jest.Mock).mockImplementation(() => true);
+  });
+
+  it('still does NOT enable without consent: enqueueUpdate({enabled:true}) is never called when consent is missing (gate intact)', () => {
+    const { consumptionMappingStore } = require('./consumptionMappingStore');
+    (consumptionMappingStore.enqueueUpdate as jest.Mock).mockClear();
+    (consumptionMappingStore.getAll as jest.Mock).mockReturnValueOnce([DIAPER_MAPPING]);
+    const { consentStore } = require('../consent/consentStore');
+    (consentStore.isGranted as jest.Mock).mockImplementation(() => true);
+
+    const onNavigateConsent = jest.fn();
+    const tree = AutoDecrementSettingsScreen({
+      ...baseProps,
+      onNavigateConsent,
+    }) as React.ReactElement;
+    const switches = findAll(tree, (el) =>
+      (el.props as Record<string, unknown>).accessibilityRole === 'switch',
+    );
+    const onValueChange = (switches[0]!.props as Record<string, unknown>)
+      .onValueChange as (v: boolean) => void;
+
+    (consentStore.isGranted as jest.Mock).mockImplementation(() => false);
+
+    onValueChange(true);
+
+    // The gate must still hold: no enqueueUpdate with enabled:true under
+    // missing consent — this proves the fix does NOT bypass/weaken CONSENT-1.
+    expect(consumptionMappingStore.enqueueUpdate).not.toHaveBeenCalled();
+
+    (consentStore.isGranted as jest.Mock).mockImplementation(() => true);
+  });
+
+  it('does not throw when onNavigateConsent is omitted (defensive — optional prop)', () => {
+    const { consumptionMappingStore } = require('./consumptionMappingStore');
+    (consumptionMappingStore.getAll as jest.Mock).mockReturnValueOnce([DIAPER_MAPPING]);
+    const { consentStore } = require('../consent/consentStore');
+    (consentStore.isGranted as jest.Mock).mockImplementation(() => true);
+
+    const tree = AutoDecrementSettingsScreen(baseProps) as React.ReactElement;
+    const switches = findAll(tree, (el) =>
+      (el.props as Record<string, unknown>).accessibilityRole === 'switch',
+    );
+    const onValueChange = (switches[0]!.props as Record<string, unknown>)
+      .onValueChange as (v: boolean) => void;
+
+    (consentStore.isGranted as jest.Mock).mockImplementation(() => false);
+
+    expect(() => onValueChange(true)).not.toThrow();
+
+    (consentStore.isGranted as jest.Mock).mockImplementation(() => true);
+  });
+
+  it('with all consents present, enabling still persists (enqueueUpdate called with enabled:true, gate does not block the happy path)', () => {
+    const { consumptionMappingStore } = require('./consumptionMappingStore');
+    (consumptionMappingStore.enqueueUpdate as jest.Mock).mockClear();
+    (consumptionMappingStore.getAll as jest.Mock).mockReturnValueOnce([DIAPER_MAPPING]);
+    const { consentStore } = require('../consent/consentStore');
+    (consentStore.isGranted as jest.Mock).mockImplementation(() => true);
+
+    const onNavigateConsent = jest.fn();
+    const tree = AutoDecrementSettingsScreen({
+      ...baseProps,
+      onNavigateConsent,
+    }) as React.ReactElement;
+    const switches = findAll(tree, (el) =>
+      (el.props as Record<string, unknown>).accessibilityRole === 'switch',
+    );
+    const onValueChange = (switches[0]!.props as Record<string, unknown>)
+      .onValueChange as (v: boolean) => void;
+
+    onValueChange(true);
+
+    expect(consumptionMappingStore.enqueueUpdate).toHaveBeenCalledTimes(1);
+    expect(consumptionMappingStore.enqueueUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ enabled: true }),
+    );
+    expect(onNavigateConsent).not.toHaveBeenCalled();
+  });
+});
+
 describe('AutoDecrementSettingsScreen — bug fix: footer/bottom safe-area space (Bug #3a)', () => {
   // ROOT CAUSE (owner report "ไม่เว้นที่ไว้ให้ footer"): the screen root was a
   // plain react-native View — no SafeAreaView, no bottom-inset handling — so

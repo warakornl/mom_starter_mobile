@@ -21,6 +21,20 @@
 
 // ─── Mocks ────────────────────────────────────────────────────────────────────
 
+// Bug B fix: the amount TextInput now holds a local draft-string useState so
+// the field can be cleared/retyped without snapping back to the last
+// committed numeric value. Plain-function-call harness has no fiber/
+// reconciler, so useState is shimmed the same way AutoDecrementSettingsScreen's
+// suite does it — one useState call per invocation resolves to [init, spy],
+// matching a "fresh mount" (initial draft = String(amount)).
+jest.mock('react', () => {
+  const actual = jest.requireActual<typeof import('react')>('react');
+  return {
+    ...actual,
+    useState: jest.fn((init: unknown) => [init, jest.fn()]),
+  };
+});
+
 jest.mock('react-native', () => ({
   View: 'View',
   Text: 'Text',
@@ -204,6 +218,113 @@ describe('FormulaFeedSection — active / inactive states', () => {
     expect(texts).not.toContain('formulaFeed.amountLabel');
 
     (consentStore.isGranted as jest.Mock).mockImplementation(() => true);
+  });
+});
+
+describe('FormulaFeedSection — Bug B fix: amount field can be cleared and retyped', () => {
+  // ROOT CAUSE: the amount TextInput was fully controlled by the parent's
+  // numeric `amount` prop (value={String(amount)}). Clearing the field
+  // produced text="" → parseInt("")=NaN → the `!isNaN(n) && n >= 0` guard
+  // was false → onAmountChange was never called → the controlled value
+  // snapped straight back to the last committed number. The mother could
+  // never actually clear/retype the field.
+  //
+  // FAIL-ON-REVERT: if onChangeText goes back to only committing on valid
+  // parseInt results (no draft state, no empty-string handling), the first
+  // two assertions in each test below fail because either (a) the TextInput's
+  // `value` is no longer sourced from local draft state (it stays pinned to
+  // String(amount)) or (b) onAmountChange is never invoked for the empty
+  // intermediate value.
+
+  it('clearing the field to "" does not throw and does not silently refuse the change (onAmountChange or draft-state setter fires)', () => {
+    const onAmountChange = jest.fn();
+    const setStateSpy = jest.fn();
+    const useStateMock = React.useState as unknown as jest.Mock;
+    useStateMock.mockReturnValueOnce(['1', setStateSpy]); // draft = "1" (seeded from amount=1)
+
+    const tree = FormulaFeedSection({
+      ...activeProps,
+      amount: 1,
+      onAmountChange,
+    }) as React.ReactElement;
+    const input = findAll(tree, (el) => el.type === 'TextInput')[0]!;
+    const onChangeText = (input.props as Record<string, unknown>).onChangeText as (t: string) => void;
+
+    expect(() => onChangeText('')).not.toThrow();
+
+    // The draft-state setter must be called with the new (empty) text —
+    // this is what lets the TextInput visually show "" instead of snapping
+    // back to "1". The old buggy handler never called any setter for "".
+    expect(setStateSpy).toHaveBeenCalledWith('');
+  });
+
+  it('the TextInput value is sourced from local draft state, not directly from String(amount) (so it can differ mid-edit)', () => {
+    const setStateSpy = jest.fn();
+    const useStateMock = React.useState as unknown as jest.Mock;
+    // Simulate: parent's committed amount is still 1, but the draft has
+    // already been cleared to "" by a prior onChangeText('') call.
+    useStateMock.mockReturnValueOnce(['', setStateSpy]);
+
+    const tree = FormulaFeedSection({
+      ...activeProps,
+      amount: 1,
+    }) as React.ReactElement;
+    const input = findAll(tree, (el) => el.type === 'TextInput')[0]!;
+    const value = (input.props as Record<string, unknown>).value;
+
+    // Old bug: value was always String(amount) === "1" — could never show "".
+    expect(value).toBe('');
+  });
+
+  it('clear "1" then type "3" — draft state updates to "3" and onAmountChange commits the numeric value 3', () => {
+    const onAmountChange = jest.fn();
+    const setStateSpy = jest.fn();
+    const useStateMock = React.useState as unknown as jest.Mock;
+    useStateMock.mockReturnValueOnce(['1', setStateSpy]);
+
+    const tree = FormulaFeedSection({
+      ...activeProps,
+      amount: 1,
+      onAmountChange,
+    }) as React.ReactElement;
+    const input = findAll(tree, (el) => el.type === 'TextInput')[0]!;
+    const onChangeText = (input.props as Record<string, unknown>).onChangeText as (t: string) => void;
+
+    onChangeText('3');
+
+    expect(setStateSpy).toHaveBeenCalledWith('3');
+    expect(onAmountChange).toHaveBeenCalledWith(3);
+  });
+
+  it('preserves the numeric contract: onAmountChange is never called with NaN or a negative number', () => {
+    const onAmountChange = jest.fn();
+    const setStateSpy = jest.fn();
+    const useStateMock = React.useState as unknown as jest.Mock;
+    useStateMock.mockReturnValueOnce(['1', setStateSpy]);
+
+    const tree = FormulaFeedSection({
+      ...activeProps,
+      amount: 1,
+      onAmountChange,
+    }) as React.ReactElement;
+    const input = findAll(tree, (el) => el.type === 'TextInput')[0]!;
+    const onChangeText = (input.props as Record<string, unknown>).onChangeText as (t: string) => void;
+
+    onChangeText('abc'); // non-numeric — must never commit NaN
+    onChangeText('-5'); // negative — must never commit a negative number
+
+    onAmountChange.mock.calls.forEach(([n]) => {
+      expect(Number.isNaN(n)).toBe(false);
+      expect(n).toBeGreaterThanOrEqual(0);
+    });
+  });
+
+  it('keyboardType, maxLength stay unchanged (number-pad, 3)', () => {
+    const tree = FormulaFeedSection(activeProps) as React.ReactElement;
+    const input = findAll(tree, (el) => el.type === 'TextInput')[0]!;
+    const props = input.props as Record<string, unknown>;
+    expect(props.keyboardType).toBe('number-pad');
+    expect(props.maxLength).toBe(3);
   });
 });
 

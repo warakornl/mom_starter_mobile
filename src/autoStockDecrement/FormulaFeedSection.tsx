@@ -29,7 +29,7 @@
  *   auto-stock-decrement-functional.md §T-F.
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -92,6 +92,23 @@ export function FormulaFeedSection(props: FormulaFeedSectionProps): React.JSX.El
   const { t } = useT();
   const { t: theme } = useTheme();
   const styles = makeStyles(theme);
+
+  // Bug B fix: the amount TextInput used to be fully controlled by the
+  // parent's numeric `amount` (value={String(amount)}). Clearing the field
+  // produced text="" → parseInt("")=NaN → the old guard `!isNaN(n) && n >= 0`
+  // was false → onAmountChange was never called → the controlled value
+  // snapped straight back to the last committed number, so the mother could
+  // never actually clear/retype it (it "looked frozen").
+  //
+  // Fix: hold an editable local string draft for the input's `value`. Every
+  // keystroke updates the draft immediately (so the field always reflects
+  // what the mother is typing, including empty/in-progress states like "").
+  // A coerced number is committed to the parent via onAmountChange on every
+  // change: empty or non-numeric text commits 0 (a valid, explicit "cleared"
+  // value); valid non-negative integers commit as-is. The >=0 constraint and
+  // keyboardType/maxLength are unchanged — parent's numeric `amount` contract
+  // is preserved (onAmountChange only ever receives a non-negative integer).
+  const [amountDraft, setAmountDraft] = useState(String(amount));
 
   // Synchronous consent check (offline-first — consentStore is always in-memory)
   const consentGranted = formulaFeedConsentGranted();
@@ -159,12 +176,19 @@ export function FormulaFeedSection(props: FormulaFeedSectionProps): React.JSX.El
            */}
           <TextInput
             style={styles.amountInput}
-            value={String(amount)}
+            value={amountDraft}
             onChangeText={(text) => {
+              // Always update the draft first so the field visually reflects
+              // exactly what the mother typed (including "" mid-edit) —
+              // this is what stops the "can't clear it" freeze.
+              setAmountDraft(text);
               const n = parseInt(text, 10);
-              if (!isNaN(n) && n >= 0) {
-                onAmountChange(n);
-              }
+              // Empty/invalid text commits 0 (explicit cleared value) rather
+              // than silently refusing the change; valid non-negative
+              // integers commit as-is. Parent's numeric contract (>=0,
+              // integer) is preserved either way.
+              const committed = !isNaN(n) && n >= 0 ? n : 0;
+              onAmountChange(committed);
             }}
             keyboardType="number-pad"
             placeholder={t('formulaFeed.amountPlaceholder')}

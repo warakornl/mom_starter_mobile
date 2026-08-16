@@ -526,40 +526,54 @@ export function DoctorPdfScreen({
             // if a background event races this same microtask window.
             builderStateRef.current = { ...builderStateRef.current, phase: 'generating' };
 
-            // Hardening gap 1 (mobile-reviewer/appsec 🟡, flagged alongside
-            // 27671d9): 27671d9 correctly stopped treating a background
-            // event DURING stepup_prompting as an abandon (the OS Face ID
-            // sheet itself resigns the app active). But if that background
-            // persists all the way through to authenticate() resolving
-            // SUCCESS — i.e. the user backgrounded the app (home button)
-            // while Face ID was up and it still authenticated — the gate
-            // was proceeding straight into GENERATING and assembling/
-            // decrypting health data while the app is not foregrounded,
-            // violating AC-8's intent (no health assembly for a user who
-            // has left). Check the live AppState signal at the exact
-            // PROMPTING->GENERATING transition (same appStateRef the
-            // abandon-guard above uses — no new health-data read): if the
-            // app is currently backgrounded/inactive at this instant, treat
-            // it exactly like the existing background-abandon path (bump
-            // the attempt token so any pending resolution is superseded,
-            // clear in-flight, invalidate the just-consumed authorization)
-            // instead of committing to 'generating'. The assembler below
-            // still runs synchronously (runGatedPdfBuild always calls it
-            // once authenticated — unchanged, no new health-data access
-            // added here), but its result is discarded by the myAttempt /
-            // invalidatedReason checks in the resolution handler below,
-            // exactly as an ordinary mid-GENERATING background does — the
-            // user simply has to re-initiate from Builder once foregrounded.
-            if (/inactive|background/.test(appStateRef.current)) {
-              stepUpAttemptRef.current += 1; // supersede this attempt's resolution
-              stepUpInFlightRef.current = false;
-              if (stepUpAuthRef.current) {
-                stepUpAuthRef.current = invalidateAuthorization(stepUpAuthRef.current, 'background');
-              }
-              builderStateRef.current = { ...builderStateRef.current, phase: 'builder' };
-              setBuilderState((prev) => applyStepUpCancelled(prev));
-              return;
-            }
+            // Hardening gap 1 — REVERTED (device regression, f4d1e31).
+            //
+            // f4d1e31 added a synchronous check here: if appStateRef.current
+            // still read inactive/background at the exact PROMPTING->
+            // GENERATING transition, abort the attempt instead of
+            // committing to 'generating' — intended to stop health-data
+            // assembly for a user who backgrounded the app while Face ID
+            // was up but still authenticated (AC-8's intent).
+            //
+            // On a real device this broke EVERY successful Face ID unlock:
+            // presenting the OS Face ID sheet fires inactive/background on
+            // appStateRef (27671d9 already established this is NOT a real
+            // abandon), and when the sheet is dismissed on success, the
+            // AppState 'active' event is delivered ASYNCHRONOUSLY by the OS
+            // — it is not guaranteed to arrive before authenticate()
+            // resolves and this onStateChange('GENERATING') callback runs,
+            // which happens synchronously in the same microtask
+            // (pdfStepUpOrdering.ts:47-58 — 'GENERATING' is dispatched
+            // immediately after the gate resolves 'authenticated', with no
+            // await in between). So appStateRef.current was still stale at
+            // 'inactive'/'background' at this exact instant on every real
+            // device, and the check above wrongly aborted every legitimate
+            // success — tap Preview -> Face ID -> authenticate -> silently
+            // back to Builder, no preview, ever. Every pre-existing test in
+            // this suite happened to fire an explicit 'active' AppState
+            // event before resolving auth, which is why none of them caught
+            // this in CI.
+            //
+            // appStateRef alone cannot reliably distinguish "the transient
+            // Face-ID sheet dismissal, 'active' not yet delivered" from "a
+            // real background that happens to still be in flight" — so this
+            // synchronous abort has been removed rather than patched. Do
+            // NOT re-add an appStateRef check at this transition.
+            //
+            // The genuine "user really backgrounded during GENERATING" case
+            // remains covered by the AppState effect above (~line 296-360),
+            // which fires on inactive/background while phase !==
+            // 'stepup_prompting' and bumps the attempt token — that guard
+            // is unaffected by this revert and still abandons a real
+            // mid-GENERATING background.
+            //
+            // Residual 🟡 (pre-existing, tracked, NOT reintroduced here):
+            // the assembler can still briefly decode health data in memory
+            // while the app is backgrounded before an in-flight-abandon
+            // discards the result (never displayed) — fixing that requires
+            // moving the check into assembleReportHtml itself (aborting
+            // before any store read), not a synchronous appStateRef check
+            // at this transition.
 
             // Task #94 item 4 (F-1): create + immediately consume the real
             // StepUpAuthorization record (S-6 item 1 — consumption on entry

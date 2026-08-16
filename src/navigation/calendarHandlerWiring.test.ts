@@ -154,6 +154,7 @@ jest.mock('../auth/loginSuccessToast',             () => ({ setPendingLoginSucce
 jest.mock('../pregnancy/ProfileSetupScreen',       () => ({ ProfileSetupScreen: jest.fn(() => null) }));
 jest.mock('../pregnancy/ProfileEditScreen',        () => ({ ProfileEditScreen: jest.fn(() => null) }));
 jest.mock('../pregnancy/ProfileInfoEditScreen',    () => ({ ProfileInfoEditScreen: jest.fn(() => null) }));
+jest.mock('../vaccine/VaccineRecordListScreen', () => ({ VaccineRecordListScreen: jest.fn(() => null) }));
 jest.mock('../pregnancy/BirthEventScreen',         () => ({ BirthEventScreen: jest.fn(() => null) }));
 jest.mock('../settings/SettingsScreen',            () => ({ SettingsScreen: jest.fn(() => null) }));
 jest.mock('../kickCount/KickCountHomeScreen',      () => ({ KickCountHomeScreen: jest.fn(() => null) }));

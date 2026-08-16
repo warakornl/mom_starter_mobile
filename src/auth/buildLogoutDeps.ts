@@ -33,6 +33,7 @@ import { expensesSyncStore } from '../expenses/expensesSyncStore';
 import { selfLogSyncStore } from '../selfLog/selfLogSyncStore';
 import { medicationPlanSyncStore } from '../medication/medicationPlanSyncStore';
 import { medicationLogSyncStore } from '../medication/medicationLogSyncStore';
+import { vaccineRecordSyncStore } from '../vaccine/vaccineRecordSyncStore';
 import { consumptionMappingStore } from '../autoStockDecrement/consumptionMappingStore';
 import { stockDecrementMarkerStore } from '../autoStockDecrement/stockDecrementMarkerStore';
 import { lifecycleSnapshotStore } from '../pregnancy/lifecycleSnapshotStore';
@@ -78,6 +79,7 @@ export function buildCommonLogoutDeps(): CommonLogoutDeps {
     resetSelfLogStore: () => selfLogSyncStore.reset(),
     resetMedicationPlanStore: () => medicationPlanSyncStore.reset(),
     resetMedicationLogStore: () => medicationLogSyncStore.reset(),
+    resetVaccineRecordStore: () => vaccineRecordSyncStore.reset(),
     resetConsumptionMappingStore: () => consumptionMappingStore.reset(),
     resetStockDecrementMarkerStore: () => stockDecrementMarkerStore.reset(),
     resetConsentQueue: () => resetConsentQueue(),

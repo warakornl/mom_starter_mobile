@@ -65,6 +65,7 @@ import { setPendingLoginSuccessToast } from '../auth/loginSuccessToast';
 import { ProfileSetupScreen } from '../pregnancy/ProfileSetupScreen';
 import { ProfileEditScreen } from '../pregnancy/ProfileEditScreen';
 import { ProfileInfoEditScreen } from '../pregnancy/ProfileInfoEditScreen';
+import { VaccineRecordListScreen } from '../vaccine/VaccineRecordListScreen';
 import { BirthEventScreen } from '../pregnancy/BirthEventScreen';
 import { StopTrackingConfirmScreen } from '../pregnancy/StopTrackingConfirmScreen';
 import { ReopenConfirmScreen } from '../pregnancy/ReopenConfirmScreen';
@@ -1008,6 +1009,24 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
                   navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] }),
               });
             }}
+          />
+        )}
+      </Stack.Screen>
+
+      {/* VaccineHistory — mother's vaccine history list + add/edit (ประวัติการฉีดวัคซีน).
+       *
+       * Entry: ProfileHubScreen > "ประวัติการฉีดวัคซีน" row (lifecycle-agnostic).
+       * NO params — SD-9: reads directly from vaccineRecordSyncStore (in-memory,
+       *   offline-only MVP slice — mirrors MedicationPlans; see VaccineRecord
+       *   "PROPOSED" note in syncTypes.ts — no backend endpoint yet).
+       */}
+      <Stack.Screen
+        name="VaccineHistory"
+        options={{ title: t('vaccine.navTitle'), headerBackTitle: t('general.back') }}
+      >
+        {({ navigation: vaccineNav }) => (
+          <VaccineRecordListScreen
+            onManageConsents={() => vaccineNav.navigate('ManageConsents')}
           />
         )}
       </Stack.Screen>

@@ -28,6 +28,16 @@
  *                         occurrenceTime floating-civil bucket key (FLAG-1/D5);
  *                         loggedAt = response-only absolute UTC; gated
  *                         cloud_storage + general_health)
+ *   - vaccineRecords     (PROPOSED — mirrors medicationPlans exactly: mutable
+ *                         LWW; vaccineName/brand/dose opaque base64 ciphertext
+ *                         (ruling-4 posture); administeredOn floating-civil
+ *                         YYYY-MM-DD plaintext; gated cloud_storage +
+ *                         general_health. NOT YET in api-contract.md — added
+ *                         here by rn-mobile-dev to unblock an offline-only
+ *                         MVP slice (mother's vaccine history, Profile menu).
+ *                         Push/pull wiring to a real backend endpoint requires
+ *                         solution-architect + system-analyst contract sign-off
+ *                         before this collection goes over the wire.)
  *
  * Key contract rules encoded here:
  *   - push: three-bucket changes (created/updated/deleted)
@@ -862,6 +872,75 @@ export interface ConsumptionMappingRecord {
   deletedAt?: string | null;
 }
 
+// ─── VaccineRecord (PROPOSED — see file header note) ──────────────────────────
+//
+// Mother's vaccine history (ประวัติการฉีดวัคซีน) — Profile menu feature.
+// Mirrors MedicationPlan 1:1 in posture: mutable LWW, sensitive free-text
+// fields opaque base64 (ruling-4 posture), administeredOn plaintext (a date
+// alone is not sensitive on its own, matches expenses.incurredOn precedent).
+//
+// NOT YET in api-contract.md — this shape is a PROPOSAL by rn-mobile-dev to
+// unblock an offline-only MVP list+form. Flag to solution-architect /
+// system-analyst before wiring push/pull to a real backend endpoint.
+
+/**
+ * VaccineRecordInput — write-side payload for a vaccine record create/update.
+ *
+ * Mutable record → LWW (like MedicationPlanInput/expenses).
+ *
+ * Security (ruling-4 posture, mirrors MedicationPlanInput):
+ *   vaccineName and brand are opaque base64 strings (MVP: plaintext-bytes-as-base64).
+ *   dose is opaque base64 (free-text amount, e.g. "0.5 มล.").
+ *   administeredOn is plaintext floating-civil "YYYY-MM-DD" (a bare date is
+ *   not itself sensitive — same posture as expenses.incurredOn).
+ *   NEVER log vaccineName, brand, or dose (SD-2 / SD-5).
+ *
+ * MOTHER-health: gated cloud_storage (whole-batch) + general_health (per-collection).
+ */
+export interface VaccineRecordInput {
+  /** Opaque base64 ciphertext (ruling-4). Required on live rows. Verbatim, never parsed. */
+  vaccineName: string;
+  /** Floating-civil "YYYY-MM-DD" — date the vaccine was administered. Required, plaintext. */
+  administeredOn: string;
+  /** Opaque base64 ciphertext. Optional — manufacturer/brand text. */
+  brand?: string | null;
+  /** Opaque base64 ciphertext. Optional — dose/amount text (e.g. "0.5 มล."). */
+  dose?: string | null;
+}
+
+/**
+ * VaccineRecord — full vaccine record including the <sync> block.
+ *
+ * Returned by sync/pull (once a backend endpoint exists — see PROPOSED note above).
+ * vaccineName/brand/dose are returned as ciphertext for client-side decoding.
+ *
+ * version = 0 is the create sentinel; server assigns ≥ 1 on first apply.
+ * Mutable LWW — mirrors MedicationPlan's version/createdAt/updatedAt/deletedAt block.
+ *
+ * MOTHER-health: gated cloud_storage + general_health.
+ */
+export interface VaccineRecord {
+  /** UUIDv4 client-generated (canonical lowercase 8-4-4-4-12). */
+  id: string;
+  /** Opaque base64 ciphertext — see VaccineRecordInput.vaccineName. */
+  vaccineName: string;
+  /** Floating-civil "YYYY-MM-DD" — plaintext. */
+  administeredOn: string;
+  /** Opaque base64 ciphertext — optional brand. */
+  brand?: string | null;
+  /** Opaque base64 ciphertext — optional dose/amount. */
+  dose?: string | null;
+  // ── <sync> block ────────────────────────────────────────────────────────────
+  /** Create sentinel = 0; server assigns ≥ 1 on first apply. LWW mutable. */
+  version: number;
+  /** Server-assigned UTC ISO instant. */
+  createdAt: string;
+  /** Server-assigned UTC ISO instant (LWW ordering clock). */
+  updatedAt: string;
+  /** Tombstone instant (null / absent for live records). Soft-delete. */
+  deletedAt?: string | null;
+}
+
 // ─── Union of all sync records (for ConflictRecord.serverRecord) ──────────────
 
 export type SyncRecord =
@@ -872,6 +951,7 @@ export type SyncRecord =
   | KickCountSessionRecord
   | ExpenseRecord
   | SelfLog
+  | VaccineRecord
   | MedicationPlan
   | MedicationLog
   | FeedingSessionRecord
@@ -1004,6 +1084,24 @@ export interface SyncChangeSet {
     created: MedicationLog[];
     /** Always empty — immutable event, no in-place rewrites (D3). */
     updated: MedicationLog[];
+    /** Bare uuids for tombstone-wins (soft-delete). */
+    deleted: string[];
+  };
+  /**
+   * vaccineRecords — mutable LWW records (PROPOSED — mirrors medicationPlans
+   * 1:1; see VaccineRecord doc comment for the "not yet in api-contract.md" note).
+   *
+   * vaccineName/brand/dose are opaque base64 ciphertext (ruling-4 posture).
+   * administeredOn is plaintext floating-civil "YYYY-MM-DD".
+   *
+   * MOTHER-health: gated cloud_storage (whole-batch) + general_health (per-collection).
+   * Security: NEVER log vaccineName, brand, or dose (SD-2 / SD-5).
+   */
+  vaccineRecords?: {
+    /** New vaccine records from this device's offline queue (create sentinel version=0). */
+    created: VaccineRecord[];
+    /** Edited records — LWW merge, version must match current server version. */
+    updated: VaccineRecord[];
     /** Bare uuids for tombstone-wins (soft-delete). */
     deleted: string[];
   };
@@ -1159,6 +1257,19 @@ export interface SyncPullPage {
       created: MedicationLog[];
       /** Live medication log rows in the pull window — client upserts by id. */
       updated: MedicationLog[];
+      /** Tombstoned uuids — client removes matching local rows. */
+      deleted: string[];
+    };
+    /**
+     * vaccineRecords pull — mutable LWW (PROPOSED — mirrors medicationPlans pull shape).
+     * vaccineName/brand/dose returned as ciphertext for client-side decoding.
+     * MOTHER-health: gated cloud_storage + general_health.
+     */
+    vaccineRecords?: {
+      /** OQ-SYNC-17 convention: server puts live rows in updated[]; created[] typically empty on pull. */
+      created: VaccineRecord[];
+      /** Live vaccine record rows in the pull window — client upserts by id. */
+      updated: VaccineRecord[];
       /** Tombstoned uuids — client removes matching local rows. */
       deleted: string[];
     };

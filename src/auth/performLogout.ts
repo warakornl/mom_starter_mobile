@@ -118,6 +118,14 @@ export interface LogoutDeps {
    */
   resetMedicationLogStore: () => void;
   /**
+   * Reset the vaccine-record sync store (MOTHER-health — general_health gated).
+   * Prevents User A's vaccine history data (vaccineName/brand/dose ciphertext,
+   * administeredOn dates) from leaking to User B after logout within the same
+   * JS session (SD-5). Optional (backward-compat) — same posture as
+   * resetExpensesStore/resetConsumptionMappingStore.
+   */
+  resetVaccineRecordStore?: () => void;
+  /**
    * Reset the contraction-events sync store (MOTHER-health — general_health
    * gated, TASK #133). Prevents User A's contraction timer/manual-entry data
    * (duration/entry timestamps, note ciphertext) from leaking to User B after
@@ -419,7 +427,7 @@ export async function performLogout(deps: LogoutDeps): Promise<void> {
   // Health-store isolation (order irrelevant — independent singletons). Each is
   // guarded so a synchronous throw in one still attempts the others and never
   // strands the user before onComplete.
-  for (const reset of [deps.resetSupplyStore, deps.resetKickCountStore, deps.resetCalendarStore, deps.resetSelfLogStore, deps.resetMedicationPlanStore, deps.resetMedicationLogStore, deps.resetContractionStore, ...(deps.resetSuggestionStore ? [deps.resetSuggestionStore] : []), ...(deps.resetExpensesStore ? [deps.resetExpensesStore] : []), ...(deps.resetConsumptionMappingStore ? [deps.resetConsumptionMappingStore] : []), ...(deps.resetStockDecrementMarkerStore ? [deps.resetStockDecrementMarkerStore] : [])]) {
+  for (const reset of [deps.resetSupplyStore, deps.resetKickCountStore, deps.resetCalendarStore, deps.resetSelfLogStore, deps.resetMedicationPlanStore, deps.resetMedicationLogStore, deps.resetContractionStore, ...(deps.resetSuggestionStore ? [deps.resetSuggestionStore] : []), ...(deps.resetExpensesStore ? [deps.resetExpensesStore] : []), ...(deps.resetConsumptionMappingStore ? [deps.resetConsumptionMappingStore] : []), ...(deps.resetStockDecrementMarkerStore ? [deps.resetStockDecrementMarkerStore] : []), ...(deps.resetVaccineRecordStore ? [deps.resetVaccineRecordStore] : [])]) {
     try {
       reset();
     } catch {

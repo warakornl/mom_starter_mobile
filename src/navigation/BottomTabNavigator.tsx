@@ -449,6 +449,7 @@ export function BottomTabNavigator({
             onEditPersonalInfo={() => navigation.navigate('ProfileInfoEdit')}
             onPregnancySummary={() => navigation.navigate('PregnancySummary')}
             onReopenPregnancy={() => navigation.navigate('ReopenConfirm')}
+            onVaccineHistory={() => navigation.navigate('VaccineHistory')}
           />
         )}
       </Tab.Screen>

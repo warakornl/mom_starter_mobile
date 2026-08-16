@@ -162,6 +162,7 @@ jest.mock('../auth/loginSuccessToast', () => ({ setPendingLoginSuccessToast: jes
 jest.mock('../pregnancy/ProfileSetupScreen', () => ({ ProfileSetupScreen: jest.fn(() => null) }));
 jest.mock('../pregnancy/ProfileEditScreen', () => ({ ProfileEditScreen: jest.fn(() => null) }));
 jest.mock('../pregnancy/ProfileInfoEditScreen', () => ({ ProfileInfoEditScreen: jest.fn(() => null) }));
+jest.mock('../vaccine/VaccineRecordListScreen', () => ({ VaccineRecordListScreen: jest.fn(() => null) }));
 jest.mock('../pregnancy/BirthEventScreen', () => ({ BirthEventScreen: jest.fn(() => null) }));
 jest.mock('../pregnancy/StopTrackingConfirmScreen', () => ({ StopTrackingConfirmScreen: jest.fn(() => null) }));
 jest.mock('../notifications', () => ({

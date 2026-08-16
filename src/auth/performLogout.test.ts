@@ -278,6 +278,33 @@ describe('performLogout — resetExpensesStore (PDPA: no cross-account expense l
   });
 });
 
+// ─── resetVaccineRecordStore — PDPA: no cross-account vaccine-history leak ────
+
+describe('performLogout — resetVaccineRecordStore (PDPA: no cross-account vaccine-history leak)', () => {
+  it('calls resetVaccineRecordStore when provided', async () => {
+    const { deps, calls } = makeDeps({
+      resetVaccineRecordStore: () => { calls.push('resetVaccineRecordStore'); },
+    });
+    await performLogout(deps);
+    expect(calls).toContain('resetVaccineRecordStore');
+    expect(calls[calls.length - 1]).toBe('onComplete');
+  });
+
+  it('still navigates when resetVaccineRecordStore is omitted (backward-compat, optional dep)', async () => {
+    const { deps, calls } = makeDeps(); // no resetVaccineRecordStore
+    await performLogout(deps);
+    expect(calls[calls.length - 1]).toBe('onComplete');
+  });
+
+  it('still navigates + continues even if resetVaccineRecordStore throws synchronously', async () => {
+    const { deps, calls } = makeDeps({
+      resetVaccineRecordStore: () => { throw new Error('vaccine record store reset failure'); },
+    });
+    await performLogout(deps);
+    expect(calls[calls.length - 1]).toBe('onComplete');
+  });
+});
+
 // ─── resetPdfGenerationAuditStore + sweepPdfFiles — task #81 Part B/C ─────────
 // Compliance on-device-pdf-doctor-pdpa.md §3.2 (audit logout-wipe posture)
 // + §4.2 (C-PDF-4 sweep OWNED by rn-mobile-dev, "logout" is one of the 3

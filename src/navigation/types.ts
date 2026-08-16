@@ -215,6 +215,19 @@ export type RootStackParamList = {
   PregnancySummary: undefined;
 
   /**
+   * VaccineHistory — mother's vaccine history list + add/edit (ประวัติการฉีดวัคซีน).
+   *
+   * Entry: ProfileHubScreen > "ประวัติการฉีดวัคซีน" row (lifecycle-agnostic).
+   *
+   * NO route params — SD-9: the screen reads records directly from
+   * vaccineRecordSyncStore (in-memory, offline-only MVP slice — mirrors
+   * MedicationPlans; no health values ever travel via route params).
+   *
+   * See src/vaccine/VaccineRecordListScreen.tsx.
+   */
+  VaccineHistory: undefined;
+
+  /**
    * Consent — S3 first-run PDPA consent screen.
    * Entry: after VerifyEmail (new registrations only).
    * No params — uses tokenStorage from context / props.

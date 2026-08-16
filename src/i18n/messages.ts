@@ -1572,6 +1572,59 @@ const th = {
   // Log a dose — quiet affordance on each active plan row (Task 11)
   'medication.logDose': 'บันทึกการกินยา',
 
+  // ── Vaccine History (ประวัติการฉีดวัคซีน) — mirrors medication-plan-ui.md pattern ──
+  // Profile menu entry
+  'vaccine.menuRowLabel': 'ประวัติการฉีดวัคซีน',
+  'vaccine.menuRowSubtitle': 'บันทึกวัคซีนที่คุณแม่ได้รับ',
+  // Navigation / screen title
+  'vaccine.navTitle': 'ประวัติการฉีดวัคซีน',
+  // Empty state
+  'vaccine.emptyHeadline': 'ยังไม่มีประวัติการฉีดวัคซีน',
+  'vaccine.emptyBody': 'เพิ่มบันทึกวัคซีนที่คุณแม่ได้รับ',
+  'vaccine.addFirst': '+ เพิ่มบันทึกแรก',
+  // Add / Add button
+  'vaccine.add': '+ เพิ่มบันทึก',
+  // Form titles
+  'vaccine.addTitle': 'เพิ่มบันทึกวัคซีน',
+  'vaccine.editTitle': 'แก้ไขบันทึกวัคซีน',
+  // Field labels
+  'vaccine.fieldName': 'ชื่อวัคซีน (จำเป็น)',
+  'vaccine.fieldDate': 'วันที่ฉีด (จำเป็น)',
+  'vaccine.fieldBrand': 'ยี่ห้อ (ไม่บังคับ)',
+  'vaccine.fieldDose': 'ปริมาณ (ไม่บังคับ)',
+  'vaccine.datePlaceholder': 'เลือกวันที่',
+  'vaccine.dateModalTitle': 'วันที่ฉีดวัคซีน',
+  'vaccine.dateModalCancel': 'ยกเลิก',
+  'vaccine.dateModalConfirm': 'ยืนยัน',
+  // Actions
+  'vaccine.save': 'บันทึก',
+  'vaccine.delete': 'ลบบันทึก',
+  // Delete confirm panel (2-step, inside sheet)
+  'vaccine.deleteConfirmTitle': 'ลบบันทึกวัคซีน {name} ?',
+  'vaccine.deleteConfirmBody': 'บันทึกนี้จะหายไปจากรายการและไม่สามารถกู้คืนได้',
+  'vaccine.deleteConfirmOk': 'ยืนยันลบ',
+  'vaccine.deleteConfirmCancel': 'ยกเลิก',
+  // Privacy / encryption notice
+  'vaccine.encryptionNotice': 'เข้ารหัสในเครื่อง',
+  'vaccine.privacyLine': 'เก็บไว้ในเครื่อง · ไม่ถูกอ่านหรือวิเคราะห์',
+  // Toast messages
+  'vaccine.saveToast': 'บันทึกแล้ว',
+  'vaccine.savedLocalOnly': 'บันทึกในเครื่องแล้ว (ยังไม่ได้ซิงค์)',
+  'vaccine.deleteToast': 'ลบบันทึกแล้ว',
+  // Validation errors (typo-guard tone — never clinical)
+  'vaccine.errorNameRequired': 'ใส่ชื่อวัคซีน',
+  'vaccine.errorDateRequired': 'เลือกวันที่ฉีด',
+  // Generic errors
+  'vaccine.saveError': 'บันทึกไม่สำเร็จ ลองอีกครั้ง',
+  'vaccine.loadError': 'เปิดข้อมูลในเครื่องไม่สำเร็จ',
+  'vaccine.dataStillHere': 'ข้อมูลของคุณยังอยู่',
+  'vaccine.loadingSkeleton': 'กำลังโหลดประวัติการฉีดวัคซีน',
+  // Consent nudge / banner (general_health gate — warm, non-shaming)
+  'vaccine.consentNudgeTitle': 'ต้องให้ความยินยอมบันทึกสุขภาพก่อน',
+  'vaccine.consentNudgeAction': 'เปิดสิทธิ์',
+  'vaccine.consentBannerAction': 'เปิดสิทธิ์บันทึกสุขภาพ ›',
+  'vaccine.saveDisabledConsentLabel': 'เปิดสิทธิ์บันทึกสุขภาพเพื่อบันทึก',
+
   // ── Account Rights (account-rights-ui.md §4) ──────────────────────────────────
   // S7 Settings rows (§4.1)
   'accountRights.downloadLabel': 'ดาวน์โหลดข้อมูลของฉัน',
@@ -3142,6 +3195,59 @@ const en: MsgShape = {
   'medication.prnLabel': 'PRN',
   // Log a dose — quiet affordance on each active plan row (Task 11)
   'medication.logDose': 'Log a dose',
+
+  // ── Vaccine History — mirrors medication-plan-ui.md pattern ────────────────────
+  // Profile menu entry
+  'vaccine.menuRowLabel': 'Vaccine history',
+  'vaccine.menuRowSubtitle': "Track the vaccines you've received",
+  // Navigation / screen title
+  'vaccine.navTitle': 'Vaccine history',
+  // Empty state
+  'vaccine.emptyHeadline': 'No vaccine records yet',
+  'vaccine.emptyBody': 'Add a record of the vaccines you have received',
+  'vaccine.addFirst': '+ Add your first record',
+  // Add / Add button
+  'vaccine.add': '+ Add record',
+  // Form titles
+  'vaccine.addTitle': 'Add vaccine record',
+  'vaccine.editTitle': 'Edit vaccine record',
+  // Field labels
+  'vaccine.fieldName': 'Vaccine name (required)',
+  'vaccine.fieldDate': 'Date administered (required)',
+  'vaccine.fieldBrand': 'Brand (optional)',
+  'vaccine.fieldDose': 'Dose / amount (optional)',
+  'vaccine.datePlaceholder': 'Select a date',
+  'vaccine.dateModalTitle': 'Date administered',
+  'vaccine.dateModalCancel': 'Cancel',
+  'vaccine.dateModalConfirm': 'Confirm',
+  // Actions
+  'vaccine.save': 'Save',
+  'vaccine.delete': 'Delete record',
+  // Delete confirm panel (2-step, inside sheet)
+  'vaccine.deleteConfirmTitle': 'Delete {name}?',
+  'vaccine.deleteConfirmBody': 'This record will be removed from the list and cannot be recovered.',
+  'vaccine.deleteConfirmOk': 'Confirm delete',
+  'vaccine.deleteConfirmCancel': 'Cancel',
+  // Privacy / encryption notice
+  'vaccine.encryptionNotice': 'Encrypted on this device',
+  'vaccine.privacyLine': 'Kept on this device · never read or analysed',
+  // Toast messages
+  'vaccine.saveToast': 'Saved',
+  'vaccine.savedLocalOnly': 'Saved on this device (not yet synced)',
+  'vaccine.deleteToast': 'Record deleted',
+  // Validation errors (typo-guard tone — never clinical)
+  'vaccine.errorNameRequired': 'Add a vaccine name',
+  'vaccine.errorDateRequired': 'Pick the date administered',
+  // Generic errors
+  'vaccine.saveError': 'Save failed. Try again.',
+  'vaccine.loadError': "Couldn't open your local data",
+  'vaccine.dataStillHere': 'Your data is still here',
+  'vaccine.loadingSkeleton': 'Loading vaccine history',
+  // Consent nudge / banner (general_health gate — warm, non-shaming)
+  'vaccine.consentNudgeTitle': 'Health logging consent is needed first',
+  'vaccine.consentNudgeAction': 'Enable ›',
+  'vaccine.consentBannerAction': 'Enable health logging ›',
+  'vaccine.saveDisabledConsentLabel': 'Enable health logging to save',
 
   // ── Account Rights (account-rights-ui.md §4) ──────────────────────────────────
   // S7 Settings rows (§4.1)

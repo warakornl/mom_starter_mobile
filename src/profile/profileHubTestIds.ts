@@ -32,6 +32,12 @@ export const PROFILE_HUB_TESTIDS = {
    */
   pregnancySummaryBtn: 'profile-hub-pregnancy-summary-btn',
 
+  /**
+   * Vaccine history row — lifecycle-agnostic (pregnant AND postpartum).
+   * Navigates to VaccineRecordListScreen (mother's vaccine history).
+   */
+  vaccineHistoryBtn: 'profile-hub-vaccine-history-btn',
+
   /** Download-my-data row (PDPA ม.30). */
   downloadDataBtn: 'profile-hub-download-data-btn',
 

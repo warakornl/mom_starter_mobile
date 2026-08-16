@@ -105,6 +105,13 @@ interface ProfileHubScreenProps {
    * not provided (same pattern as onSettings/onPregnancySummary).
    */
   onReopenPregnancy?: () => void;
+  /**
+   * Navigate to VaccineHistory (root-stack push via navigation.navigate('VaccineHistory')).
+   * Lifecycle-agnostic: shown for BOTH pregnant and postpartum profiles.
+   * Wired from BottomTabNavigator: `() => navigation.navigate('VaccineHistory')`.
+   * Optional — row hidden when not provided (same pattern as onSettings/onPregnancySummary).
+   */
+  onVaccineHistory?: () => void;
 }
 
 // ─── Profile Summary Card ─────────────────────────────────────────────────────
@@ -142,6 +149,7 @@ export function ProfileHubScreen({
   onEditPersonalInfo,
   onPregnancySummary,
   onReopenPregnancy,
+  onVaccineHistory,
 }: ProfileHubScreenProps): React.JSX.Element {
   const { t, locale } = useT();
   const { t: theme } = useTheme();
@@ -354,6 +362,24 @@ export function ProfileHubScreen({
             <View style={styles.menuRowTextGroup}>
               <Text style={styles.menuRowText}>{t('pregnancySummary.rowLabel')}</Text>
               <Text style={styles.menuRowSubtext}>{t('pregnancySummary.rowSubtitle')}</Text>
+            </View>
+            <Text style={styles.menuRowChevron}>{'›'}</Text>
+          </TouchableOpacity>
+        )}
+
+        {/* Vaccine history — LIFECYCLE-AGNOSTIC (pregnant AND postpartum) */}
+        {/* Mother's vaccine record list; hidden only when the prop is not wired. */}
+        {onVaccineHistory != null && (
+          <TouchableOpacity
+            testID={PROFILE_HUB_TESTIDS.vaccineHistoryBtn}
+            style={styles.menuRow}
+            onPress={onVaccineHistory}
+            accessibilityRole="button"
+            accessibilityLabel={t('vaccine.menuRowLabel')}
+          >
+            <View style={styles.menuRowTextGroup}>
+              <Text style={styles.menuRowText}>{t('vaccine.menuRowLabel')}</Text>
+              <Text style={styles.menuRowSubtext}>{t('vaccine.menuRowSubtitle')}</Text>
             </View>
             <Text style={styles.menuRowChevron}>{'›'}</Text>
           </TouchableOpacity>

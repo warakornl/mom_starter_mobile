@@ -420,3 +420,73 @@ describe('deviceCalendarBridge — CS-TITLE-1 Generic payload (end-to-end)', () 
     expect(payload.notes).toBe('');
   });
 });
+
+// ─── AC-5.2 regression: privacy level must ALWAYS persist, even gate-closed ───
+
+describe('deviceCalendarBridge — onPrivacyLevelChanged persists selection regardless of gate', () => {
+  it('REGRESSION: gate CLOSED (general_health unknown) → privacyLevel still persists', async () => {
+    const { bridge, gateway, settings } = buildBridge({ calendarSync: 'granted', generalHealth: 'unknown' });
+
+    expect(settings.get().privacyLevel).toBe('generic'); // default
+
+    const result = await bridge.onPrivacyLevelChanged('descriptive', () => undefined);
+
+    // The user's selection must be saved even though the sync gate is closed.
+    expect(settings.get().privacyLevel).toBe('descriptive');
+    // No sweep occurred (nothing mapped, gate closed) — no native write attempted.
+    expect(gateway.calls.updateEvent).toHaveLength(0);
+    expect(result.failedCount).toBe(0);
+  });
+
+  it('REGRESSION: gate CLOSED (feature toggle off) → privacyLevel still persists', async () => {
+    const { bridge, settings } = buildBridge(
+      { calendarSync: 'granted', generalHealth: 'granted' },
+      { featureEnabled: false },
+    );
+
+    await bridge.onPrivacyLevelChanged('descriptive', () => undefined);
+
+    expect(settings.get().privacyLevel).toBe('descriptive');
+  });
+
+  it('gate CLOSED → the native re-mask sweep does NOT run (no updateEvent call)', async () => {
+    const { bridge, gateway, mapStore } = buildBridge({ calendarSync: 'granted', generalHealth: 'granted' });
+
+    // Create a mapped event while gate is open
+    await bridge.onAppointmentUpserted(makeAppt({ id: 'appt-priv-1' }));
+    expect(mapStore.get('appt-priv-1')).toBeDefined();
+    gateway.calls.updateEvent.length = 0; // reset call log
+
+    // Close the gate (withdraw general_health) then change privacy level
+    bridge.updateConsentSnapshot({
+      calendarSync:  { status: 'granted' },
+      generalHealth: { status: 'withdrawn' },
+    });
+
+    const result = await bridge.onPrivacyLevelChanged('descriptive', (id) =>
+      id === 'appt-priv-1' ? makeAppt({ id: 'appt-priv-1' }) : undefined,
+    );
+
+    // Sweep must stay gated — no native calendar write when gate is closed.
+    expect(gateway.calls.updateEvent).toHaveLength(0);
+    expect(result.failedCount).toBe(0);
+  });
+
+  it('gate OPEN → privacyLevel persists AND the native re-mask sweep runs', async () => {
+    const { bridge, gateway, mapStore } = buildBridge({ calendarSync: 'granted', generalHealth: 'granted' });
+
+    const appt = makeAppt({ id: 'appt-priv-2' });
+    await bridge.onAppointmentUpserted(appt); // privacyLevel starts 'generic' — mapped at 'generic'
+    expect(mapStore.get('appt-priv-2')?.privacyLevelAtWrite).toBe('generic');
+
+    const result = await bridge.onPrivacyLevelChanged('descriptive', (id) =>
+      id === 'appt-priv-2' ? appt : undefined,
+    );
+
+    // Persisted…
+    expect(gateway.calls.updateEvent).toHaveLength(1);
+    // …and swept (re-masked the already-synced event).
+    expect(mapStore.get('appt-priv-2')?.privacyLevelAtWrite).toBe('descriptive');
+    expect(result.failedCount).toBe(0);
+  });
+});

@@ -293,9 +293,12 @@ export function createDeviceCalendarBridge(config: DeviceCalendarBridgeConfig) {
     newLevel: PrivacyLevel,
     getAppointment: (id: string) => AppointmentInput | undefined,
   ): Promise<{ failedCount: number }> {
-    if (!gateState.isSyncEnabled()) return { failedCount: 0 };
-
+    // Always persist the user's choice, even when the sync gate is closed
+    // (consent unknown/withdrawn, OS permission off, or feature toggle off).
+    // Device-local settings only — 'generic' | 'descriptive' enum, no health data.
     settings.setPrivacyLevel(newLevel);
+
+    if (!gateState.isSyncEnabled()) return { failedCount: 0 };
 
     const entries = mapStore.entries().filter(e => e.privacyLevelAtWrite !== newLevel);
     let failedCount = 0;

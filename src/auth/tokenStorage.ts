@@ -38,6 +38,29 @@ export interface TokenStorage {
    * Called on sign-out, token-reuse-detected, and account deletion.
    */
   clear(): Promise<void>;
+
+  /**
+   * Timestamp (ms epoch) of the most recent SUCCESSFUL `save()` — i.e. the
+   * last time this device proved it could reach the server (login,
+   * verify-email's first session, or a 200 token-refresh). `null` if never
+   * saved, or after `clear()`.
+   *
+   * Drives the cold-start MAX-OFFLINE cap (coldStartBootstrap.ts,
+   * MAX_OFFLINE_MS, owner decision 2026-08-16): the offline fail-open branch
+   * refuses to enter once this timestamp is more than 14 days old, so a
+   * server-side revocation/account-deletion is guaranteed to take effect
+   * within 14 days even for a device that stays offline.
+   *
+   * OPTIONAL on the interface (not required) so the many pre-existing
+   * screen-level test doubles across the codebase that only ever exercise
+   * save/load/clear do not need updating. `runColdStartBootstrap` treats a
+   * MISSING method identically to one that resolves `null` — fail CLOSED
+   * (forces online) either way; this is a widening, non-breaking addition
+   * for every caller that doesn't implement it. Both production
+   * implementations (`InMemoryTokenStorage`, `SecureTokenStorage`) DO
+   * implement it.
+   */
+  getLastRefreshAt?(): Promise<number | null>;
 }
 
 /**
@@ -49,10 +72,14 @@ export interface TokenStorage {
  */
 export class InMemoryTokenStorage implements TokenStorage {
   private stored: AuthTokens | null = null;
+  private lastRefreshAt: number | null = null;
 
   async save(tokens: AuthTokens): Promise<void> {
     // Defensive copy — callers must not be able to mutate the stored value
     this.stored = { ...tokens };
+    // Every successful save() is, by definition, a successful login/
+    // verify-email/refresh — stamp it (see getLastRefreshAt doc).
+    this.lastRefreshAt = Date.now();
   }
 
   async load(): Promise<AuthTokens | null> {
@@ -63,5 +90,10 @@ export class InMemoryTokenStorage implements TokenStorage {
 
   async clear(): Promise<void> {
     this.stored = null;
+    this.lastRefreshAt = null;
+  }
+
+  async getLastRefreshAt(): Promise<number | null> {
+    return this.lastRefreshAt;
   }
 }

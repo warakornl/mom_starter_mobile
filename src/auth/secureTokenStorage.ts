@@ -30,6 +30,13 @@ import type { AuthTokens } from './types';
 
 const TOKENS_KEY = 'mom_starter_auth_tokens';
 
+/**
+ * Timestamp (ms epoch, stringified) of the last SUCCESSFUL save() — drives
+ * the cold-start MAX-OFFLINE cap (coldStartBootstrap.ts). Co-located with
+ * TOKENS_KEY in the same Keychain/Keystore store — no new storage mechanism.
+ */
+const LAST_REFRESH_AT_KEY = 'mom_starter_auth_last_refresh_at';
+
 const KEYCHAIN_OPTIONS: SecureStore.SecureStoreOptions = {
   keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
 };
@@ -49,6 +56,17 @@ export class SecureTokenStorage implements TokenStorage {
     await SecureStore.setItemAsync(
       TOKENS_KEY,
       JSON.stringify(tokens),
+      KEYCHAIN_OPTIONS,
+    );
+    // Stamp the last-successful-refresh time (see getLastRefreshAt doc on
+    // TokenStorage) AFTER the token write succeeds — every successful save()
+    // is a successful login/verify-email/refresh. Best-effort: a failure to
+    // write this secondary timestamp must not fail the (already-succeeded)
+    // token save, so it is not wrapped in the same try scope as the caller's
+    // token-save error handling.
+    await SecureStore.setItemAsync(
+      LAST_REFRESH_AT_KEY,
+      String(Date.now()),
       KEYCHAIN_OPTIONS,
     );
   }
@@ -77,5 +95,19 @@ export class SecureTokenStorage implements TokenStorage {
    */
   async clear(): Promise<void> {
     await SecureStore.deleteItemAsync(TOKENS_KEY, KEYCHAIN_OPTIONS);
+    await SecureStore.deleteItemAsync(LAST_REFRESH_AT_KEY, KEYCHAIN_OPTIONS);
+  }
+
+  /**
+   * Read the last-successful-refresh timestamp (ms epoch). Returns `null` if
+   * never saved, after `clear()`, or if the stored value is unparsable
+   * (self-heals like `load()` — fail-CLOSED at the caller, since the
+   * MAX-OFFLINE gate treats a missing/invalid timestamp as expired).
+   */
+  async getLastRefreshAt(): Promise<number | null> {
+    const raw = await SecureStore.getItemAsync(LAST_REFRESH_AT_KEY, KEYCHAIN_OPTIONS);
+    if (!raw) return null;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) ? parsed : null;
   }
 }

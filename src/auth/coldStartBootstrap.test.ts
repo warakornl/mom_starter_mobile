@@ -24,6 +24,7 @@ import {
 } from './coldStartBootstrap';
 import { createMockDeviceAuthAdapter, SECURITY_LEVEL_NONE } from '../accountRights/deviceAuthAdapter';
 import { InMemoryTokenStorage } from './tokenStorage';
+import type { TokenStorage } from './tokenStorage';
 import type { AuthTokens } from './types';
 import type { AuthClient } from './authApiClient';
 import {
@@ -525,6 +526,114 @@ describe('Offline cold start — refresh TIMEOUT/abort (half-open network) also 
     );
     expect(outcome.kind).toBe('authed_entry');
     expect(await storage.load()).toEqual(TOKENS);
+  });
+});
+
+// ─── MAX-OFFLINE 14-day cap (owner decision 2026-08-16) ──────────────────────
+//
+// The offline fail-open above (AC-AL-15) has no time bound as shipped in
+// 5a85d8d — a device that never reconnects would keep entering forever, so a
+// server-side revocation/account-deletion would never take effect. This caps
+// the offline branch: if the device has not had a SUCCESSFUL /auth/refresh
+// (or login/verify-email — anything that calls tokenStorage.save()) in more
+// than 14 days, the offline branch must NOT fail-open — it must force the
+// SAME "must go online" outcome the gate already uses elsewhere
+// (unauth_entry), not a new UI kind.
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+describe('MAX-OFFLINE 14-day cap (offline fail-open is bounded, owner decision 2026-08-16)', () => {
+  it('offline + biometric success + last successful refresh 2 days ago -> authed_entry (within window)', async () => {
+    const storage = new InMemoryTokenStorage();
+    await storage.save(TOKENS); // stamps "now" as last-refresh
+    const fakeNow = (await storage.getLastRefreshAt())! + 2 * DAY_MS;
+    const outcome = await runColdStartBootstrap(
+      baseDeps({
+        tokenStorage: storage,
+        deviceAuth: createMockDeviceAuthAdapter({ enrolledLevel: 3, authSuccess: true }),
+        authClient: { refresh: async () => { throw new Error('offline'); } },
+        now: () => fakeNow,
+      }),
+    );
+    expect(outcome.kind).toBe('authed_entry');
+  });
+
+  it('offline + biometric success + last successful refresh 20 days ago -> NOT authed_entry (forces online)', async () => {
+    const storage = new InMemoryTokenStorage();
+    await storage.save(TOKENS);
+    const fakeNow = (await storage.getLastRefreshAt())! + 20 * DAY_MS;
+    const teardownSpy = jest.fn(async () => {});
+    const outcome = await runColdStartBootstrap(
+      baseDeps({
+        tokenStorage: storage,
+        deviceAuth: createMockDeviceAuthAdapter({ enrolledLevel: 3, authSuccess: true }),
+        authClient: { refresh: async () => { throw new Error('offline'); } },
+        performFullTeardown: teardownSpy,
+        now: () => fakeNow,
+      }),
+    );
+    expect(outcome.kind).not.toBe('authed_entry');
+    expect(outcome.kind).toBe('unauth_entry');
+    // Not a 401/reuse condition — this is a network error, so the FULL
+    // teardown (token wipe) must NOT run; the local session/tokens are left
+    // alone so a reconnect within grace can still silently refresh.
+    expect(teardownSpy).not.toHaveBeenCalled();
+    expect(await storage.load()).toEqual(TOKENS);
+  });
+
+  it('offline + biometric success + NO stored last-refresh timestamp -> treated as expired, fails closed to online-required', async () => {
+    // Simulate an upgrade from a pre-this-change install: tokens exist but
+    // no timestamp was ever recorded (the field is new). Fail CLOSED, not
+    // open — an unknown last-refresh must not be treated as "recent". Build
+    // a minimal fake storage that has tokens but never recorded a timestamp.
+    const tokensOnlyStorage: TokenStorage = {
+      save: async () => {},
+      load: async () => TOKENS,
+      clear: async () => {},
+      getLastRefreshAt: async () => null,
+    };
+    const outcome = await runColdStartBootstrap(
+      baseDeps({
+        tokenStorage: tokensOnlyStorage,
+        deviceAuth: createMockDeviceAuthAdapter({ enrolledLevel: 3, authSuccess: true }),
+        authClient: { refresh: async () => { throw new Error('offline'); } },
+      }),
+    );
+    expect(outcome.kind).not.toBe('authed_entry');
+    expect(outcome.kind).toBe('unauth_entry');
+  });
+
+  it('a successful refresh (200) writes the last-refresh timestamp via tokenStorage.save', async () => {
+    const storage = new InMemoryTokenStorage();
+    await storage.save(TOKENS);
+    const saveSpy = jest.spyOn(storage, 'save');
+    const outcome = await runColdStartBootstrap(
+      baseDeps({
+        tokenStorage: storage,
+        authClient: { refresh: async () => ({ ok: true as const, tokens: ROTATED_TOKENS }) },
+      }),
+    );
+    expect(outcome.kind).toBe('authed_entry');
+    expect(saveSpy).toHaveBeenCalledWith(ROTATED_TOKENS);
+    // save() is the co-located seam that stamps the timestamp (tokenStorage.test.ts) —
+    // confirm the stamp is actually readable afterward here too.
+    expect(await storage.getLastRefreshAt()).not.toBeNull();
+  });
+
+  it('exactly at the 14-day boundary is still within window (>, not >=)', async () => {
+    const storage = new InMemoryTokenStorage();
+    await storage.save(TOKENS);
+    const lastRefresh = (await storage.getLastRefreshAt())!;
+    const fakeNow = lastRefresh + 14 * DAY_MS; // exactly 14 days, not over
+    const outcome = await runColdStartBootstrap(
+      baseDeps({
+        tokenStorage: storage,
+        deviceAuth: createMockDeviceAuthAdapter({ enrolledLevel: 3, authSuccess: true }),
+        authClient: { refresh: async () => { throw new Error('offline'); } },
+        now: () => fakeNow,
+      }),
+    );
+    expect(outcome.kind).toBe('authed_entry');
   });
 });
 

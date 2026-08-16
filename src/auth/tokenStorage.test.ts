@@ -83,4 +83,53 @@ describe('InMemoryTokenStorage', () => {
     await storeA.save(TOKENS);
     expect(await storeB.load()).toBeNull();
   });
+
+  // ─── MAX-OFFLINE 14-day gate support (owner decision 2026-08-16) ───────────
+  //
+  // `save()` is the single seam every successful login/verify-email/refresh
+  // already calls through (loginScreenLogic.ts, verifyEmailScreenLogic.ts,
+  // coldStartBootstrap.ts refresh-200 path) — co-locating the "last
+  // successful refresh" timestamp write here means all three call sites get
+  // it for free with zero changes to their own code.
+  describe('getLastRefreshAt (co-located with token save, no new storage mechanism)', () => {
+    it('returns null before any tokens are ever saved', async () => {
+      const store = new InMemoryTokenStorage();
+      expect(await store.getLastRefreshAt()).toBeNull();
+    });
+
+    it('save() records the current timestamp as the last-refresh time', async () => {
+      const store = new InMemoryTokenStorage();
+      const before = Date.now();
+      await store.save(TOKENS);
+      const after = Date.now();
+      const stamped = await store.getLastRefreshAt();
+      expect(stamped).not.toBeNull();
+      expect(stamped as number).toBeGreaterThanOrEqual(before);
+      expect(stamped as number).toBeLessThanOrEqual(after);
+    });
+
+    it('a second save() overwrites the timestamp (most recent successful refresh wins)', async () => {
+      const store = new InMemoryTokenStorage();
+      await store.save(TOKENS);
+      const first = await store.getLastRefreshAt();
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      await store.save({ ...TOKENS, accessToken: 'at.rotated' });
+      const second = await store.getLastRefreshAt();
+      expect(second as number).toBeGreaterThan(first as number);
+    });
+
+    it('clear() removes the stored timestamp along with the tokens', async () => {
+      const store = new InMemoryTokenStorage();
+      await store.save(TOKENS);
+      await store.clear();
+      expect(await store.getLastRefreshAt()).toBeNull();
+    });
+
+    it('is independent across instances (no shared state)', async () => {
+      const storeA = new InMemoryTokenStorage();
+      const storeB = new InMemoryTokenStorage();
+      await storeA.save(TOKENS);
+      expect(await storeB.getLastRefreshAt()).toBeNull();
+    });
+  });
 });

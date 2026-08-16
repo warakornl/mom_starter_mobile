@@ -63,7 +63,8 @@ export type UnauthEntryReason =
   | 'teardown_retry_failed'
   | 'no_device_lock'
   | 'throw_degraded'
-  | 'refresh_401';
+  | 'refresh_401'
+  | 'max_offline_exceeded';
 
 /**
  * Terminal outcome of ONE runColdStartBootstrap traversal.
@@ -115,6 +116,13 @@ export interface RunColdStartBootstrapDeps {
   /** Async sleep — injectable so tests skip the real ~250ms backoff. */
   sleepMs?: (ms: number) => Promise<void>;
   /**
+   * Clock seam — injectable so tests can simulate "N days since last
+   * refresh" without real elapsed time. Defaults to `Date.now`. Drives the
+   * MAX_OFFLINE_MS cap (offline branch below) only; no other branch in this
+   * module reads the clock.
+   */
+  now?: () => number;
+  /**
    * Runs the FULL performLogout teardown (SEC-AL-4 / §4.5.4 BINDING) on a
    * refresh 401/token_reuse_detected/token_expired. MUST invoke the same
    * deps trio (wipeSqliteTables/resetConsentStore/resetLifecycleSnapshot)
@@ -164,6 +172,18 @@ const THROW_BACKOFF_MS = 250;
 const PROBE_TELEMETRY_EVENT = 'coldstart_probe_throw_degraded';
 const AUTH_TELEMETRY_EVENT = 'coldstart_authenticate_throw_degraded';
 const LOCKOUT_PROMOTE_THRESHOLD = 3;
+
+/**
+ * MAX-OFFLINE cap (owner decision 2026-08-16): the offline fail-open branch
+ * below (refresh network-error/timeout after biometric success) must NOT
+ * enter indefinitely — if the device has gone more than this long since its
+ * last SUCCESSFUL /auth/refresh (or login/verify-email), it is forced back
+ * to `unauth_entry` instead, so a server-side revocation/account-deletion is
+ * guaranteed to take effect within 14 days even for a device that never
+ * reconnects. Chosen to align with the deferred auto-login prod-gate's
+ * session TTL target of 14 days (see auto-login-faceid-shipped memory).
+ */
+const MAX_OFFLINE_MS = 14 * 24 * 60 * 60 * 1000;
 
 // Non-success biometric error strings that count as an app-observed FAILURE
 // (§4.7) — everything else (cancels/fallback) does NOT increment the counter.
@@ -216,6 +236,7 @@ export async function runColdStartBootstrap(
     authClient,
     telemetry,
     sleepMs = defaultSleep,
+    now = Date.now,
     performFullTeardown,
     retryTeardown = defaultRetryTeardown,
     isLoginBlocked = isLoginBlockedByFailedLogout,
@@ -342,6 +363,25 @@ export async function runColdStartBootstrap(
     // rotate from) and NOTHING is cleared. The next ONLINE refresh, or a
     // genuine 401/token_reuse_detected response, still runs the unchanged
     // rotation (line ~321) / full-teardown (line ~343) paths below.
+    //
+    // MAX-OFFLINE cap (owner decision 2026-08-16, MAX_OFFLINE_MS): the fail-
+    // open above is bounded — if this device has not had a SUCCESSFUL
+    // refresh/login/verify-email in > 14 days, force the same "must go
+    // online" outcome the gate already uses (unauth_entry) instead of
+    // entering. A MISSING timestamp (e.g. pre-upgrade install that never
+    // recorded one) is treated as expired — fail CLOSED, never open, on an
+    // unknown last-refresh time. This is NOT a 401/reuse condition: tokens
+    // are left untouched (no teardown) so a reconnect within grace can still
+    // silently refresh — only the ENTRY decision for this traversal changes.
+    // Optional on the interface (tokenStorage.ts) — a caller-supplied
+    // TokenStorage that doesn't implement it is treated exactly like one
+    // that resolves null (fail CLOSED / forces online), never like "no cap".
+    const lastRefreshAt = (await tokenStorage.getLastRefreshAt?.()) ?? null;
+    const isWithinMaxOffline =
+      lastRefreshAt !== null && now() - lastRefreshAt <= MAX_OFFLINE_MS;
+    if (!isWithinMaxOffline) {
+      return { kind: 'unauth_entry', reason: 'max_offline_exceeded' };
+    }
     return { kind: 'authed_entry' };
   }
 

@@ -237,6 +237,24 @@ describe('buildLinkedReminder', () => {
     expect(result.recurrenceRule.interval).toBe(3);
   });
 
+  // OQ-MP4 cap lifted (owner decision 2026-08-17): every_n_days can now carry
+  // multiple timesOfDay, same as daily — mirrors the daily multi-time test above.
+  test('recurrenceRule copies every_n_days schedule with MULTIPLE timesOfDay verbatim', () => {
+    const plan = makeScheduledPlan({
+      scheduleRule: {
+        freq: 'every_n_days',
+        startAt: '2026-07-04T08:00',
+        timesOfDay: ['08:00', '14:00', '20:00'],
+        interval: 3,
+      },
+    });
+    const result = buildLinkedReminder(plan, 'reminder-id-001', NOW)!;
+    expect(result.recurrenceRule.freq).toBe('every_n_days');
+    // timesOfDay must be verbatim — no cap
+    expect((result.recurrenceRule as any).timesOfDay).toEqual(['08:00', '14:00', '20:00']);
+    expect(result.recurrenceRule.interval).toBe(3);
+  });
+
   test('recurrenceRule copies one_off schedule verbatim', () => {
     const plan = makeScheduledPlan({
       scheduleRule: {

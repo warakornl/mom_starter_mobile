@@ -534,8 +534,10 @@ export function MedicationPlanFormSheet({
                   {t(errors.timeError as Parameters<typeof t>[0])}
                 </Text>
               ) : null}
-              {/* F5 (MVP cap OQ-MP4): hide "+ Add a time" for every_n_days — allows ≤1 time only */}
-              {picker.freq === 'daily' && (
+              {/* OQ-MP4/F5 cap lifted (owner decision 2026-08-17): "+ Add a time"
+                  is now shown for every_n_days too, same as daily — multiple
+                  dose times per every_n_days plan are supported end-to-end. */}
+              {(picker.freq === 'daily' || picker.freq === 'every_n_days') && (
                 <TouchableOpacity
                   testID="med-add-time"
                   style={styles.addTimeBtn}

@@ -241,6 +241,22 @@ describe('recurrenceExpander existing behavior', () => {
     ).toEqual(['2026-06-01T09:30', '2026-06-03T09:30', '2026-06-05T09:30']);
   });
 
+  // OQ-MP4 cap lifted (owner decision 2026-08-17): every_n_days may carry
+  // multiple timesOfDay, same shared `times` loop as daily (see GV-3 above
+  // for the daily equivalent). Proves ALL times fire on every on-cycle date,
+  // stepping by `interval` civil days.
+  it('every_n_days with MULTIPLE timesOfDay: all times fire on each on-cycle date', () => {
+    expect(
+      expand(
+        { freq: 'every_n_days', interval: 2, timesOfDay: ['08:00', '14:00', '20:00'], startAt: '2026-06-01T08:00' },
+        '2026-06-01', '2026-06-03',
+      ),
+    ).toEqual([
+      '2026-06-01T08:00', '2026-06-01T14:00', '2026-06-01T20:00',
+      '2026-06-03T08:00', '2026-06-03T14:00', '2026-06-03T20:00',
+    ]);
+  });
+
   it('one_off only when in window', () => {
     const rule = { freq: 'one_off' as const, startAt: '2026-06-10T07:00' };
     expect(expand(rule, '2026-06-01', '2026-06-30')).toEqual(['2026-06-10T07:00']);

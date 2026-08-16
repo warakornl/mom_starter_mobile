@@ -132,32 +132,40 @@ describe('buildScheduleRuleFromPicker — FLAG-4 MedicationScheduleRule', () => 
     });
   });
 
-  describe('every_n_days MVP ≤1-time cap (OQ-MP4)', () => {
+  describe('every_n_days multiple times (OQ-MP4 cap lifted — owner decision 2026-08-17)', () => {
     /**
-     * RED: user adds 2 times on daily then switches to every_n_days.
-     * The pure function must enforce the cap — not just the UI.
-     * After fixing buildScheduleRuleFromPicker, exactly 1 time (the earliest) survives.
+     * The MVP ≤1-time cap on every_n_days has been lifted by owner decision.
+     * buildScheduleRuleFromPicker must now keep ALL times (sorted ascending),
+     * mirroring the 'daily' branch exactly.
      */
-    it('daily with 2 times → switch to every_n_days → build → exactly 1 time (earliest)', () => {
+    it('daily with 2 times → switch to every_n_days → build → keeps BOTH times (sorted)', () => {
       const state: SchedulePickerState = {
         ...EVERY_N_PICKER,
         timesOfDay: ['14:00', '08:00'], // 2 times (unsorted) simulating the daily→every_n_days switch
         interval: 2,
       };
       const rule = buildScheduleRuleFromPicker(state);
-      expect(rule.timesOfDay).toHaveLength(1);
-      expect(rule.timesOfDay![0]).toBe('08:00'); // earliest time only
+      expect(rule.timesOfDay).toEqual(['08:00', '14:00']);
     });
 
-    it('every_n_days with 3 times → build → exactly 1 time', () => {
+    it('every_n_days with 3 times → build → keeps all 3 times, sorted ascending', () => {
       const state: SchedulePickerState = {
         ...EVERY_N_PICKER,
         timesOfDay: ['20:00', '12:00', '08:00'],
         interval: 3,
       };
       const rule = buildScheduleRuleFromPicker(state);
-      expect(rule.timesOfDay).toHaveLength(1);
-      expect(rule.timesOfDay![0]).toBe('08:00');
+      expect(rule.timesOfDay).toEqual(['08:00', '12:00', '20:00']);
+    });
+
+    it('startAt uses the earliest (first ascending) time — unchanged behaviour', () => {
+      const state: SchedulePickerState = {
+        ...EVERY_N_PICKER,
+        timesOfDay: ['20:00', '08:00', '12:00'],
+        interval: 4,
+      };
+      const rule = buildScheduleRuleFromPicker(state);
+      expect(rule.startAt).toBe('2026-07-04T08:00');
     });
   });
 

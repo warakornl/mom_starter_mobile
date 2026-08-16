@@ -192,6 +192,13 @@ export function DoctorPdfScreen({
   const [builderState, setBuilderState] = useState<BuilderPhaseState>(() =>
     builderPhaseInitial(today),
   );
+  // Mirrors builderState for the AppState effect below, whose listener
+  // closure (registered once on mount, empty dep array) would otherwise only
+  // ever see the phase from the FIRST render — a ref always reads the LIVE
+  // phase at the moment AppState fires (bug fix: OS Face ID sheet backgrounds
+  // the app during stepup_prompting; see the effect for the full rationale).
+  const builderStateRef = useRef(builderState);
+  builderStateRef.current = builderState;
 
   // ── Gate state (session-level — persisted state is in consentStore) ────────
   const [gateState, setGateState] = useState<PdfEgressGateState>(initialPdfEgressGateState);
@@ -292,8 +299,29 @@ export function DoctorPdfScreen({
       const wasBackground = /inactive|background/.test(appStateRef.current);
       if (wasBackground && nextStr === 'active') {
         // no-op on foreground — only backgrounding invalidates.
-      } else if (/inactive|background/.test(nextStr) && stepUpInFlightRef.current) {
+      } else if (
+        /inactive|background/.test(nextStr) &&
+        stepUpInFlightRef.current &&
+        builderStateRef.current.phase !== 'stepup_prompting'
+      ) {
         // S-5/S-6: abandon the in-flight step-up/generate attempt.
+        //
+        // Bug fix (stuck-spinner-after-successful-FaceID): while the phase
+        // is 'stepup_prompting', the OS biometric dialog itself owns the
+        // foreground — PRESENTING it resigns this app active, firing
+        // inactive/background here even though the user never left the app.
+        // Treating that as an abandon raced the attempt token against
+        // authenticate() resolving success moments later: the token was
+        // already stale by the time GENERATING/the result tried to commit,
+        // so the screen was left stuck on a spinner forever (no preview, no
+        // error). During 'stepup_prompting' this block is skipped entirely
+        // — a real user-abandon there is instead resolved by
+        // pdfStepUpGate's own 'cancelled' outcome once authenticate() itself
+        // reports failure/dismissal, which still cleanly returns to Builder.
+        //
+        // 'stepup_floor' and 'generating' are APP-owned UI (no OS dialog
+        // covers the screen), so backgrounding there is a genuine user leave
+        // and MUST still abandon (AC-8) — unchanged below.
         stepUpAttemptRef.current += 1; // supersede any pending resolution
         stepUpInFlightRef.current = false;
         if (stepUpAuthRef.current) {
@@ -309,7 +337,7 @@ export function DoctorPdfScreen({
           stepUpAuthRef.current = invalidateAuthorization(stepUpAuthRef.current, 'background');
         }
         setBuilderState((prev) =>
-          prev.phase === 'stepup_prompting' || prev.phase === 'stepup_floor' || prev.phase === 'generating'
+          prev.phase === 'stepup_floor' || prev.phase === 'generating'
             ? applyStepUpCancelled(prev)
             : prev,
         );
@@ -461,12 +489,30 @@ export function DoctorPdfScreen({
           if (stepUpAttemptRef.current !== myAttempt) return; // superseded (background/new tap)
           if (state === 'PROBING') return; // no dedicated UI state for PROBING (fast, no health read)
           if (state === 'PROMPTING') {
+            // Synchronous ref update (bug fix): the AppState effect's
+            // abandon-guard reads builderStateRef.current at the exact
+            // instant an inactive/background event fires, which can be
+            // BEFORE React has committed this setBuilderState and re-run
+            // the component body (where builderStateRef normally mirrors
+            // builderState). Setting it here too, in the same tick as the
+            // logical PROMPTING transition, closes that window so the OS
+            // Face ID dialog (which can fire AppState synchronously inside
+            // the native authenticate() call, before the next React commit)
+            // is never mistaken for a real backgrounding.
+            builderStateRef.current = { ...builderStateRef.current, phase: 'stepup_prompting' };
             setBuilderState((prev) => applyStepUpPrompting(prev));
           } else if (state === 'LOCKLESS_FLOOR') {
             setBuilderState((prev) =>
               prev.phase === 'stepup_floor' ? prev : applyStepUpFloorShown(prev, locale),
             );
           } else if (state === 'GENERATING') {
+            // Same-tick ref update as PROMPTING above (bug fix) — GENERATING
+            // is app-owned UI and MUST still abandon on a real background
+            // (AC-8); keeping builderStateRef in sync at the exact instant
+            // of this transition (not just on the next render) ensures the
+            // AppState guard sees 'generating' (not a stale 'stepup_prompting')
+            // if a background event races this same microtask window.
+            builderStateRef.current = { ...builderStateRef.current, phase: 'generating' };
             // Task #94 item 4 (F-1): create + immediately consume the real
             // StepUpAuthorization record (S-6 item 1 — consumption on entry
             // to GENERATING, same tick as AUTHENTICATED). invalidatedReason

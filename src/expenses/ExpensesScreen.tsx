@@ -359,6 +359,7 @@ function ExpenseFormModal({
           {/* Note field */}
           <Text style={formStyles.label}>{t('expenses.fieldNote')}</Text>
           <TextInput
+            testID="expenses-form-note"
             ref={noteInputRef}
             style={[formStyles.input, formStyles.noteInput]}
             value={form.note}

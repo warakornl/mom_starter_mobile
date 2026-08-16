@@ -1,0 +1,113 @@
+# 35-auto-decrement-toggle.yaml
+# Flow: Supplies tab → auto-decrement settings → tap the missing-consent
+#   advisory CTA for a section → assert it routes to ManageConsents (the
+#   toggle-won't-turn-on bug — the toggle used to silently bounce back to OFF
+#   with zero feedback when consent was missing).
+#
+# ON-DEVICE ARTIFACT — authored by rn-mobile-dev for on-device execution only.
+# Execute with:
+#
+#   maestro test .maestro/35-auto-decrement-toggle.yaml
+#
+# Prerequisites:
+#   - iOS Simulator running with dev build (npx expo run:ios)
+#   - Backend running at localhost:8080 with local Spring profile
+#   - Account: dev@momstarter.local / DevTest-Password-2026 (auto-seeded)
+#   - Freshest/clearState account — no supply items linked to any activity
+#     type yet, and general_health consent NOT yet granted, so every section
+#     renders its consent-gated advisory (not a populated Switch row). This
+#     flow exercises the CONSENT-GATED path, which is reachable on a clean
+#     account with zero setup. See "TODO flow" note in README for the
+#     toggle-actually-flips-ON path, which requires a linked supply item and
+#     is out of scope here (no seed data / API access from this sandbox).
+#
+# testIDs ADDED for this flow (AutoDecrementSettingsScreen had ZERO testIDs
+# before this change — confirmed by grep, the whole screen was unreachable by
+# id: selector):
+#   - src/autoStockDecrement/AutoDecrementSettingsScreen.tsx
+#       testID="autodecrement-settings-screen" on the root SafeAreaView
+#       testID="autodecrement-back-btn" on the BackButton
+#       testID={`autodecrement-consent-cta-${section.activityType}`} on each
+#         section's "grant consent" advisory CTA (only rendered when
+#         onNavigateConsent is wired AND consent for that section is missing)
+#       testID={`autodecrement-toggle-${mapping.id}`} on the per-mapping
+#         Switch (only rendered once a supply item is linked to that activity
+#         type — dynamic id, not directly reachable without seed data; kept
+#         for future flows / manual testing once linking is scriptable).
+#
+# This flow targets the "diaper_change" section's CTA (first section, always
+# rendered, general_health-gated per INV-ASD-3) — confirmed via grep of
+# ACTIVITY_SECTIONS / hasAllConsents in AutoDecrementSettingsScreen.tsx.
+#
+# Selector strategy: id: (testID) everywhere.
+
+appId: com.terkii.momstarter
+
+---
+
+# ── 1. Launch fresh + login (clearState: no consents granted, no mappings) ──
+- launchApp:
+    clearState: true
+
+- extendedWaitUntil:
+    visible:
+      id: welcome-login-btn
+    timeout: 8000
+
+- tapOn:
+    id: welcome-login-btn
+
+- tapOn:
+    id: login-email
+- clearText
+- inputText: dev@momstarter.local
+
+- tapOn:
+    id: login-password
+- clearText
+- inputText: "DevTest-Password-2026"
+
+- tapOn:
+    id: login-submit
+
+- extendedWaitUntil:
+    visible:
+      id: home-week-hero
+    timeout: 10000
+
+# ── 2. Navigate: Supplies tab → auto-decrement settings ────────────────────
+- tapOn:
+    id: tab-supplies
+
+- extendedWaitUntil:
+    visible:
+      id: supplies-auto-decrement-settings
+    timeout: 8000
+
+- tapOn:
+    id: supplies-auto-decrement-settings
+
+- extendedWaitUntil:
+    visible:
+      id: autodecrement-settings-screen
+    timeout: 8000
+
+# ── 3. THE REGRESSION CHECK: tap the diaper_change consent CTA ─────────────
+# On a clean account general_health is not yet granted, so the
+# diaper_change section renders its consent-gated advisory with a CTA
+# instead of a Switch. Tapping it must route to ManageConsents — not be a
+# silent no-op (the original toggle-won't-turn-on bug had this exact
+# failure mode: a controlled control that bounced back with zero feedback).
+- tapOn:
+    id: autodecrement-consent-cta-diaper_change
+
+# ── 4. Assert we routed to ManageConsents (not stuck on AutoDecrementSettings) ──
+- extendedWaitUntil:
+    visible:
+      id: consent-manage-screen
+    timeout: 5000
+
+# End of flow 35 — auto-decrement consent-gated CTA confirmed routes to
+# ManageConsents (does not silently no-op). NOTE: this covers the
+# consent-MISSING path only; see README "TODO flow" for the
+# toggle-flips-to-ON-when-consent-is-already-granted path.

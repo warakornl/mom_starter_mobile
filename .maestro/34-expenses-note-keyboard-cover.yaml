@@ -1,0 +1,103 @@
+# 34-expenses-note-keyboard-cover.yaml
+# Flow: Expenses tab → add (expenses-add) → focus the note input → assert the
+#   sticky save footer (keyboard-aware-sticky-footer) stays visible above the
+#   keyboard (the keyboard-cover bug: save button hidden behind the keyboard).
+#
+# ON-DEVICE ARTIFACT — authored by rn-mobile-dev for on-device execution only.
+# Execute with:
+#
+#   maestro test .maestro/34-expenses-note-keyboard-cover.yaml
+#
+# Prerequisites:
+#   - iOS Simulator running with dev build (npx expo run:ios)
+#   - Backend running at localhost:8080 with local Spring profile
+#   - Account: dev@momstarter.local / DevTest-Password-2026 (auto-seeded)
+#   - No pregnancy-profile prerequisite — Expenses is lifecycle-agnostic.
+#
+# testID ADDED for this flow:
+#   - src/expenses/ExpensesScreen.tsx (note TextInput in the add/edit form)
+#       testID="expenses-form-note" — the note field previously had NO testID
+#       at all (only a style prop), so it could not be targeted by id: for this
+#       regression. Follows the file's own documented convention
+#       (expenses-form-amount, expenses-form-date, expenses-form-save).
+#
+# keyboard-aware-sticky-footer is NOT a new/invented testID — it already
+# exists as the shared component's own testID
+# (src/keyboard/KeyboardAwareFormSheet.tsx, rendered when a `stickyFooter`
+# prop is passed) and ExpensesScreen's add/edit sheet passes expenses-form-save
+# + expenses-form-delete as that stickyFooter — confirmed by grep.
+#
+# Selector strategy: id: (testID) everywhere.
+
+appId: com.terkii.momstarter
+
+---
+
+# ── 1. Launch fresh + login ────────────────────────────────────────────────
+- launchApp:
+    clearState: true
+
+- extendedWaitUntil:
+    visible:
+      id: welcome-login-btn
+    timeout: 8000
+
+- tapOn:
+    id: welcome-login-btn
+
+- tapOn:
+    id: login-email
+- clearText
+- inputText: dev@momstarter.local
+
+- tapOn:
+    id: login-password
+- clearText
+- inputText: "DevTest-Password-2026"
+
+- tapOn:
+    id: login-submit
+
+- extendedWaitUntil:
+    visible:
+      id: home-week-hero
+    timeout: 10000
+
+# ── 2. Navigate: Expenses tab ──────────────────────────────────────────────
+- tapOn:
+    id: tab-expenses
+
+- extendedWaitUntil:
+    visible:
+      id: expenses-add
+    timeout: 8000
+
+# ── 3. Open add-expense form ───────────────────────────────────────────────
+- tapOn:
+    id: expenses-add
+
+- extendedWaitUntil:
+    visible:
+      id: expenses-form-amount
+    timeout: 5000
+
+# Sticky footer (Save button) must already be visible before the keyboard
+# appears — this is the baseline the regression check compares against.
+- assertVisible:
+    id: keyboard-aware-sticky-footer
+
+# ── 4. THE REGRESSION CHECK: focus the note field → keyboard opens ─────────
+- tapOn:
+    id: expenses-form-note
+- inputText: "ทดสอบ Maestro"
+
+# ── 5. Sticky footer (and its Save button) must remain visible above the
+#      keyboard, not covered by it. ──────────────────────────────────────────
+- assertVisible:
+    id: keyboard-aware-sticky-footer
+
+- assertVisible:
+    id: expenses-form-save
+
+# End of flow 34 — note field keyboard-cover bug confirmed fixed (sticky
+# footer + Save button stay reachable while the keyboard is open).

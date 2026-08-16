@@ -1,0 +1,141 @@
+# 33-medication-add-time-field.yaml
+# Flow: Medication → add plan → tap "+ Add a time" (med-add-time) → tap the new
+#   time chip → assert the time picker actually opens (the untappable-field bug).
+#
+# ON-DEVICE ARTIFACT — authored by rn-mobile-dev for on-device execution only.
+# Execute with:
+#
+#   maestro test .maestro/33-medication-add-time-field.yaml
+#
+# Prerequisites:
+#   - iOS Simulator running with dev build (npx expo run:ios)
+#   - Backend running at localhost:8080 with local Spring profile
+#   - Account: dev@momstarter.local / DevTest-Password-2026 (auto-seeded)
+#   - Account has a pregnancy profile + general_health consent GRANTED
+#     (otherwise save is blocked by a consent nudge — this flow still exercises
+#     the picker-open bug regardless, since that happens before save).
+#
+# IMPORTANT — testID reality check (grepped src/medication/MedicationPlanFormSheet.tsx):
+#   `med-add-time` is the "+ Add a time" button. It does NOT open a time picker
+#   directly — onPress calls addTimeOfDay(), which appends a new time-of-day
+#   CHIP (testID `med-tod-${idx}`, default value "08:00") to the list. The
+#   picker only opens when that chip itself is tapped (onPress calls
+#   openPicker(...)). This flow reflects that real behavior: tap med-add-time,
+#   assert the new chip (med-tod-1) appears, tap med-tod-1, assert the picker
+#   panel becomes visible — this is the actual "untappable field" regression
+#   surface (a chip that doesn't respond to taps and never opens the picker).
+#
+# testIDs ADDED for this flow (none existed on the iOS picker panel/confirm
+# button before — only accessibilityLabel):
+#   - src/medication/MedicationPlanFormSheet.tsx:791
+#       testID="med-picker-panel" added to the iOS DateTimePicker bottom-sheet
+#       panel View, so this flow can assert the picker actually opened.
+#   - src/medication/MedicationPlanFormSheet.tsx:801
+#       testID="med-picker-done" added to the confirm ("✓") button, mirroring
+#       the existing appointment-time-picker-done / reminder-picker-done
+#       naming convention, so the flow can close the picker deterministically.
+#
+# Selector strategy: id: (testID) everywhere.
+
+appId: com.terkii.momstarter
+
+---
+
+# ── 1. Launch fresh + login ────────────────────────────────────────────────
+- launchApp:
+    clearState: true
+
+- extendedWaitUntil:
+    visible:
+      id: welcome-login-btn
+    timeout: 8000
+
+- tapOn:
+    id: welcome-login-btn
+
+- tapOn:
+    id: login-email
+- clearText
+- inputText: dev@momstarter.local
+
+- tapOn:
+    id: login-password
+- clearText
+- inputText: "DevTest-Password-2026"
+
+- tapOn:
+    id: login-submit
+
+- extendedWaitUntil:
+    visible:
+      id: home-week-hero
+    timeout: 10000
+
+# ── 2. Navigate: Medication tab ────────────────────────────────────────────
+- tapOn:
+    id: tab-medication
+
+- extendedWaitUntil:
+    anyOf:
+      - visible:
+          id: med-empty-state
+      - visible:
+          id: med-plan-list
+    timeout: 8000
+
+# ── 3. Open add-plan form ───────────────────────────────────────────────────
+- tapOn:
+    id: med-add-top
+
+- extendedWaitUntil:
+    visible:
+      id: med-name-input
+    timeout: 5000
+
+# Name is required for the form to be meaningfully in-progress (not required
+# to reach the time chip, but keeps the flow realistic).
+- tapOn:
+    id: med-name-input
+- clearText
+- inputText: "พาราเซตามอล"
+
+# Select "daily" frequency — reveals the Times of Day section + med-add-time.
+- tapOn:
+    id: med-freq-chip-daily
+
+- assertVisible:
+    id: med-add-time
+
+# ── 4. THE REGRESSION CHECK: tap "+ Add a time" ────────────────────────────
+# Daily plans start with one default chip (med-tod-0). Tapping med-add-time
+# appends a second chip (med-tod-1). If this button is untappable / dead,
+# med-tod-1 never appears and the extendedWaitUntil below times out.
+- tapOn:
+    id: med-add-time
+
+- extendedWaitUntil:
+    visible:
+      id: med-tod-1
+    timeout: 5000
+
+# ── 5. Tap the new time chip → picker must open ─────────────────────────────
+# This is the actual "untappable field" bug surface: tapping a time-of-day
+# chip must open the native picker. If the chip is untappable, med-picker-panel
+# never appears and this step times out.
+- tapOn:
+    id: med-tod-1
+
+- extendedWaitUntil:
+    visible:
+      id: med-picker-panel
+    timeout: 5000
+
+# ── 6. Close the picker (confirm) ───────────────────────────────────────────
+- tapOn:
+    id: med-picker-done
+
+- assertNotVisible:
+    id: med-picker-panel
+
+# End of flow 33 — "+ Add a time" chip creation + time-chip-tap-opens-picker
+# confirmed working (the untappable-field bug is caught if either step stalls).

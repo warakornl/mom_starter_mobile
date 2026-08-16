@@ -1,0 +1,91 @@
+# 32-vaccine-history-back-button.yaml
+# Flow: Back-button reachability — Profile tab → "ประวัติการฉีดวัคซีน" row
+#   → VaccineRecordListScreen → tap back → assert we land back on ProfileHubScreen.
+#
+# ON-DEVICE ARTIFACT — authored by rn-mobile-dev for on-device execution only.
+# Execute with:
+#
+#   maestro test .maestro/32-vaccine-history-back-button.yaml
+#
+# Prerequisites: same as flow 31 (login + pregnancy profile).
+#
+# Regression this guards: mirrors flow 31 — same bug class previously fixed
+# for VaccineHistory (commit 054e713; see
+# src/navigation/vaccineHistoryReachability.test.ts). VaccineRecordListScreen
+# DOES pass an explicit testID to its BackButton ("vaccine-back-btn"),
+# confirmed by grep of src/vaccine/VaccineRecordListScreen.tsx — used directly
+# below, no testID was added for this flow.
+#
+# Selector strategy: id: (testID) everywhere.
+
+appId: com.terkii.momstarter
+
+---
+
+# ── 1. Launch fresh + login ────────────────────────────────────────────────
+- launchApp:
+    clearState: true
+
+- extendedWaitUntil:
+    visible:
+      id: welcome-login-btn
+    timeout: 8000
+
+- tapOn:
+    id: welcome-login-btn
+
+- tapOn:
+    id: login-email
+- clearText
+- inputText: dev@momstarter.local
+
+- tapOn:
+    id: login-password
+- clearText
+- inputText: "DevTest-Password-2026"
+
+- tapOn:
+    id: login-submit
+
+- extendedWaitUntil:
+    visible:
+      id: home-week-hero
+    timeout: 10000
+
+# ── 2. Navigate: Profile tab ───────────────────────────────────────────────
+- tapOn:
+    id: tab-profile
+
+- extendedWaitUntil:
+    visible:
+      id: profile-hub-vaccine-history-btn
+    timeout: 8000
+
+# ── 3. Open VaccineHistory ───────────────────────────────────────────────────
+- tapOn:
+    id: profile-hub-vaccine-history-btn
+
+# Screen may land on the empty state or a populated list — either is fine,
+# the back button (top bar) is present in both.
+- extendedWaitUntil:
+    anyOf:
+      - visible:
+          id: vaccine-empty-state
+      - visible:
+          id: vaccine-record-list
+    timeout: 8000
+
+- assertVisible:
+    id: vaccine-back-btn
+
+# ── 4. Tap back ───────────────────────────────────────────────────────────
+- tapOn:
+    id: vaccine-back-btn
+
+# ── 5. Assert we returned to ProfileHub (not stuck, not crashed) ───────────
+- extendedWaitUntil:
+    visible:
+      id: profile-hub-vaccine-history-btn
+    timeout: 5000
+
+# End of flow 32 — VaccineHistory back button confirmed reachable + working.

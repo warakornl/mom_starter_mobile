@@ -788,7 +788,7 @@ export function MedicationPlanFormSheet({
             animationType="slide"
           >
             <View style={styles.iosPickerBackdrop}>
-              <View style={styles.iosPickerPanel}>
+              <View style={styles.iosPickerPanel} testID="med-picker-panel">
                 <View style={styles.iosPickerToolbar}>
                   <TouchableOpacity
                     onPress={() => setActivePicker(null)}
@@ -798,6 +798,7 @@ export function MedicationPlanFormSheet({
                     <Text style={styles.iosPickerCancel}>{t('general.cancel')}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
+                    testID="med-picker-done"
                     onPress={confirmPickerIOS}
                     accessibilityRole="button"
                     accessibilityLabel={t('medication.confirmPicker')}

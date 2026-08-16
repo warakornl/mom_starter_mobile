@@ -191,6 +191,7 @@ function CustomTabBar({ state, navigation: tabNav }: BottomTabBarProps): React.J
           return (
             <TouchableOpacity
               key={route.key}
+              testID={`tab-${config.name.toLowerCase()}`}
               style={[
                 tabBarStyles.tabItem,
                 // §8.5: focus ring — visible when navigated via keyboard/switch control

@@ -18,7 +18,9 @@ maestro --version
 
 1. **iOS Simulator** — เปิด simulator ไว้ (Xcode → Open Simulator หรือ `xcrun simctl boot`)
 
-2. **Dev Build** — ต้องใช้ dev build เท่านั้น (ไม่ใช่ Expo Go) เพราะ Maestro ระบุ app ด้วย `bundleIdentifier` (`com.momstarter.app`) และ flow ที่ใช้ notifications/biometric (flow 18–23) ต้องการ dev build เพื่อเข้าถึง native API:
+2. **Dev Build** — ต้องใช้ dev build เท่านั้น (ไม่ใช่ Expo Go) เพราะ Maestro ระบุ app ด้วย `bundleIdentifier` (`com.terkii.momstarter` — ดู `app.json` `expo.ios.bundleIdentifier`) และ flow ที่ใช้ notifications/biometric (flow 18–23) ต้องการ dev build เพื่อเข้าถึง native API:
+
+   > **⚠️ BUNDLE ID FIX (2026-08-17)**: `config.yaml` และทุก flow 01–30 เขียน `appId: com.momstarter.app` ซึ่ง**ไม่ตรงกับ bundle id จริง** (`com.terkii.momstarter`, grep-confirmed จาก `app.json`). แก้ไขแล้วใน `config.yaml` และ flow ใหม่ 31–36 เท่านั้น — flow 01–30 (`appId: com.momstarter.app` ในแต่ละไฟล์) **ยังไม่ได้แก้** เพราะอยู่นอกขอบเขตงานนี้; ถ้ารัน flow เก่าแล้ว `launchApp` ไม่เจอ app ให้แก้ `appId` ในไฟล์นั้นเป็น `com.terkii.momstarter` เช่นกัน.
 
    ```bash
    cd mom_starter_mobile
@@ -80,7 +82,80 @@ maestro test .maestro/14-medication-plan-add.yaml
 maestro test .maestro/15-medication-log-dose-taken.yaml
 maestro test .maestro/16-medication-log-dose-missed.yaml
 maestro test .maestro/17-medication-pdf-adherence.yaml
+maestro test .maestro/31-profile-info-edit-back-button.yaml
+maestro test .maestro/32-vaccine-history-back-button.yaml
+maestro test .maestro/33-medication-add-time-field.yaml
+maestro test .maestro/34-expenses-note-keyboard-cover.yaml
+maestro test .maestro/35-auto-decrement-toggle.yaml
+maestro test .maestro/36-vaccine-add-record.yaml
 ```
+
+---
+
+## Flow 31–36 (device-only bug regression sweep — 2026-08-17)
+
+Authored by `rn-mobile-dev` to close the "button does nothing / screen has no
+way back / can't toggle / can't save" bug class that keeps slipping past the
+jest suite (jest mocks native modules and never runs real navigation/layout,
+so an unwired `onPress` or a picker hidden behind `accessible={true}` looks
+green in unit tests but is broken on device).
+
+| ไฟล์ | Flow | testID ที่ใช้ | หมายเหตุ |
+|------|------|--------------|----------|
+| `31-profile-info-edit-back-button.yaml` | login → Profile tab (`tab-profile`) → `profile-hub-edit-personal-info-btn` → ProfileInfoEditScreen (`profile-info-edit-screen`) → back → assert `profile-hub-edit-personal-info-btn` visible again | `tab-profile`, `profile-hub-edit-personal-info-btn`, `profile-info-edit-screen`, `back-btn` | back button uses BackButton's **default** testID (`back-btn`) — ProfileInfoEditScreen passes no explicit testID to any of its 4 `<BackButton>` instances (grep-confirmed); unambiguous since only one BackButton renders per screen state |
+| `32-vaccine-history-back-button.yaml` | login → Profile tab → `profile-hub-vaccine-history-btn` → VaccineRecordListScreen → back (`vaccine-back-btn`) → assert `profile-hub-vaccine-history-btn` visible again | `tab-profile`, `profile-hub-vaccine-history-btn`, `vaccine-empty-state`/`vaccine-record-list`, `vaccine-back-btn` | `vaccine-back-btn` is an explicit testID (grep-confirmed) — more stable than flow 31's default |
+| `33-medication-add-time-field.yaml` | login → Medication tab (`tab-medication`) → `med-add-top` → name + `med-freq-chip-daily` → tap `med-add-time` → assert new chip `med-tod-1` → tap `med-tod-1` → assert `med-picker-panel` opens → `med-picker-done` closes it | `tab-medication`, `med-add-top`, `med-name-input`, `med-freq-chip-daily`, `med-add-time`, `med-tod-1`, `med-picker-panel`, `med-picker-done` | see "testID ที่เพิ่มในรอบนี้" below — `med-add-time` itself only adds a chip; the actual untappable-field bug surface is the chip → picker tap, which needed 2 new testIDs to assert |
+| `34-expenses-note-keyboard-cover.yaml` | login → Expenses tab (`tab-expenses`) → `expenses-add` → assert `keyboard-aware-sticky-footer` visible → focus `expenses-form-note` → assert `keyboard-aware-sticky-footer` + `expenses-form-save` still visible (keyboard didn't cover them) | `tab-expenses`, `expenses-add`, `expenses-form-amount`, `expenses-form-note`, `keyboard-aware-sticky-footer`, `expenses-form-save` | `expenses-form-note` is new (see below); `keyboard-aware-sticky-footer` already existed on the shared `KeyboardAwareFormSheet`/`KeyboardAwareFormScreen` component |
+| `35-auto-decrement-toggle.yaml` | login → Supplies tab (`tab-supplies`) → `supplies-auto-decrement-settings` → `autodecrement-settings-screen` → tap `autodecrement-consent-cta-diaper_change` → assert routes to `consent-manage-screen` | `tab-supplies`, `supplies-auto-decrement-settings`, `autodecrement-settings-screen`, `autodecrement-consent-cta-diaper_change`, `consent-manage-screen` | covers the **consent-missing** path only (reachable on a clean `clearState` account with no linked supply items); the **toggle-flips-ON-when-already-granted** path needs a linked item first — see TODO flow below |
+| `36-vaccine-add-record.yaml` | login → Profile tab → VaccineHistory → `vaccine-add-top` → fill `vaccine-name-input` + `vaccine-date-field` (+ `vaccine-date-modal-input-done`) → `vaccine-save-btn` → assert `vaccine-record-list` visible | `tab-profile`, `profile-hub-vaccine-history-btn`, `vaccine-add-top`, `vaccine-name-input`, `vaccine-date-field`, `vaccine-date-modal-input-done`, `vaccine-save-btn`, `vaccine-record-list` | requires `general_health` consent GRANTED or Save stays disabled behind a consent nudge — see prerequisites in the flow file header |
+
+### testID ที่เพิ่มในรอบนี้ (2026-08-17, rn-mobile-dev)
+
+Only added where a flow above needed to tap a control that had **no** testID
+at all (grep-confirmed before adding). No existing testID was renamed or
+removed.
+
+| testID | ไฟล์:บรรทัด | เหตุผล |
+|---|---|---|
+| `testID={`tab-${config.name.toLowerCase()}`}` (→ `tab-supplies`, `tab-expenses`, `tab-home`, `tab-calendar`, `tab-medication`, `tab-profile`) | `src/navigation/BottomTabNavigator.tsx` (CustomTabBar `TouchableOpacity`, ~line 194) | Bottom tab bar buttons had **zero** testIDs (only bilingual `accessibilityLabel`, th/en) — every one of flows 31–36 needs to switch tabs by `id:` per the task's own constraint (never `text:` for bilingual UI). This was the single biggest gap: 5 of 6 new journeys route through a tab tap. |
+| `testID="med-picker-panel"` | `src/medication/MedicationPlanFormSheet.tsx:791` | iOS DateTimePicker bottom-sheet panel `View` had no testID — needed to assert the picker actually opened (the regression flow 33 exists to catch). |
+| `testID="med-picker-done"` | `src/medication/MedicationPlanFormSheet.tsx:801` (approx; the confirm `✓` button) | Confirm button only had `accessibilityLabel` — needed to close the picker deterministically. Mirrors the existing `reminder-picker-done` / `appointment-time-picker-done` naming convention exactly. |
+| `testID="expenses-form-note"` | `src/expenses/ExpensesScreen.tsx` (note `TextInput` in the add/edit form) | Note field had no testID at all. Follows the file's own documented `expenses-form-*` convention. |
+| `testID="autodecrement-settings-screen"` | `src/autoStockDecrement/AutoDecrementSettingsScreen.tsx` (root `SafeAreaView`) | Whole screen had **zero** testIDs before this change (grep-confirmed) — was entirely unreachable by `id:` selector. |
+| `testID="autodecrement-back-btn"` | same file (`<BackButton>`) | Ditto — no testID existed. |
+| `testID={`autodecrement-consent-cta-${section.activityType}`}` (→ `autodecrement-consent-cta-diaper_change`, `-feeding_formula`, `-bathing`) | same file (consent-advisory CTA `TouchableOpacity`) | The control flow 35 actually needs to tap; dynamic per-section id follows the file's own `ACTIVITY_SECTIONS` enum. |
+| `testID={`autodecrement-toggle-${mapping.id}`}` | same file (`<Switch>`) | Added for completeness/future flows — only renders once a supply item is linked to that activity type, which flow 35 cannot set up without seed data (see TODO flow below). Not used by any flow 31–36 today. |
+
+No testID was added to `ProfileInfoEditScreen`'s `<BackButton>` (flow 31 uses
+the shared default `back-btn`) — see the **TODO / follow-up** note below,
+left alone deliberately per this task's constraint not to fight the
+concurrent back/close-button edit in progress on that component.
+
+### TODO flow — not written (reason)
+
+- **Auto-decrement toggle actually flipping ON (consent-already-granted path)** —
+  `AutoDecrementSettingsScreen` only renders a `<Switch>` once a supply item
+  has been linked to an activity type via `SupplyItemPickerScreen` (`+
+  เชื่อมต่อของใช้` → `onNavigateItemPicker`). Reaching that state from a clean
+  `clearState` account requires either (a) an existing supply item in the
+  account already, or (b) chaining flow 05 (`05-supplies-add.yaml`) first to
+  create one, then completing the link flow, then granting
+  `general_health` consent, THEN this flow. That's a 3-flow dependency chain
+  outside a single resilient flow file's scope — flag for a follow-up flow
+  (`35b-auto-decrement-toggle-on.yaml`) once a seed-via-API path exists (the
+  same pattern the existing suite uses for pregnancy-profile prerequisites).
+- **Home-shortcut based navigation to Medication/Vaccine/Profile** — the
+  README for flows 01–17 documents `home-medication-shortcut` and
+  `home-settings-btn` as Home-screen entry points. **Both are stale**: grep of
+  `src/screens/HomeTabScreen.tsx` finds neither testID in current source.
+  Medication moved to a bottom tab (`Tab.Screen name="Medication"`,
+  `src/navigation/BottomTabNavigator.tsx`); the Settings/Profile hamburger
+  menu was replaced by the `Profile` bottom tab + `ProfileHubScreen`. Flows
+  31–36 route through the (newly-testID'd) tab bar instead. **Flow 08
+  (`08-settings-logout.yaml`) is very likely dead** — `home-settings-btn` no
+  longer exists in production code — but fixing/re-routing it is outside this
+  task's scope (only asked to author new flows + fix testIDs new flows
+  depend on); flag for the next person touching the 01–30 suite.
 
 ---
 

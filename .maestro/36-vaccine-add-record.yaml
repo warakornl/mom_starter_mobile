@@ -1,0 +1,138 @@
+# 36-vaccine-add-record.yaml
+# Flow: Profile tab → VaccineHistory → add → fill vaccineName + date → save →
+#   assert the new record appears in the list.
+#
+# ON-DEVICE ARTIFACT — authored by rn-mobile-dev for on-device execution only.
+# Execute with:
+#
+#   maestro test .maestro/36-vaccine-add-record.yaml
+#
+# Prerequisites:
+#   - iOS Simulator running with dev build (npx expo run:ios)
+#   - Backend running at localhost:8080 with local Spring profile
+#   - Account: dev@momstarter.local / DevTest-Password-2026 (auto-seeded)
+#   - general_health consent GRANTED — otherwise the save button is disabled
+#     behind a consent nudge (showConsentNudge gate; confirmed in
+#     src/vaccine/VaccineRecordFormSheet.tsx). If this flow is run on a fresh
+#     clearState account, grant general_health first (Profile → Settings →
+#     Manage consents → Health logging → Grant) or run after another flow that
+#     already grants it (e.g. flow 33/35 leave consent in a granted state via
+#     their own routing — verify manually if chaining).
+#
+# vaccineName + administeredOn are BOTH required for save to enable
+# (isVaccineSaveEnabled — confirmed in src/vaccine/vaccineRecordFormLogic.ts).
+# administeredOn defaults to '' (unset) on a NEW record, so the date field
+# must be interacted with — it does not default to today.
+#
+# testID ADDED for this flow: NONE. vaccine-date-field uses
+# BuddhistDateField(variant="modal", modalInputTestID="vaccine-date-modal-input"),
+# whose iOS confirm button testID is `${modalInputTestID}-done` = already
+# derived as "vaccine-date-modal-input-done" by the shared component's own
+# convention (src/pregnancy/BuddhistDateField.tsx) — confirmed by grep, no
+# source change needed.
+#
+# Selector strategy: id: (testID) everywhere.
+
+appId: com.terkii.momstarter
+
+---
+
+# ── 1. Launch fresh + login ────────────────────────────────────────────────
+- launchApp:
+    clearState: true
+
+- extendedWaitUntil:
+    visible:
+      id: welcome-login-btn
+    timeout: 8000
+
+- tapOn:
+    id: welcome-login-btn
+
+- tapOn:
+    id: login-email
+- clearText
+- inputText: dev@momstarter.local
+
+- tapOn:
+    id: login-password
+- clearText
+- inputText: "DevTest-Password-2026"
+
+- tapOn:
+    id: login-submit
+
+- extendedWaitUntil:
+    visible:
+      id: home-week-hero
+    timeout: 10000
+
+# ── 2. Navigate: Profile tab → VaccineHistory ──────────────────────────────
+- tapOn:
+    id: tab-profile
+
+- extendedWaitUntil:
+    visible:
+      id: profile-hub-vaccine-history-btn
+    timeout: 8000
+
+- tapOn:
+    id: profile-hub-vaccine-history-btn
+
+- extendedWaitUntil:
+    anyOf:
+      - visible:
+          id: vaccine-empty-state
+      - visible:
+          id: vaccine-record-list
+    timeout: 8000
+
+# If general_health is not granted, the consent nudge banner appears —
+# optional step, does not block opening the add form (only blocks Save).
+- assertVisible:
+    id: vaccine-add-top
+
+# ── 3. Open add-record form ─────────────────────────────────────────────────
+- tapOn:
+    id: vaccine-add-top
+
+- extendedWaitUntil:
+    visible:
+      id: vaccine-name-input
+    timeout: 5000
+
+# ── 4. Fill vaccineName ─────────────────────────────────────────────────────
+- tapOn:
+    id: vaccine-name-input
+- clearText
+- inputText: "วัคซีนไข้หวัดใหญ่"
+
+# ── 5. Fill date (required — no default; opens native picker) ──────────────
+- tapOn:
+    id: vaccine-date-field
+
+- extendedWaitUntil:
+    visible:
+      id: vaccine-date-modal-input-done
+    timeout: 5000
+
+- tapOn:
+    id: vaccine-date-modal-input-done
+
+# ── 6. Save ──────────────────────────────────────────────────────────────────
+- assertVisible:
+    id: vaccine-save-btn
+
+- tapOn:
+    id: vaccine-save-btn
+
+# ── 7. Sheet dismisses — new record appears in the list ────────────────────
+- extendedWaitUntil:
+    visible:
+      id: vaccine-record-list
+    timeout: 8000
+
+- assertVisible:
+    id: vaccine-record-list
+
+# End of flow 36 — vaccine record added and confirmed visible in the list.

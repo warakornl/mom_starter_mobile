@@ -1,0 +1,99 @@
+# 31-profile-info-edit-back-button.yaml
+# Flow: Back-button reachability — Profile tab → "แก้ไขชื่อ/ข้อมูลส่วนตัว" row
+#   → ProfileInfoEditScreen → tap back → assert we land back on ProfileHubScreen.
+#
+# ON-DEVICE ARTIFACT — authored by rn-mobile-dev for on-device execution only.
+# The sandbox cannot run Maestro flows. Execute with:
+#
+#   maestro test .maestro/31-profile-info-edit-back-button.yaml
+#
+# Prerequisites:
+#   - iOS Simulator running with dev build (npx expo run:ios)
+#   - Backend running at localhost:8080 with local Spring profile
+#     (momstarter.dev.auto-verify-email=true)
+#   - Account: dev@momstarter.local / DevTest-Password-2026 (auto-seeded)
+#   - Account has a pregnancy profile (home-week-hero visible post-login)
+#
+# Regression this guards: ProfileInfoEditScreen was previously unreachable-back
+# (bucket-D gap, see src/navigation/profileInfoEditReachability.test.ts) — the
+# screen rendered its own <BackButton> but the wiring from RootNavigator to
+# call navigation.goBack() (or headerShown:false) was missing/reverted, leaving
+# the mother stuck with no way back to Profile.
+#
+# testID note: ProfileInfoEditScreen's <BackButton> instances (all 4 render
+# states) do NOT pass an explicit testID prop — BackButton defaults to
+# testID="back-btn" (src/components/BackButton.tsx). Since ProfileInfoEditScreen
+# renders exactly one BackButton per state, `id: back-btn` is unambiguous here.
+# FOLLOW-UP (do not fight the concurrent back/close-button edit in progress):
+# give this BackButton an explicit, screen-specific testID (e.g.
+# "profile-info-edit-back-btn", matching VaccineRecordListScreen's
+# "vaccine-back-btn" convention) so this flow does not silently start matching
+# the wrong screen's back button if another screen ever reuses the "back-btn"
+# default while this screen is on top of the stack at the same time (unlikely
+# with Maestro's single-screen-visible model, but worth tightening).
+#
+# Selector strategy: id: (testID) everywhere.
+
+appId: com.terkii.momstarter
+
+---
+
+# ── 1. Launch fresh + login ────────────────────────────────────────────────
+- launchApp:
+    clearState: true
+
+- extendedWaitUntil:
+    visible:
+      id: welcome-login-btn
+    timeout: 8000
+
+- tapOn:
+    id: welcome-login-btn
+
+- tapOn:
+    id: login-email
+- clearText
+- inputText: dev@momstarter.local
+
+- tapOn:
+    id: login-password
+- clearText
+- inputText: "DevTest-Password-2026"
+
+- tapOn:
+    id: login-submit
+
+- extendedWaitUntil:
+    visible:
+      id: home-week-hero
+    timeout: 10000
+
+# ── 2. Navigate: Profile tab ───────────────────────────────────────────────
+- tapOn:
+    id: tab-profile
+
+- extendedWaitUntil:
+    visible:
+      id: profile-hub-edit-personal-info-btn
+    timeout: 8000
+
+# ── 3. Open ProfileInfoEdit ─────────────────────────────────────────────────
+- tapOn:
+    id: profile-hub-edit-personal-info-btn
+
+- extendedWaitUntil:
+    visible:
+      id: profile-info-edit-screen
+    timeout: 8000
+
+# ── 4. Tap back ───────────────────────────────────────────────────────────
+- tapOn:
+    id: back-btn
+
+# ── 5. Assert we returned to ProfileHub (not stuck, not crashed) ───────────
+- extendedWaitUntil:
+    visible:
+      id: profile-hub-edit-personal-info-btn
+    timeout: 5000
+
+# End of flow 31 — ProfileInfoEdit back button confirmed reachable + working.

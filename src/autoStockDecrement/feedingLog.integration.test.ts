@@ -46,10 +46,15 @@ jest.mock('react-native', () => ({
   TextInput: 'TextInput',
   TouchableOpacity: 'TouchableOpacity',
   StyleSheet: { create: (s: unknown) => s, hairlineWidth: 1 },
-  SafeAreaView: 'SafeAreaView',
   ScrollView: 'ScrollView',
   Platform: { OS: 'ios' },
 }));
+
+// Bug fix (safe-area top-inset gap): FeedingLogScreen now imports SafeAreaView
+// from react-native-safe-area-context (not react-native core) — matches the
+// convention used by AutoDecrementSettingsScreen/CalendarSyncSettingsScreen's
+// own test mocks. Without this, jest tries to load the real native package.
+jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView' }));
 
 jest.mock('../i18n/LanguageContext', () => ({
   useT: () => ({ t: (k: string) => k, locale: 'th' }),

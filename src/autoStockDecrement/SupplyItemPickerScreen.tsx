@@ -39,6 +39,7 @@ import {
   FlatList,
   StyleSheet,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { v4 as uuidv4 } from 'uuid';
 
 import type { TokenStorage } from '../auth/tokenStorage';
@@ -190,7 +191,13 @@ export function SupplyItemPickerScreen(
   }
 
   return (
-    <View style={styles.root}>
+    // Bug fix (safe-area top-inset gap): this screen is a full-bleed pushed
+    // screen (own nav bar, no shared tab-bar wrapper) that previously had NO
+    // safe-area handling at all (plain View root) — the nav bar/back button
+    // rendered flush against the iOS status bar/notch. Matches the
+    // CalendarSyncSettingsScreen / AutoDecrementSettingsScreen convention:
+    // react-native-safe-area-context's SafeAreaView, edges=['top', 'bottom'].
+    <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
       {/* Nav bar */}
       <View style={styles.navBar}>
         <TouchableOpacity
@@ -251,7 +258,7 @@ export function SupplyItemPickerScreen(
           ItemSeparatorComponent={() => <View style={styles.separator} />}
         />
       )}
-    </View>
+    </SafeAreaView>
   );
 }
 

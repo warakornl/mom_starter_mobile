@@ -532,11 +532,20 @@ describe('AutoDecrementSettingsScreen — bug fix: footer/bottom safe-area space
   // final activity section's "Link an item" affordance) sits flush against
   // (or under) the home-indicator safe area. FAIL-ON-REVERT: reverting the
   // root to a plain 'View' makes this test fail (no SafeAreaView in the tree).
-  it('root element is SafeAreaView with edges=["bottom"] (matches SettingsScreen convention)', () => {
+  //
+  // Bug fix (top safe-area inset gap — owner report "จอชนขอบบน" content jammed
+  // against the status bar/notch across the autoStockDecrement sub-menus):
+  // edges=['bottom'] alone matched the wrong sibling (SettingsScreen — a TAB
+  // ROOT screen already nested inside BottomTabNavigator's own top-inset-owning
+  // SafeAreaView). This screen is a full-bleed PUSHED screen (own nav bar, no
+  // shared wrapper) — the correct reference is CalendarSyncSettingsScreen,
+  // which uses edges=['top', 'bottom']. FAIL-ON-REVERT: dropping 'top' from
+  // edges makes this test fail.
+  it('root element is SafeAreaView with edges=["top", "bottom"] (matches CalendarSyncSettingsScreen convention)', () => {
     const tree = AutoDecrementSettingsScreen(baseProps) as React.ReactElement;
     expect(tree.type).toBe('SafeAreaView');
     const props = tree.props as Record<string, unknown>;
-    expect(props.edges).toEqual(['bottom']);
+    expect(props.edges).toEqual(['top', 'bottom']);
   });
 });
 

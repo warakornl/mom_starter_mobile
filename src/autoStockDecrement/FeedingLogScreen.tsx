@@ -68,8 +68,8 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  SafeAreaView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { v4 as uuidv4 } from 'uuid';
 
 import type { TokenStorage } from '../auth/tokenStorage';
@@ -291,9 +291,16 @@ export function FeedingLogScreen({
   }
 
   // ── Saved state ───────────────────────────────────────────────────────────
+  // Bug fix: this screen is a full-bleed pushed screen (own header, no shared
+  // tab-bar wrapper) — matches the CalendarSyncSettingsScreen /
+  // AutoDecrementSettingsScreen convention: react-native-safe-area-context's
+  // SafeAreaView with edges=['top', 'bottom'] so content clears both the iOS
+  // status bar/notch AND the home indicator. Previously imported SafeAreaView
+  // from 'react-native' core, which does not support the `edges` prop and
+  // left top-inset handling inconsistent.
   if (screenState === 'saved') {
     return (
-      <SafeAreaView style={styles.container} testID="feeding-log-saved">
+      <SafeAreaView style={styles.container} edges={['top', 'bottom']} testID="feeding-log-saved">
         <View style={styles.savedContainer}>
           <Text style={styles.savedText}>{t('feedingLog.saved')}</Text>
           <TouchableOpacity
@@ -311,7 +318,7 @@ export function FeedingLogScreen({
 
   // ── Main form ─────────────────────────────────────────────────────────────
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       {/*
        * Header — back/close button + title.
        * Title: 'feedingLog.navTitle' → 'บันทึกการให้นม' (FW-1: no brand).

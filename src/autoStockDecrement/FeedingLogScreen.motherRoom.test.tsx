@@ -37,10 +37,15 @@ jest.mock('react-native', () => ({
   TextInput:        'TextInput',
   TouchableOpacity: 'TouchableOpacity',
   StyleSheet:       { create: (s: unknown) => s, hairlineWidth: 1 },
-  SafeAreaView:     'SafeAreaView',
   ScrollView:       'ScrollView',
   Platform:         { OS: 'ios' },
 }));
+
+// Bug fix (safe-area top-inset gap): screen now imports SafeAreaView from
+// react-native-safe-area-context (not react-native core) — matches the
+// convention used by AutoDecrementSettingsScreen/CalendarSyncSettingsScreen's
+// own test mocks.
+jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView' }));
 
 jest.mock('../i18n/LanguageContext', () => ({
   useT: () => ({ t: (k: string) => k, locale: 'th' }),
@@ -317,5 +322,30 @@ describe('FeedingLogScreen — review fix: save button CTA shape + disabled trea
     const s = flat((saveBtn.props as Record<string, unknown>).style);
     expect(s.backgroundColor).toBe(T.scrim.amber);
     expect(s.opacity).toBeUndefined();
+  });
+});
+
+describe('FeedingLogScreen — bug fix: top safe-area inset (status bar/notch collision)', () => {
+  // ROOT CAUSE: this screen imported SafeAreaView from 'react-native' core,
+  // which does not support the `edges` prop and left top-inset handling
+  // inconsistent — the header rendered flush against (or under) the iOS
+  // status bar/notch. Matches the CalendarSyncSettingsScreen /
+  // AutoDecrementSettingsScreen convention: react-native-safe-area-context's
+  // SafeAreaView, edges=['top', 'bottom']. FAIL-ON-REVERT: reverting the
+  // import to 'react-native' core (or dropping 'top' from edges) makes this
+  // test fail.
+  beforeEach(() => {
+    jest.clearAllMocks();
+    const ReactMod = jest.requireMock<typeof import('react')>('react');
+    (ReactMod.useState as jest.Mock).mockImplementation((init: unknown) => [init, jest.fn()]);
+    (ReactMod.useRef as jest.Mock).mockImplementation((init: unknown) => ({ current: init }));
+  });
+
+  it('main-form root element is SafeAreaView with edges=["top", "bottom"]', () => {
+    (consentStore.isGranted as jest.Mock).mockReturnValue(true);
+    const tree = renderScreen();
+    expect(tree.type).toBe('SafeAreaView');
+    const props = tree.props as Record<string, unknown>;
+    expect(props.edges).toEqual(['top', 'bottom']);
   });
 });

@@ -32,6 +32,12 @@ jest.mock('react-native', () => ({
   Platform: { OS: 'ios' },
 }));
 
+// Bug fix (safe-area top-inset gap): screen root is now SafeAreaView from
+// react-native-safe-area-context (previously a plain View with no safe-area
+// handling — nav bar rendered flush against the iOS status bar/notch).
+// Matches the mock convention used by AutoDecrementSettingsScreen's own test.
+jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView' }));
+
 jest.mock('../i18n/LanguageContext', () => ({
   useT: jest.fn(() => ({
     t: (k: string) => k,
@@ -414,5 +420,21 @@ describe('SupplyItemPickerScreen — back navigation', () => {
     const onPress = (backButtons[0]!.props as Record<string, unknown>).onPress as () => void;
     onPress();
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('SupplyItemPickerScreen — bug fix: top safe-area inset (status bar/notch collision)', () => {
+  // ROOT CAUSE: this screen's root was a plain react-native View — no
+  // SafeAreaView, no inset handling at all — so on iOS the nav bar/back
+  // button rendered flush against (or under) the status bar/notch. Matches
+  // the CalendarSyncSettingsScreen / AutoDecrementSettingsScreen convention:
+  // react-native-safe-area-context's SafeAreaView, edges=['top', 'bottom'].
+  // FAIL-ON-REVERT: reverting the root to a plain 'View' (or dropping 'top'
+  // from edges) makes this test fail.
+  it('root element is SafeAreaView with edges=["top", "bottom"]', () => {
+    const tree = SupplyItemPickerScreen(baseProps) as React.ReactElement;
+    expect(tree.type).toBe('SafeAreaView');
+    const props = tree.props as Record<string, unknown>;
+    expect(props.edges).toEqual(['top', 'bottom']);
   });
 });

@@ -266,9 +266,17 @@ export function AutoDecrementSettingsScreen(
   return (
     // Bug fix (owner report "ไม่เว้นที่ไว้ให้ footer"): plain View gave no
     // bottom safe-area space, so the last section's content sat under/flush
-    // against the iOS home indicator. SafeAreaView edges=['bottom'] matches
-    // the convention already used by SettingsScreen.
-    <SafeAreaView style={styles.root} edges={['bottom']}>
+    // against the iOS home indicator. SafeAreaView edges=['bottom'] matched
+    // SettingsScreen's convention — but SettingsScreen is a TAB ROOT screen
+    // already nested inside BottomTabNavigator's own top-inset-owning
+    // SafeAreaView, so it only needs 'bottom' itself. AutoDecrementSettingsScreen
+    // is a full-bleed PUSHED screen (own nav bar, no shared wrapper) — the
+    // correct reference is CalendarSyncSettingsScreen (the same kind of pushed
+    // settings sub-screen), which uses edges={['top', 'bottom']}. Without 'top'
+    // here, the nav bar/back button render flush against the iOS status
+    // bar/notch (root-cause of the "jammed at the top" bug across this
+    // screen's sub-menus).
+    <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
       {/* Nav bar */}
       <View style={styles.navBar}>
         <TouchableOpacity

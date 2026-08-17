@@ -32,6 +32,7 @@ import type { KickCountSessionRecord } from './kickCountTypes';
 import { SafetyStrip } from './KickCountHomeScreen';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { BookIcon } from '../icons/BookIcon';
+import { BackButton } from '../components/BackButton';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'KickCountSummary'>;
 type Route = NativeStackScreenProps<RootStackParamList, 'KickCountSummary'>['route'];
@@ -61,10 +62,24 @@ export function KickCountSummaryScreen() {
 
   const handleViewHistory = () => navigation.navigate('KickCountHistory');
   const handleDone = () => navigation.navigate('KickCountHome');
+  // Back target fix (mobile-reviewer): Summary is reached via
+  // navigate('KickCountSummary') from Counting's handleFinalize, which leaves
+  // Counting mounted at phase='saving' (its init effect has [] deps and won't
+  // remount). A bare goBack() would therefore land the mother on a FROZEN
+  // "saving" Counting screen. Route back to KickCountHome instead — navigate()
+  // to the existing Home instance below in the stack pops both Summary and the
+  // stale Counting screen off, which is the intended "done" destination.
+  const handleBack = () => navigation.navigate('KickCountHome');
 
   if (loadState === 'loading') {
     return (
       <View style={styles.container} testID="kick-summary-loading">
+        <View style={styles.navBar}>
+          <BackButton testID="kick-summary-back-btn" onPress={handleBack} />
+          <Text style={styles.navTitle} role="heading" aria-level={1}>
+            {t('kick.navTitle')}
+          </Text>
+        </View>
         <Text style={styles.loadingText}>{t('home.loading')}</Text>
       </View>
     );
@@ -75,6 +90,12 @@ export function KickCountSummaryScreen() {
     // eternal loading skeleton, and distinct from the generic store-error copy.
     return (
       <View style={styles.container} testID="kick-summary-not-found">
+        <View style={styles.navBar}>
+          <BackButton testID="kick-summary-back-btn" onPress={handleBack} />
+          <Text style={styles.navTitle} role="heading" aria-level={1}>
+            {t('kick.navTitle')}
+          </Text>
+        </View>
         <Text style={styles.headline}>{t('kick.summaryNotFound')}</Text>
         <TouchableOpacity
           style={styles.primaryBtn}
@@ -93,6 +114,12 @@ export function KickCountSummaryScreen() {
 
   return (
     <View style={styles.container} testID="kick-summary-screen">
+      <View style={styles.navBar}>
+        <BackButton testID="kick-summary-back-btn" onPress={handleBack} />
+        <Text style={styles.navTitle} role="heading" aria-level={1}>
+          {t('kick.navTitle')}
+        </Text>
+      </View>
       {/*
         K-5b: icon/book (not done stamp ◉).
         The book icon conveys "saved to record" — not "achieved target".
@@ -175,6 +202,19 @@ function makeStyles(t: ThemeTokens) {
     backgroundColor: t.color.surface.base,        // #FBF6F1 ivory-100 (from #FFFFFF)
     padding: t.spacing[4],                         // 16dp
     alignItems: 'center',
+  },
+  navBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
+    marginBottom: t.spacing[3],                    // 12dp
+  },
+  navTitle: {
+    flex: 1,
+    color: t.color.text.heading,
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    fontWeight: t.type.heading2.fontWeight,
   },
   loadingText: {
     fontFamily: t.type.body.fontFamily,            // Sarabun-Regular

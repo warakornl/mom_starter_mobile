@@ -1539,10 +1539,15 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
        * undefined when null) NOT kickProps.lifecycle (which defaults 'pregnant' when null).
        * KickCountHomeScreen accepts Lifecycle | undefined — undefined → loading/neutral
        * state, never the 'pregnant' default that would mask a real loss on cold-start.
+       *
+       * headerShown: false — KickCountHomeScreen renders its OWN top bar +
+       * BackButton (back-button-standard.md; bug fix — this screen was
+       * DEFERRED in the earlier sweep and still relied on the native header's
+       * headerBackTitle, same bug class as VaccineHistory/ProfileInfoEdit).
        */}
       <Stack.Screen
         name="KickCountHome"
-        options={{ title: t('kick.navTitle'), headerBackTitle: t('general.back') }}
+        options={{ title: t('kick.navTitle'), headerShown: false }}
       >
         {({ navigation }) => (
           <KickCountHomeScreen
@@ -1557,14 +1562,15 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
       </Stack.Screen>
 
       {/* SC-K1: Active counting screen.
-       * headerShown was previously false; native header now enabled (kick.navTitle)
-       * so Counting has exactly ONE header matching the History/Detail pattern.
-       * The header is minimal/non-intrusive — it sits above the timer+count,
-       * does not crowd the prominent count number or elapsed timer.
+       * headerShown: false — KickCountCountingScreen renders its OWN top bar +
+       * BackButton, wired to the SAME handleCancelPress as the existing
+       * bottom-bar "ยกเลิก" control (preserves the SC-K1-LG leave-guard safety
+       * gate — see the screen's own in-component note for the ambiguity
+       * flagged to design/product: back-vs-cancel are the same action here).
        */}
       <Stack.Screen
         name="KickCountCounting"
-        options={{ title: t('kick.navTitle'), headerBackTitle: t('general.back') }}
+        options={{ title: t('kick.navTitle'), headerShown: false }}
       >
         {() => (
           <KickCountCountingScreen
@@ -1578,23 +1584,25 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
       </Stack.Screen>
 
       {/* SC-K3: Post-finalize summary.
-       * Title changed from kick.summaryHeadline to kick.navTitle for consistency:
-       * all three entry-group screens (Home, Counting, Summary) now share the same
-       * header title "นับลูกดิ้น" via kick.navTitle — matching History/Detail pattern.
+       * headerShown: false — KickCountSummaryScreen renders its OWN top bar +
+       * BackButton (back-button-standard.md).
        */}
       <Stack.Screen
         name="KickCountSummary"
         component={KickCountSummaryScreen}
-        options={{ title: t('kick.navTitle'), headerBackTitle: t('general.back') }}
+        options={{ title: t('kick.navTitle'), headerShown: false }}
       />
 
       {/* SC-K4: History list.
        * Entry: from KickCountHome (pregnant) or KickCountSummary (all lifecycles).
        * Note: postpartum direct-entry link in HomeTabScreen was removed per UX change.
+       *
+       * headerShown: false — KickCountHistoryScreen renders its OWN top bar +
+       * BackButton (back-button-standard.md).
        */}
       <Stack.Screen
         name="KickCountHistory"
-        options={{ title: t('kick.historyNavTitle'), headerBackTitle: t('general.back') }}
+        options={{ title: t('kick.historyNavTitle'), headerShown: false }}
       >
         {({ navigation }) => (
           <KickCountHistoryScreen
@@ -1606,11 +1614,14 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
         )}
       </Stack.Screen>
 
-      {/* SC-K5: Session detail */}
+      {/* SC-K5: Session detail.
+       * headerShown: false — KickCountDetailScreen renders its OWN top bar +
+       * BackButton (back-button-standard.md).
+       */}
       <Stack.Screen
         name="KickCountDetail"
         component={KickCountDetailScreen}
-        options={{ title: t('kick.detailNavTitle'), headerBackTitle: t('general.back') }}
+        options={{ title: t('kick.detailNavTitle'), headerShown: false }}
       />
 
       {/* ── Contraction (ท้องแข็ง) logging — TASK #135 (#123 Phase 3b) ──────────

@@ -20,8 +20,8 @@ import {
   StyleSheet,
   ScrollView,
 } from 'react-native';
-import { useRoute } from '@react-navigation/native';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/types';
 import { useT } from '../i18n/LanguageContext';
 import { interpolate } from '../i18n/messages';
@@ -30,6 +30,9 @@ import type { KickCountSessionRecord } from './kickCountTypes';
 import { SafetyStrip } from './KickCountHomeScreen';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { BookIcon } from '../icons/BookIcon';
+import { BackButton } from '../components/BackButton';
+
+type Nav = NativeStackNavigationProp<RootStackParamList, 'KickCountDetail'>;
 
 type Route = NativeStackScreenProps<RootStackParamList, 'KickCountDetail'>['route'];
 
@@ -38,6 +41,7 @@ export function KickCountDetailScreen() {
   const { t: theme } = useTheme();
   const styles = makeStyles(theme);
   const route = useRoute<Route>();
+  const navigation = useNavigation<Nav>();
   const { sessionId } = route.params;
 
   // getSession() is a synchronous in-memory read — "loading" is only ever
@@ -58,7 +62,13 @@ export function KickCountDetailScreen() {
 
   if (loadState === 'loading') {
     return (
-      <View style={styles.container} testID="kick-detail-loading">
+      <View style={styles.outerContainer} testID="kick-detail-loading">
+        <View style={styles.navBar}>
+          <BackButton testID="kick-detail-back-btn" onPress={() => navigation.goBack()} />
+          <Text style={styles.navTitle} role="heading" aria-level={1}>
+            {t('kick.detailNavTitle')}
+          </Text>
+        </View>
         <Text style={styles.loadingText}>{t('home.loading')}</Text>
       </View>
     );
@@ -68,7 +78,13 @@ export function KickCountDetailScreen() {
     // Distinct not-found state (stale deep link / tombstoned row) — never an
     // eternal loading skeleton, and distinct from the generic store-error copy.
     return (
-      <View style={styles.container} testID="kick-detail-not-found">
+      <View style={styles.outerContainer} testID="kick-detail-not-found">
+        <View style={styles.navBar}>
+          <BackButton testID="kick-detail-back-btn" onPress={() => navigation.goBack()} />
+          <Text style={styles.navTitle} role="heading" aria-level={1}>
+            {t('kick.detailNavTitle')}
+          </Text>
+        </View>
         <Text style={styles.headline}>{t('kick.detailNotFound')}</Text>
         <Text style={styles.dateTime}>{t('kick.detailNotFoundBody')}</Text>
       </View>
@@ -86,7 +102,14 @@ export function KickCountDetailScreen() {
   // the endpoint.
 
   return (
-    <ScrollView style={styles.container} testID="kick-detail-screen">
+    <View style={styles.outerContainer}>
+      <View style={styles.navBar}>
+        <BackButton testID="kick-detail-back-btn" onPress={() => navigation.goBack()} />
+        <Text style={styles.navTitle} role="heading" aria-level={1}>
+          {t('kick.detailNavTitle')}
+        </Text>
+      </View>
+      <ScrollView style={styles.container} testID="kick-detail-screen">
       {/* Header */}
       <View style={styles.bookIcon} accessibilityElementsHidden>
         <BookIcon color={theme.color.text.heading} size={42} />
@@ -142,12 +165,31 @@ export function KickCountDetailScreen() {
         is not implemented in this slice). Re-enable this button in the same
         change that wires the endpoint — do not un-hide it before then.
       */}
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
 function makeStyles(t: ThemeTokens) {
   return StyleSheet.create({
+  outerContainer: {
+    flex: 1,
+    backgroundColor: t.color.surface.base,   // #FBF6F1 ivory-100
+  },
+  navBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: t.spacing[4],          // 16dp
+    paddingTop: t.spacing[4],                 // 16dp
+    paddingBottom: t.spacing[2],              // 8dp
+  },
+  navTitle: {
+    flex: 1,
+    color: t.color.text.heading,
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    fontWeight: t.type.heading2.fontWeight,
+  },
   container: {
     flex: 1,
     backgroundColor: t.color.surface.base,   // #FBF6F1 ivory-100

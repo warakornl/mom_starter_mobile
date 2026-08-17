@@ -27,6 +27,13 @@ module.exports = {
         '\\.mock\\.ts$',
         '\\.rntl\\.test\\.tsx$',
       ],
+      // react-native-svg destructures react-native's Touchable.Mixin at import
+      // time, which the logic-env tests' PARTIAL react-native mocks omit — so
+      // importing any SVG line-icon (CloseIcon, etc.) crashes the suite at load.
+      // Stub it here (logic project only; rntl renders the real library).
+      moduleNameMapper: {
+        '^react-native-svg$': '<rootDir>/src/testUtils/mockReactNativeSvg.js',
+      },
     },
     {
       displayName: 'plugins',

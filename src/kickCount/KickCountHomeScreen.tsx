@@ -40,6 +40,7 @@ import { interpolate, type MessageKey } from '../i18n/messages';
 import { loadDraft } from './kickCountDraftStore';
 import { shouldShowModule, isStartAllowedByWeek, isLossState } from './kickCountLogic';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
+import { BackButton } from '../components/BackButton';
 import { kickCountSyncStore } from './kickCountSyncStore';
 import { createKickCountSyncClient } from '../sync/syncClient';
 import type { Lifecycle } from '../pregnancy/types';
@@ -194,6 +195,12 @@ export function KickCountHomeScreen({
   if (screenState === 'loading') {
     return (
       <View style={styles.container} testID="kick-home-loading">
+        <View style={styles.navBar}>
+          <BackButton testID="kick-home-back-btn" onPress={() => navigation.goBack()} />
+          <Text style={styles.navTitle} role="heading" aria-level={1}>
+            {t('kick.navTitle')}
+          </Text>
+        </View>
         {/* Skeleton placeholder — stage disc bone + 2 button bones */}
         <View style={styles.skeletonDisc} accessibilityLabel={t('home.loading')} />
         <View style={styles.skeletonBtn} />
@@ -209,6 +216,12 @@ export function KickCountHomeScreen({
   if (screenState === 'error') {
     return (
       <View style={styles.container} testID="kick-home-error">
+        <View style={styles.navBar}>
+          <BackButton testID="kick-home-back-btn" onPress={() => navigation.goBack()} />
+          <Text style={styles.navTitle} role="heading" aria-level={1}>
+            {t('kick.navTitle')}
+          </Text>
+        </View>
         <Text style={styles.errorText}>{t('kick.storeError')}</Text>
         <TouchableOpacity
           onPress={() => {
@@ -236,6 +249,12 @@ export function KickCountHomeScreen({
   if (screenState === 'loss') {
     return (
       <View style={styles.container} testID="kick-home-loss">
+        <View style={styles.navBar}>
+          <BackButton testID="kick-home-back-btn" onPress={() => navigation.goBack()} />
+          <Text style={styles.navTitle} role="heading" aria-level={1}>
+            {t('kick.navTitle')}
+          </Text>
+        </View>
         {/* History link retained — historical data belongs to the user */}
         <TouchableOpacity
           style={styles.quietBtn}
@@ -259,6 +278,12 @@ export function KickCountHomeScreen({
 
   return (
     <View style={styles.container} testID="kick-home-ready">
+      <View style={styles.navBar}>
+        <BackButton testID="kick-home-back-btn" onPress={() => navigation.goBack()} />
+        <Text style={styles.navTitle} role="heading" aria-level={1}>
+          {t('kick.navTitle')}
+        </Text>
+      </View>
       {/* Offline pill */}
       {isOffline && (
         <View style={styles.offlinePill} testID="kick-offline-pill">
@@ -345,6 +370,20 @@ function makeStyles(t: ThemeTokens) {
     flex: 1,
     backgroundColor: t.color.surface.base,   // #FBF6F1 ivory-100
     padding: t.spacing[4],                    // 16dp
+  },
+  navBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: -t.spacing[4],          // cancel container padding — full-bleed bar
+    paddingHorizontal: t.spacing[4],          // 16dp
+    marginBottom: t.spacing[3],               // 12dp
+  },
+  navTitle: {
+    flex: 1,
+    color: t.color.text.heading,
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    fontWeight: t.type.heading2.fontWeight,
   },
   skeletonDisc: {
     width: 56,

@@ -47,6 +47,7 @@ import { isStartAllowedByWeek } from './kickCountLogic';
 import type { Lifecycle } from '../pregnancy/types';
 import { buildDailyKickTotals } from './kickCountDailyTotals';
 import { KickCountDailyChart, buildChartA11yLabel } from './KickCountDailyChart';
+import { BackButton } from '../components/BackButton';
 import {
   buildDefaultFromDate,
   buildDefaultToDate,
@@ -261,6 +262,12 @@ export function KickCountHistoryScreen({
   if (loadState === 'loading') {
     return (
       <View style={styles.container} testID="kick-history-loading">
+        <View style={styles.navBar}>
+          <BackButton testID="kick-history-back-btn" onPress={() => navigation.goBack()} />
+          <Text style={styles.navTitle} role="heading" aria-level={1}>
+            {t('kick.historyNavTitle')}
+          </Text>
+        </View>
         <View style={styles.skeletonRangeBone} />
         <View style={styles.skeletonChartBone} />
         <View style={styles.skeletonRowBone} />
@@ -275,6 +282,12 @@ export function KickCountHistoryScreen({
   if (loadState === 'error') {
     return (
       <View style={styles.container} testID="kick-history-error">
+        <View style={styles.navBar}>
+          <BackButton testID="kick-history-back-btn" onPress={() => navigation.goBack()} />
+          <Text style={styles.navTitle} role="heading" aria-level={1}>
+            {t('kick.historyNavTitle')}
+          </Text>
+        </View>
         <Text style={styles.errorText}>{t('kick.storeError')}</Text>
         <TouchableOpacity
           onPress={handleRetryLoad}
@@ -294,6 +307,12 @@ export function KickCountHistoryScreen({
   if (sessions.length === 0) {
     return (
       <View style={styles.container} testID="kick-history-empty">
+        <View style={styles.navBar}>
+          <BackButton testID="kick-history-back-btn" onPress={() => navigation.goBack()} />
+          <Text style={styles.navTitle} role="heading" aria-level={1}>
+            {t('kick.historyNavTitle')}
+          </Text>
+        </View>
         {isOffline && (
           <View style={styles.offlinePill} testID="kick-history-offline-pill">
             <Text style={styles.offlinePillText}>{t('kick.offlinePill')}</Text>
@@ -510,6 +529,12 @@ export function KickCountHistoryScreen({
 
   return (
     <View style={styles.container} testID="kick-history-list">
+      <View style={styles.navBar}>
+        <BackButton testID="kick-history-back-btn" onPress={() => navigation.goBack()} />
+        <Text style={styles.navTitle} role="heading" aria-level={1}>
+          {t('kick.historyNavTitle')}
+        </Text>
+      </View>
       <FlatList
         data={groups}
         keyExtractor={(g) => g.date}
@@ -528,6 +553,20 @@ function makeStyles(t: ThemeTokens) {
   container: {
     flex: 1,
     backgroundColor: t.color.surface.base,       // #FBF6F1 ivory-100 (from #FFFFFF)
+  },
+  navBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: t.spacing[4],             // 16dp
+    paddingTop: t.spacing[4],                    // 16dp
+    paddingBottom: t.spacing[2],                 // 8dp
+  },
+  navTitle: {
+    flex: 1,
+    color: t.color.text.heading,
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    fontWeight: t.type.heading2.fontWeight,
   },
   // ── Loading skeleton (matches KickCountHomeScreen's bone treatment) ─────────
   skeletonRangeBone: {

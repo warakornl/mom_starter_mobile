@@ -89,6 +89,11 @@ const KNOWN_CUSTOM_BACK_SCREENS = [
   'Suggestions',
   'FeedingLog',
   'Capture',
+  'KickCountHome',
+  'KickCountCounting',
+  'KickCountSummary',
+  'KickCountHistory',
+  'KickCountDetail',
 ];
 
 /**

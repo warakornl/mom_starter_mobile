@@ -64,6 +64,8 @@ import { isLossState } from './kickCountLogic';
 import { useProfileSnapshot } from '../pregnancy/PregnancyProfileContext';
 import { showPregnancyContent } from '../pregnancy/pregnancyContentGate';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
+import { BackButton } from '../components/BackButton';
+import { CloseIcon } from '../icons/CloseIcon';
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 interface KickCountCountingScreenProps {
@@ -427,6 +429,12 @@ export function KickCountCountingScreen({
   if (phase === 'loading') {
     return (
       <View style={styles.container} testID="kick-counting-loading">
+        <View style={styles.navBar}>
+          <BackButton testID="kick-counting-back-btn" onPress={() => navigation.goBack()} />
+          <Text style={styles.navTitle} role="heading" aria-level={1}>
+            {t('kick.navTitle')}
+          </Text>
+        </View>
         <Text style={styles.loadingText}>{t('home.loading')}</Text>
       </View>
     );
@@ -436,6 +444,12 @@ export function KickCountCountingScreen({
     const mins = Math.floor(elapsedSeconds / 60);
     return (
       <View style={styles.draftResumeContainer} testID="kick-draft-resume-sheet">
+        <View style={styles.draftNavBar}>
+          <BackButton testID="kick-counting-back-btn" onPress={() => navigation.goBack()} />
+          <Text style={styles.navTitle} role="heading" aria-level={1}>
+            {t('kick.navTitle')}
+          </Text>
+        </View>
         <Text style={styles.draftSheetTitle}>{t('kick.draftSheetTitle')}</Text>
         <Text style={styles.draftSummaryText}>
           {interpolate(t('kick.draftSummary'), { n: draft.movementCount, min: mins })}
@@ -481,6 +495,48 @@ export function KickCountCountingScreen({
 
   return (
     <View style={styles.container} testID="kick-counting-screen">
+      {/*
+        ── Top nav bar (back-button-standard.md) ──────────────────────────────
+        AMBIGUITY NOTE (flagged for design/product review): this screen has no
+        neutral "go to previous screen" affordance separate from "cancel the
+        in-progress count" — the ONLY way to leave mid-session is to
+        cancel/finalize. To avoid a second, differently-behaved exit control
+        that could let the mother lose her count silently, the standardized
+        ‹ BackButton is wired to the EXACT SAME handleCancelPress used by the
+        existing bottom-bar "ยกเลิก" button: count=0 discards immediately
+        (nothing at risk), count≥1 opens the SC-K1-LG leave-guard modal
+        (finalize+save / continue / discard). This preserves the safety gate
+        exactly — it does not bypass it via a second, unguarded exit path.
+
+        DESIGN (design-reviewer): on the ACTIVE-COUNT render only, the affordance
+        is a ✕ CloseIcon — NOT the ‹ BackButton. A ‹ glyph reads as a safe pop,
+        which miscommunicates an action that can discard the in-progress count
+        (owner's rule: close=✕ when progress may be lost). It is wired to the
+        SAME handleCancelPress, so the leave-guard behaviour is byte-identical.
+        Other kick states (loading / draft-resume) keep ‹.
+      */}
+      <View style={styles.navBar}>
+        <TouchableOpacity
+          testID="kick-counting-back-btn"
+          style={styles.closeBtn}
+          onPress={handleCancelPress}
+          accessibilityRole="button"
+          accessibilityLabel={t('kick.cancelA11y')}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          activeOpacity={0.6}
+        >
+          {/*
+            color: text.primary (roselle-700) — matches every other CloseIcon in
+            the app (WeeklyMilestoneSheet is the closest analog: a full-screen
+            top-bar close) and gives more dark-mode contrast headroom than the
+            BackButton's amber-700 would (design-reviewer 🟡).
+          */}
+          <CloseIcon color={theme.color.text.primary} size={24} />
+        </TouchableOpacity>
+        <Text style={styles.navTitle} role="heading" aria-level={1}>
+          {t('kick.navTitle')}
+        </Text>
+      </View>
       {/* ── Timer ─────────────────────────────────────────────────────────────── */}
       <Text
         style={styles.timerText}
@@ -705,6 +761,28 @@ function makeStyles(t: ThemeTokens) {
     backgroundColor: t.color.surface.base,   // #FBF6F1 ivory-100
     padding: t.spacing[4],                   // 16dp
   },
+  navBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: -t.spacing[4],         // cancel container padding — full-bleed bar
+    paddingHorizontal: t.spacing[4],         // 16dp
+    marginBottom: t.spacing[2],              // 8dp
+  },
+  // Active-count ✕ close affordance — matches BackButton's 48dp touch target
+  // (design: ✕ not ‹ because pressing it may discard the in-progress count).
+  closeBtn: {
+    minWidth: 48,
+    minHeight: 48,
+    justifyContent: 'center',
+    alignItems: 'flex-start',
+  },
+  navTitle: {
+    flex: 1,
+    color: t.color.text.heading,
+    fontSize: t.type.heading2.size,
+    lineHeight: t.type.heading2.lineHeight,
+    fontWeight: t.type.heading2.fontWeight,
+  },
   loadingText: {
     fontFamily: t.type.body.fontFamily,      // Sarabun-Regular
     fontSize: t.type.body.size,              // 15sp
@@ -901,6 +979,16 @@ function makeStyles(t: ThemeTokens) {
     backgroundColor: t.color.surface.subtle, // #F5EDE6 ivory-200 (from white)
     padding: 24,
     justifyContent: 'center',
+  },
+  draftNavBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: t.spacing[4],         // 16dp
+    paddingTop: t.spacing[4],                // 16dp — sits above the vertically-centered sheet content
   },
   draftSheetTitle: {
     fontFamily: t.type.heading2.fontFamily,  // Sarabun-SemiBold

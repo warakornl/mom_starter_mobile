@@ -418,3 +418,31 @@ testID ทั้ง 11 รายการต่อไปนี้เพิ่ม
 - **flow 11/12/13 — NAV WIRING PREREQUISITE (Self-log Capture)** — CaptureScreen มี testID ครบแล้ว แต่ CalendarScreen ยังไม่มีปุ่ม `calendar-add-capture-btn` ใน Slice 1 (navigation.navigate('Capture') ไม่ได้ถูก wire ที่ไหนเลยใน production UI) ทำให้ flow 11/12/13 ยังรันไม่ได้จนกว่าจะเพิ่มปุ่มนี้ใน Slice 2+. ต้องเพิ่มใน CalendarScreen: `<TouchableOpacity testID="calendar-add-capture-btn" onPress={onAddCapture}>` และ wire `onAddCapture={() => navigation.navigate('Capture')}` ใน RootNavigator (ดูหมายเหตุใน flow 11). Logic chain ครอบคลุมที่ `selfLogChain.integration.test.ts` แล้ว — flow 11/12/13 เป็น UI layer coverage เท่านั้น.
 - **flow 12 consent prerequisite** — ต้อง decline general_health ก่อนรัน flow 12; ทำได้โดย: Home → ☰ Settings → Manage consents → Health logging → Decline. หลังรัน flow 12 สำเร็จ consent จะถูก grant — account กลับสู่สภาวะ granted อัตโนมัติ.
 - **flow 13 offline isolation** — เพื่อยืนยัน local-store clearing (ไม่ใช่แค่ server data) ให้เปิด Airplane Mode บน Simulator ก่อน re-login (step C); ข้อมูลจาก pull จะไม่มา; Day-Detail จะว่างเปล่า = store cleared. PDPA 1.1 invariant ยืนยันแล้วที่ unit test `performLogout.test.ts` + `selfLogSyncStore.test.ts`.
+
+---
+
+## ✅ Verified run — flows 31–36 (2026-08-17, on iPhone 17 sim / iOS 26.5, Debug build)
+
+ผล: **5/6 ผ่านจริง** (กดปุ่มจริงบน simulator) — 36 ติด consent gate (ทำงานถูกต้อง ไม่ใช่บั๊ก):
+
+| Flow | ผล | พิสูจน์อะไร |
+|---|---|---|
+| 31 profile-info-edit-back | ✅ PASS | ปุ่มกลับ ‹ ที่ "เคยกดแล้วไม่ทำงาน" → กลับได้จริง (บั๊กที่ report) |
+| 32 vaccine-history-back | ✅ PASS | ปุ่มกลับ ‹ หน้าประวัติวัคซีน |
+| 33 medication-add-time | ✅ PASS | "เพิ่มเวลา" (med-add-time) เพิ่ม chip med-tod-1 + เปิด picker (บั๊ก field กดไม่ได้) |
+| 34 expenses-note-keyboard | ✅ PASS | keyboard ไม่บังปุ่มบันทึก (sticky footer ยังเห็น) |
+| 35 auto-decrement-toggle | ✅ PASS | toggle → route ไปหน้า consent |
+| 36 vaccine-add-record | ⚠️ blocked | Save ถูก disable ถูกต้องเพราะยังไม่ grant general_health consent (PDPA gate ทำงาน). ต้องเพิ่ม consent-grant sub-flow (เปิดสิทธิ์ → ManageConsents → grant → กลับ) — follow-up |
+
+### Prerequisites เพื่อรันซ้ำ (สำคัญ — flows เป็น E2E ทะลุ backend จริง)
+1. **Backend + ngrok ต้องรัน** — app ยิงผ่าน `EXPO_PUBLIC_API_BASE_URL` (ngrok → localhost:8080). ครั้งนี้: docker `mom_starter_api-api-1` + `ngrok http 8080`.
+2. **บัญชีทดสอบ** `dev@momstarter.local / DevTest-Password-2026` — container รันแบบ **non-local profile** (DevModeGuard บล็อก local เพราะ DB ไม่ใช่ localhost) จึง **ไม่มี** DevModeSeeder auto-seed. สร้างเองด้วย: `POST /v1/auth/register` แล้ว `UPDATE users SET email_verified=true` ใน Postgres.
+3. **Pregnancy profile** — บัญชีต้องมี profile (ไม่งั้นหน้า home ไม่ขึ้น `home-week-hero`, ค้างหน้า onboarding "ตั้งกำหนดคลอด"). seed แถว `pregnancy_profile` (`edd_basis='due_date'`, `lifecycle='pregnant'`).
+
+### หมายเหตุ Debug-build (ไม่กระทบ Release/on-device)
+- **Metro LogBox toast** "Open debugger to view warnings." บัง tab bar ทั้งแถบ → tab ทุกตัวกดไม่ติดผ่าน Maestro. แก้ใน 31–36 ด้วย `tapOn: point: "92%,93%"` (จิ้มปิด toast; บน Release ไม่มี toast → เป็น no-op ที่ tab tap ถัดไปแก้ให้เอง).
+- **iOS "Save Password?"** dialog หลัง login → dismiss ด้วย `tapOn: text: "Not Now" optional:true`.
+- `clearState:true` ไม่ล้าง Keychain → ใช้ `clearKeychain:true` ด้วย ไม่งั้น session เก่า auto-login ข้ามหน้า welcome.
+
+### บั๊ก flow ที่เจอจากการรันจริง (แก้แล้วในรอบนี้)
+`clearText` (ไม่มีใน Maestro → `eraseText`) · `extendedWaitUntil: anyOf` (ไม่รองรับ → รอ element เดียวที่นิ่ง) · keyboard บัง `med-tod-1` (เพิ่ม `hideKeyboard`).

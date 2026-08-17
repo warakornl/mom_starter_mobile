@@ -41,6 +41,7 @@ appId: com.terkii.momstarter
 # ── 1. Launch fresh + login ────────────────────────────────────────────────
 - launchApp:
     clearState: true
+    clearKeychain: true
 
 - extendedWaitUntil:
     visible:
@@ -52,16 +53,21 @@ appId: com.terkii.momstarter
 
 - tapOn:
     id: login-email
-- clearText
+- eraseText
 - inputText: dev@momstarter.local
 
 - tapOn:
     id: login-password
-- clearText
+- eraseText
 - inputText: "DevTest-Password-2026"
 
 - tapOn:
     id: login-submit
+
+# Dismiss iOS "Save Password?" system dialog if it appears (does not block if absent).
+- tapOn:
+    text: "Not Now"
+    optional: true
 
 - extendedWaitUntil:
     visible:
@@ -69,6 +75,9 @@ appId: com.terkii.momstarter
     timeout: 10000
 
 # ── 2. Navigate: Profile tab ───────────────────────────────────────────────
+# Dismiss the Metro dev LogBox toast overlaying the tab bar (Debug/Metro only; a harmless no-op tap near the tab bar on Release, immediately corrected by the tab tap below).
+- tapOn:
+    point: "92%,93%"
 - tapOn:
     id: tab-profile
 

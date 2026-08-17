@@ -44,6 +44,7 @@ appId: com.terkii.momstarter
 # ── 1. Launch fresh + login ────────────────────────────────────────────────
 - launchApp:
     clearState: true
+    clearKeychain: true
 
 - extendedWaitUntil:
     visible:
@@ -55,16 +56,21 @@ appId: com.terkii.momstarter
 
 - tapOn:
     id: login-email
-- clearText
+- eraseText
 - inputText: dev@momstarter.local
 
 - tapOn:
     id: login-password
-- clearText
+- eraseText
 - inputText: "DevTest-Password-2026"
 
 - tapOn:
     id: login-submit
+
+# Dismiss iOS "Save Password?" system dialog if it appears (does not block if absent).
+- tapOn:
+    text: "Not Now"
+    optional: true
 
 - extendedWaitUntil:
     visible:
@@ -72,15 +78,15 @@ appId: com.terkii.momstarter
     timeout: 10000
 
 # ── 2. Navigate: Medication tab ────────────────────────────────────────────
+# Dismiss the Metro dev LogBox toast overlaying the tab bar (Debug/Metro only; a harmless no-op tap near the tab bar on Release, immediately corrected by the tab tap below).
+- tapOn:
+    point: "92%,93%"
 - tapOn:
     id: tab-medication
 
 - extendedWaitUntil:
-    anyOf:
-      - visible:
-          id: med-empty-state
-      - visible:
-          id: med-plan-list
+    visible:
+      id: med-add-top
     timeout: 8000
 
 # ── 3. Open add-plan form ───────────────────────────────────────────────────
@@ -96,8 +102,10 @@ appId: com.terkii.momstarter
 # to reach the time chip, but keeps the flow realistic).
 - tapOn:
     id: med-name-input
-- clearText
+- eraseText
 - inputText: "พาราเซตามอล"
+# Dismiss the keyboard so the "เวลาที่กิน" time section (med-tod-*/med-add-time) isn't covered.
+- hideKeyboard
 
 # Select "daily" frequency — reveals the Times of Day section + med-add-time.
 - tapOn:

@@ -1,0 +1,33 @@
+# subflow-grant-general-health.yaml
+# Reusable sub-flow: grant general_health consent from the vaccine list screen,
+# then return to the list. Called via `runFlow` by the vaccine flows (36, 37)
+# because a fresh `clearState` account starts with consent UNgranted (on-device
+# consentStore is wiped), which hides the PDF button and disables vaccine Save.
+#
+# Precondition: currently on VaccineRecordListScreen with the consent nudge
+# banner (`vaccine-consent-nudge-banner`) visible (true right after a clearState
+# login reaches the vaccine list).
+#
+# Path: nudge banner → ManageConsents screen → toggle general_health ON (grant is
+# immediate + optimistic, no confirmation on grant) → back (ManageConsents' back
+# row shows the text label t('general.back') = "กลับ"; it has no testID).
+appId: com.terkii.momstarter
+---
+- tapOn:
+    id: vaccine-consent-nudge-banner
+- extendedWaitUntil:
+    visible:
+      id: consent-manage-screen
+    timeout: 8000
+# The general_health <Switch> testID does not surface in Maestro's iOS
+# hierarchy (RN Switch identifiers aren't exposed to XCUITest), so tap the
+# top toggle ("บันทึกสุขภาพในเครื่อง") by coordinate — it is always the first
+# row under "ฟีเจอร์หลัก". Toggle ON grants immediately (no confirmation).
+- tapOn:
+    point: "81%,32%"
+- tapOn:
+    text: "กลับ"
+- extendedWaitUntil:
+    visible:
+      id: vaccine-add-top
+    timeout: 8000

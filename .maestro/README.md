@@ -421,9 +421,9 @@ testID ทั้ง 11 รายการต่อไปนี้เพิ่ม
 
 ---
 
-## ✅ Verified run — flows 31–36 (2026-08-17, on iPhone 17 sim / iOS 26.5, Debug build)
+## ✅ Verified run — flows 31–37 (2026-08-17, on iPhone 17 sim / iOS 26.5, Debug build)
 
-ผล: **5/6 ผ่านจริง** (กดปุ่มจริงบน simulator) — 36 ติด consent gate (ทำงานถูกต้อง ไม่ใช่บั๊ก):
+ผล: **7/7 ผ่านจริง** (กดปุ่มจริงบน simulator):
 
 | Flow | ผล | พิสูจน์อะไร |
 |---|---|---|
@@ -432,7 +432,11 @@ testID ทั้ง 11 รายการต่อไปนี้เพิ่ม
 | 33 medication-add-time | ✅ PASS | "เพิ่มเวลา" (med-add-time) เพิ่ม chip med-tod-1 + เปิด picker (บั๊ก field กดไม่ได้) |
 | 34 expenses-note-keyboard | ✅ PASS | keyboard ไม่บังปุ่มบันทึก (sticky footer ยังเห็น) |
 | 35 auto-decrement-toggle | ✅ PASS | toggle → route ไปหน้า consent |
-| 36 vaccine-add-record | ⚠️ blocked | Save ถูก disable ถูกต้องเพราะยังไม่ grant general_health consent (PDPA gate ทำงาน). ต้องเพิ่ม consent-grant sub-flow (เปิดสิทธิ์ → ManageConsents → grant → กลับ) — follow-up |
+| 36 vaccine-add-record | ✅ PASS | grant consent (subflow) → เพิ่มวัคซีน → Save → ขึ้นในรายการ |
+| 37 vaccine-pdf-report-button | ✅ PASS | consent+record → ปุ่ม PDF ขึ้น → เปิดหน้า VaccinePdfScreen → ปุ่มกลับทำงาน (ไม่กด generate = Face ID/Share แบบ manual) |
+
+### `subflow-grant-general-health.yaml` (reusable)
+Grant `general_health` จากหน้ารายการวัคซีน: nudge → ManageConsents → toggle ON → กลับ. ใช้แบบ **conditional** (`runFlow: when: visible: vaccine-consent-nudge-banner`) ใน flow 36/37 เพราะ consent **persist ที่ backend** — clearState ล้างแค่ในเครื่อง แต่ server จำ → รันซ้ำบัญชีเดิม nudge จะไม่ขึ้น (grant ไปแล้ว). **RN `<Switch>` testID ไม่โผล่ใน iOS hierarchy ของ Maestro** → toggle general_health กดด้วย point `81%,32%` (แถวแรกบนสุด). ปุ่มกลับ ManageConsents เป็น text "กลับ" (หน้านี้ยังไม่ถูกแปลงใน back-button sweep).
 
 ### Prerequisites เพื่อรันซ้ำ (สำคัญ — flows เป็น E2E ทะลุ backend จริง)
 1. **Backend + ngrok ต้องรัน** — app ยิงผ่าน `EXPO_PUBLIC_API_BASE_URL` (ngrok → localhost:8080). ครั้งนี้: docker `mom_starter_api-api-1` + `ngrok http 8080`.

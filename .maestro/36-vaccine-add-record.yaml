@@ -93,8 +93,15 @@ appId: com.terkii.momstarter
       id: vaccine-add-top
     timeout: 8000
 
-# If general_health is not granted, the consent nudge banner appears —
-# optional step, does not block opening the add form (only blocks Save).
+# Grant general_health if still ungranted. The nudge banner shows only when
+# ungranted; consent is backend-persisted, so a re-run of this account may
+# already be granted (clearState wipes local state but the server remembers).
+- runFlow:
+    when:
+      visible:
+        id: vaccine-consent-nudge-banner
+    file: subflow-grant-general-health.yaml
+
 - assertVisible:
     id: vaccine-add-top
 

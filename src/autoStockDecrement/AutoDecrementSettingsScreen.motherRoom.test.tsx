@@ -82,6 +82,10 @@ jest.mock('./consumptionMappingStore', () => ({
     getPendingCount: jest.fn(() => 0),
     reset: jest.fn(),
   },
+  // Real (non-mocked) gate logic — D-4: usesPerContainer >= 2 required to enable.
+  // Using jest.requireActual so the toggle-gate tests exercise the real predicate,
+  // not a re-implemented copy (avoids tautological simulation).
+  checkEnableGate: jest.requireActual('./consumptionMappingStore').checkEnableGate,
 }));
 
 jest.mock('../sync/supplySyncStore', () => ({
@@ -484,6 +488,16 @@ describe('AutoDecrementSettingsScreen — review fix: toggle/unlink trigger a re
 
     const { consumptionMappingStore } = require('./consumptionMappingStore');
     (consumptionMappingStore.getAll as jest.Mock).mockReturnValueOnce([DIAPER_MAPPING]);
+    // D-4 gate fix: enabling now also requires the linked item's usesPerContainer
+    // >= 2 (checkEnableGate). This test asserts the happy-path enable flow, so
+    // the linked item must satisfy the gate (mirrors a mother who already set
+    // her pack size via SubUnitSetup).
+    const { supplySyncStore } = require('../sync/supplySyncStore');
+    (supplySyncStore.getSupplyItem as jest.Mock).mockImplementation((id: string) =>
+      id === DIAPER_MAPPING.supplyItemId
+        ? { id, name: 'ผ้าอ้อมสำเร็จรูป', category: 'diapers', onHandQty: 10, usesPerContainer: 2, version: 1 }
+        : undefined,
+    );
 
     const tree = AutoDecrementSettingsScreen(baseProps) as React.ReactElement;
     const switches = findAll(tree, (el) =>
@@ -497,6 +511,9 @@ describe('AutoDecrementSettingsScreen — review fix: toggle/unlink trigger a re
 
     expect(consumptionMappingStore.enqueueUpdate).toHaveBeenCalledTimes(1);
     expect(setStateSpy).toHaveBeenCalledTimes(1);
+
+    (supplySyncStore.getSupplyItem as jest.Mock).mockReset();
+    (supplySyncStore.getSupplyItem as jest.Mock).mockReturnValue(undefined);
   });
 
   it('handleUnlink calls the forceRerender setter returned by useState after enqueueing the delete', () => {
@@ -627,6 +644,15 @@ describe('AutoDecrementSettingsScreen — Bug A fix: toggle-enable with missing 
     (consumptionMappingStore.getAll as jest.Mock).mockReturnValueOnce([DIAPER_MAPPING]);
     const { consentStore } = require('../consent/consentStore');
     (consentStore.isGranted as jest.Mock).mockImplementation(() => true);
+    // D-4 gate fix: the "happy path" now also requires the linked item's
+    // usesPerContainer >= 2 (checkEnableGate) — mirrors a mother who already
+    // set her pack size via SubUnitSetup, so the gate does not block enabling.
+    const { supplySyncStore } = require('../sync/supplySyncStore');
+    (supplySyncStore.getSupplyItem as jest.Mock).mockImplementation((id: string) =>
+      id === DIAPER_MAPPING.supplyItemId
+        ? { id, name: 'ผ้าอ้อมสำเร็จรูป', category: 'diapers', onHandQty: 10, usesPerContainer: 2, version: 1 }
+        : undefined,
+    );
 
     const onNavigateConsent = jest.fn();
     const tree = AutoDecrementSettingsScreen({
@@ -646,6 +672,9 @@ describe('AutoDecrementSettingsScreen — Bug A fix: toggle-enable with missing 
       expect.objectContaining({ enabled: true }),
     );
     expect(onNavigateConsent).not.toHaveBeenCalled();
+
+    (supplySyncStore.getSupplyItem as jest.Mock).mockReset();
+    (supplySyncStore.getSupplyItem as jest.Mock).mockReturnValue(undefined);
   });
 });
 
@@ -820,5 +849,294 @@ describe('AutoDecrementSettingsScreen — Thai typography: lineHeight on all tex
     (consentStore.isGranted as jest.Mock).mockImplementation(() => true);
     const tree = AutoDecrementSettingsScreen(baseProps) as React.ReactElement;
     expect(findLineHeightViolations(tree)).toEqual([]);
+  });
+});
+
+// ─── Dead-prop bug fix: pack-size ("set usesPerContainer") affordance ─────────
+//
+// ROOT CAUSE (owner report "ระบุจำนวนไม่ได้" / auto-decrement permanently inert):
+// onNavigateSubUnitSetup was declared + destructured but NEVER called anywhere
+// in this file. There was no control on the linked-item row that could open
+// SubUnitSetupScreen, so usesPerContainer could never be set, and the D-4 gate
+// (checkEnableGate: usesPerContainer >= 2) could never pass.
+//
+// FAIL-ON-REVERT: removing the pack-size row/testID or its onPress wiring makes
+// this whole describe block RED.
+
+describe('AutoDecrementSettingsScreen — FIX: pack-size setup affordance (dead-prop bug)', () => {
+  afterEach(() => {
+    const { supplySyncStore } = require('../sync/supplySyncStore');
+    (supplySyncStore.getSupplyItem as jest.Mock).mockReset();
+    (supplySyncStore.getSupplyItem as jest.Mock).mockReturnValue(undefined);
+  });
+
+  it('renders the autodecrement-subunit-setup-{mappingId} affordance for a linked mapping', () => {
+    const { consumptionMappingStore } = require('./consumptionMappingStore');
+    (consumptionMappingStore.getAll as jest.Mock).mockReturnValueOnce([DIAPER_MAPPING]);
+    const { supplySyncStore } = require('../sync/supplySyncStore');
+    (supplySyncStore.getSupplyItem as jest.Mock).mockImplementation((id: string) =>
+      id === DIAPER_MAPPING.supplyItemId
+        ? { id, name: 'ผ้าอ้อมสำเร็จรูป', category: 'diapers', onHandQty: 10, usesPerContainer: 1, version: 1 }
+        : undefined,
+    );
+
+    const tree = AutoDecrementSettingsScreen(baseProps) as React.ReactElement;
+    const affordances = findAll(tree, (el) => {
+      const props = el.props as Record<string, unknown>;
+      return props.testID === `autodecrement-subunit-setup-${DIAPER_MAPPING.id}`;
+    });
+    expect(affordances.length).toBeGreaterThan(0);
+    const a = affordances[0]!;
+    expect((a.props as Record<string, unknown>).accessibilityRole).toBe('button');
+    expect((a.props as Record<string, unknown>).accessibilityLabel).toBeTruthy();
+  });
+
+  // THE regression guard: this test MUST fail before the fix (onNavigateSubUnitSetup
+  // dead prop, never called) and pass after.
+  it('REGRESSION GUARD: pressing the pack-size affordance calls onNavigateSubUnitSetup with the mapping supplyItemId', () => {
+    const { consumptionMappingStore } = require('./consumptionMappingStore');
+    (consumptionMappingStore.getAll as jest.Mock).mockReturnValueOnce([DIAPER_MAPPING]);
+    const { supplySyncStore } = require('../sync/supplySyncStore');
+    (supplySyncStore.getSupplyItem as jest.Mock).mockImplementation((id: string) =>
+      id === DIAPER_MAPPING.supplyItemId
+        ? { id, name: 'ผ้าอ้อมสำเร็จรูป', category: 'diapers', onHandQty: 10, usesPerContainer: 1, version: 1 }
+        : undefined,
+    );
+
+    const onNavigateSubUnitSetup = jest.fn();
+    const tree = AutoDecrementSettingsScreen({
+      ...baseProps,
+      onNavigateSubUnitSetup,
+    }) as React.ReactElement;
+
+    const affordances = findAll(tree, (el) => {
+      const props = el.props as Record<string, unknown>;
+      return props.testID === `autodecrement-subunit-setup-${DIAPER_MAPPING.id}`;
+    });
+    expect(affordances.length).toBeGreaterThan(0);
+    const onPress = (affordances[0]!.props as Record<string, unknown>).onPress as () => void;
+    expect(typeof onPress).toBe('function');
+    onPress();
+
+    expect(onNavigateSubUnitSetup).toHaveBeenCalledTimes(1);
+    expect(onNavigateSubUnitSetup).toHaveBeenCalledWith(DIAPER_MAPPING.supplyItemId);
+  });
+
+  it('does not throw when onNavigateSubUnitSetup is omitted (defensive — optional prop)', () => {
+    const { consumptionMappingStore } = require('./consumptionMappingStore');
+    (consumptionMappingStore.getAll as jest.Mock).mockReturnValueOnce([DIAPER_MAPPING]);
+    const { supplySyncStore } = require('../sync/supplySyncStore');
+    (supplySyncStore.getSupplyItem as jest.Mock).mockImplementation((id: string) =>
+      id === DIAPER_MAPPING.supplyItemId
+        ? { id, name: 'ผ้าอ้อมสำเร็จรูป', category: 'diapers', onHandQty: 10, usesPerContainer: 1, version: 1 }
+        : undefined,
+    );
+
+    const tree = AutoDecrementSettingsScreen(baseProps) as React.ReactElement;
+    const affordances = findAll(tree, (el) => {
+      const props = el.props as Record<string, unknown>;
+      return props.testID === `autodecrement-subunit-setup-${DIAPER_MAPPING.id}`;
+    });
+    const onPress = (affordances[0]!.props as Record<string, unknown>).onPress as () => void;
+    expect(() => onPress()).not.toThrow();
+  });
+
+  it('containment rule: the pack-size row is not wrapped in an accessible={true} View that collapses the Switch/unlink siblings', () => {
+    const { consumptionMappingStore } = require('./consumptionMappingStore');
+    (consumptionMappingStore.getAll as jest.Mock).mockReturnValueOnce([DIAPER_MAPPING]);
+    const { supplySyncStore } = require('../sync/supplySyncStore');
+    (supplySyncStore.getSupplyItem as jest.Mock).mockImplementation((id: string) =>
+      id === DIAPER_MAPPING.supplyItemId
+        ? { id, name: 'ผ้าอ้อมสำเร็จรูป', category: 'diapers', onHandQty: 10, usesPerContainer: 1, version: 1 }
+        : undefined,
+    );
+
+    const tree = AutoDecrementSettingsScreen(baseProps) as React.ReactElement;
+    const badContainers = findAll(tree, (el) => {
+      if (el.type !== 'View') return false;
+      const props = el.props as Record<string, unknown>;
+      if (!props.accessible) return false;
+      const innerSwitches = findAll(el as React.ReactElement, (c) => c.type === 'Switch');
+      const innerButtons = findAll(el as React.ReactElement, (c) => {
+        const p = c.props as Record<string, unknown>;
+        return p.accessibilityRole === 'button';
+      });
+      return innerSwitches.length > 0 || innerButtons.length > 0;
+    });
+    expect(badContainers).toHaveLength(0);
+  });
+});
+
+// ─── Dead-prop bug fix: toggle gate routes to SubUnitSetup when pack size < 2 ─
+//
+// D-4 gate (consumptionMappingStore.checkEnableGate): a mapping may be enabled
+// ONLY when the linked item's usesPerContainer >= 2. Previously handleToggle
+// checked ONLY consent before enqueueing enabled:true — the pack-size gate was
+// enforced solely by the backstop in decrementTriggerEngine (silently skipping
+// the mapping at trigger time), leaving the mother's toggle looking "stuck" with
+// zero explanation. This fix makes the pack-size gate NON-SILENT: enabling with
+// usesPerContainer < 2 routes to SubUnitSetup instead of enqueueing.
+
+describe('AutoDecrementSettingsScreen — FIX: toggle gate routes to pack-size setup when usesPerContainer < 2', () => {
+  afterEach(() => {
+    const { supplySyncStore } = require('../sync/supplySyncStore');
+    (supplySyncStore.getSupplyItem as jest.Mock).mockReset();
+    (supplySyncStore.getSupplyItem as jest.Mock).mockReturnValue(undefined);
+  });
+
+  it('enabling with usesPerContainer=1 (< 2) does NOT enqueue enabled:true and calls onNavigateSubUnitSetup', () => {
+    const { consumptionMappingStore } = require('./consumptionMappingStore');
+    (consumptionMappingStore.enqueueUpdate as jest.Mock).mockClear();
+    (consumptionMappingStore.getAll as jest.Mock).mockReturnValueOnce([DIAPER_MAPPING]);
+    const { consentStore } = require('../consent/consentStore');
+    (consentStore.isGranted as jest.Mock).mockImplementation(() => true);
+    const { supplySyncStore } = require('../sync/supplySyncStore');
+    (supplySyncStore.getSupplyItem as jest.Mock).mockImplementation((id: string) =>
+      id === DIAPER_MAPPING.supplyItemId
+        ? { id, name: 'ผ้าอ้อมสำเร็จรูป', category: 'diapers', onHandQty: 10, usesPerContainer: 1, version: 1 }
+        : undefined,
+    );
+
+    const onNavigateSubUnitSetup = jest.fn();
+    const tree = AutoDecrementSettingsScreen({
+      ...baseProps,
+      onNavigateSubUnitSetup,
+    }) as React.ReactElement;
+    const switches = findAll(tree, (el) =>
+      (el.props as Record<string, unknown>).accessibilityRole === 'switch',
+    );
+    expect(switches.length).toBeGreaterThan(0);
+    const onValueChange = (switches[0]!.props as Record<string, unknown>)
+      .onValueChange as (v: boolean) => void;
+
+    onValueChange(true);
+
+    expect(consumptionMappingStore.enqueueUpdate).not.toHaveBeenCalled();
+    expect(onNavigateSubUnitSetup).toHaveBeenCalledTimes(1);
+    expect(onNavigateSubUnitSetup).toHaveBeenCalledWith(DIAPER_MAPPING.supplyItemId);
+  });
+
+  it('enabling with usesPerContainer=null (never set) does NOT enqueue enabled:true and calls onNavigateSubUnitSetup', () => {
+    const { consumptionMappingStore } = require('./consumptionMappingStore');
+    (consumptionMappingStore.enqueueUpdate as jest.Mock).mockClear();
+    (consumptionMappingStore.getAll as jest.Mock).mockReturnValueOnce([DIAPER_MAPPING]);
+    const { consentStore } = require('../consent/consentStore');
+    (consentStore.isGranted as jest.Mock).mockImplementation(() => true);
+    const { supplySyncStore } = require('../sync/supplySyncStore');
+    (supplySyncStore.getSupplyItem as jest.Mock).mockImplementation((id: string) =>
+      id === DIAPER_MAPPING.supplyItemId
+        ? { id, name: 'ผ้าอ้อมสำเร็จรูป', category: 'diapers', onHandQty: 10, usesPerContainer: null, version: 1 }
+        : undefined,
+    );
+
+    const onNavigateSubUnitSetup = jest.fn();
+    const tree = AutoDecrementSettingsScreen({
+      ...baseProps,
+      onNavigateSubUnitSetup,
+    }) as React.ReactElement;
+    const switches = findAll(tree, (el) =>
+      (el.props as Record<string, unknown>).accessibilityRole === 'switch',
+    );
+    const onValueChange = (switches[0]!.props as Record<string, unknown>)
+      .onValueChange as (v: boolean) => void;
+
+    onValueChange(true);
+
+    expect(consumptionMappingStore.enqueueUpdate).not.toHaveBeenCalled();
+    expect(onNavigateSubUnitSetup).toHaveBeenCalledTimes(1);
+  });
+
+  it('enabling with usesPerContainer=2 (gate satisfied) DOES enqueue enabled:true as before (does not route to SubUnitSetup)', () => {
+    const { consumptionMappingStore } = require('./consumptionMappingStore');
+    (consumptionMappingStore.enqueueUpdate as jest.Mock).mockClear();
+    (consumptionMappingStore.getAll as jest.Mock).mockReturnValueOnce([DIAPER_MAPPING]);
+    const { consentStore } = require('../consent/consentStore');
+    (consentStore.isGranted as jest.Mock).mockImplementation(() => true);
+    const { supplySyncStore } = require('../sync/supplySyncStore');
+    (supplySyncStore.getSupplyItem as jest.Mock).mockImplementation((id: string) =>
+      id === DIAPER_MAPPING.supplyItemId
+        ? { id, name: 'ผ้าอ้อมสำเร็จรูป', category: 'diapers', onHandQty: 10, usesPerContainer: 2, version: 1 }
+        : undefined,
+    );
+
+    const onNavigateSubUnitSetup = jest.fn();
+    const tree = AutoDecrementSettingsScreen({
+      ...baseProps,
+      onNavigateSubUnitSetup,
+    }) as React.ReactElement;
+    const switches = findAll(tree, (el) =>
+      (el.props as Record<string, unknown>).accessibilityRole === 'switch',
+    );
+    const onValueChange = (switches[0]!.props as Record<string, unknown>)
+      .onValueChange as (v: boolean) => void;
+
+    onValueChange(true);
+
+    expect(consumptionMappingStore.enqueueUpdate).toHaveBeenCalledTimes(1);
+    expect(consumptionMappingStore.enqueueUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ enabled: true }),
+    );
+    expect(onNavigateSubUnitSetup).not.toHaveBeenCalled();
+  });
+
+  it('consent gate is still checked FIRST: missing consent still routes to onNavigateConsent, not onNavigateSubUnitSetup, even if pack size is also < 2', () => {
+    const { consumptionMappingStore } = require('./consumptionMappingStore');
+    (consumptionMappingStore.enqueueUpdate as jest.Mock).mockClear();
+    (consumptionMappingStore.getAll as jest.Mock).mockReturnValueOnce([DIAPER_MAPPING]);
+    const { consentStore } = require('../consent/consentStore');
+    // Render with consent granted so the row appears, then simulate it becoming
+    // unavailable between render and tap (same live-recheck pattern as Bug A).
+    (consentStore.isGranted as jest.Mock).mockImplementation(() => true);
+    const { supplySyncStore } = require('../sync/supplySyncStore');
+    (supplySyncStore.getSupplyItem as jest.Mock).mockImplementation((id: string) =>
+      id === DIAPER_MAPPING.supplyItemId
+        ? { id, name: 'ผ้าอ้อมสำเร็จรูป', category: 'diapers', onHandQty: 10, usesPerContainer: 1, version: 1 }
+        : undefined,
+    );
+
+    const onNavigateConsent = jest.fn();
+    const onNavigateSubUnitSetup = jest.fn();
+    const tree = AutoDecrementSettingsScreen({
+      ...baseProps,
+      onNavigateConsent,
+      onNavigateSubUnitSetup,
+    }) as React.ReactElement;
+    const switches = findAll(tree, (el) =>
+      (el.props as Record<string, unknown>).accessibilityRole === 'switch',
+    );
+    const onValueChange = (switches[0]!.props as Record<string, unknown>)
+      .onValueChange as (v: boolean) => void;
+
+    (consentStore.isGranted as jest.Mock).mockImplementation(() => false);
+
+    onValueChange(true);
+
+    expect(consumptionMappingStore.enqueueUpdate).not.toHaveBeenCalled();
+    expect(onNavigateConsent).toHaveBeenCalledTimes(1);
+    expect(onNavigateSubUnitSetup).not.toHaveBeenCalled();
+
+    (consentStore.isGranted as jest.Mock).mockImplementation(() => true);
+  });
+
+  it('does not throw when onNavigateSubUnitSetup is omitted and the pack-size gate would otherwise route to it', () => {
+    const { consumptionMappingStore } = require('./consumptionMappingStore');
+    (consumptionMappingStore.getAll as jest.Mock).mockReturnValueOnce([DIAPER_MAPPING]);
+    const { consentStore } = require('../consent/consentStore');
+    (consentStore.isGranted as jest.Mock).mockImplementation(() => true);
+    const { supplySyncStore } = require('../sync/supplySyncStore');
+    (supplySyncStore.getSupplyItem as jest.Mock).mockImplementation((id: string) =>
+      id === DIAPER_MAPPING.supplyItemId
+        ? { id, name: 'ผ้าอ้อมสำเร็จรูป', category: 'diapers', onHandQty: 10, usesPerContainer: 1, version: 1 }
+        : undefined,
+    );
+
+    const tree = AutoDecrementSettingsScreen(baseProps) as React.ReactElement;
+    const switches = findAll(tree, (el) =>
+      (el.props as Record<string, unknown>).accessibilityRole === 'switch',
+    );
+    const onValueChange = (switches[0]!.props as Record<string, unknown>)
+      .onValueChange as (v: boolean) => void;
+
+    expect(() => onValueChange(true)).not.toThrow();
   });
 });

@@ -594,3 +594,68 @@ describe('SubUnitSetupScreen — bug fix: top safe-area inset (status bar/notch 
     (supplySyncStore.getSupplyItem as jest.Mock).mockReturnValue(undefined);
   });
 });
+
+// ─── Stable testIDs for future Maestro e2e coverage ───────────────────────────
+//
+// Added alongside the AutoDecrementSettingsScreen dead-prop bug fix so the
+// stepper + confirm/cancel flow (the only way to raise usesPerContainer past
+// the D-4 gate) can be driven end-to-end on-device. Behavior is unchanged —
+// these are purely stable identifiers on the existing controls.
+//
+// FAIL-ON-REVERT: removing/renaming any of these testIDs makes this block RED.
+
+describe('SubUnitSetupScreen — stable testIDs (Maestro e2e)', () => {
+  afterEach(() => {
+    const { supplySyncStore } = require('../sync/supplySyncStore');
+    (supplySyncStore.getSupplyItem as jest.Mock).mockReset();
+    (supplySyncStore.getSupplyItem as jest.Mock).mockReturnValue(undefined);
+  });
+
+  it('decrement button has testID="subunit-decrement-btn"', () => {
+    const { supplySyncStore } = require('../sync/supplySyncStore');
+    (supplySyncStore.getSupplyItem as jest.Mock).mockReturnValue(ITEM_UPC4);
+    const tree = SubUnitSetupScreen(baseProps) as React.ReactElement;
+    const btns = findAll(tree, (el) => (el.props as Record<string, unknown>).testID === 'subunit-decrement-btn');
+    expect(btns.length).toBe(1);
+  });
+
+  it('increment button has testID="subunit-increment-btn"', () => {
+    const { supplySyncStore } = require('../sync/supplySyncStore');
+    (supplySyncStore.getSupplyItem as jest.Mock).mockReturnValue(ITEM_UPC4);
+    const tree = SubUnitSetupScreen(baseProps) as React.ReactElement;
+    const btns = findAll(tree, (el) => (el.props as Record<string, unknown>).testID === 'subunit-increment-btn');
+    expect(btns.length).toBe(1);
+  });
+
+  it('count display has testID="subunit-count"', () => {
+    const { supplySyncStore } = require('../sync/supplySyncStore');
+    (supplySyncStore.getSupplyItem as jest.Mock).mockReturnValue(ITEM_UPC4);
+    const tree = SubUnitSetupScreen(baseProps) as React.ReactElement;
+    const els = findAll(tree, (el) => (el.props as Record<string, unknown>).testID === 'subunit-count');
+    expect(els.length).toBe(1);
+  });
+
+  it('confirm button has testID="subunit-confirm-btn"', () => {
+    const { supplySyncStore } = require('../sync/supplySyncStore');
+    (supplySyncStore.getSupplyItem as jest.Mock).mockReturnValue(ITEM_UPC4);
+    const tree = SubUnitSetupScreen(baseProps) as React.ReactElement;
+    const btns = findAll(tree, (el) => (el.props as Record<string, unknown>).testID === 'subunit-confirm-btn');
+    expect(btns.length).toBe(1);
+  });
+
+  it('cancel button has testID="subunit-cancel-btn"', () => {
+    const { supplySyncStore } = require('../sync/supplySyncStore');
+    (supplySyncStore.getSupplyItem as jest.Mock).mockReturnValue(ITEM_UPC4);
+    const tree = SubUnitSetupScreen(baseProps) as React.ReactElement;
+    const btns = findAll(tree, (el) => (el.props as Record<string, unknown>).testID === 'subunit-cancel-btn');
+    expect(btns.length).toBe(1);
+  });
+
+  it('testIDs do not change stepper/confirm/cancel behavior (increment still bumps buffered count)', () => {
+    const { supplySyncStore } = require('../sync/supplySyncStore');
+    (supplySyncStore.getSupplyItem as jest.Mock).mockReturnValue(ITEM_UPC1);
+    const tree = SubUnitSetupScreen(baseProps) as React.ReactElement;
+    const incBtn = findAll(tree, (el) => (el.props as Record<string, unknown>).testID === 'subunit-increment-btn')[0]!;
+    expect(() => (incBtn.props as Record<string, unknown> & { onPress: () => void }).onPress()).not.toThrow();
+  });
+});

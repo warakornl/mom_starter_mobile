@@ -242,6 +242,7 @@ export function SubUnitSetupScreen(
                * the count Text, making it untappable on iOS VoiceOver.
                */}
               <TouchableOpacity
+                testID="subunit-decrement-btn"
                 style={[styles.stepperBtn, isAtMin && styles.stepperBtnDisabled]}
                 onPress={handleDecrement}
                 accessibilityRole="button"
@@ -257,6 +258,7 @@ export function SubUnitSetupScreen(
 
               {/* Current count display — plain Text sibling (not a wrapper View) */}
               <Text
+                testID="subunit-count"
                 style={styles.stepperCount}
                 accessibilityLabel={`${usesPerContainer}`}
               >
@@ -265,6 +267,7 @@ export function SubUnitSetupScreen(
 
               {/* Increment button — sibling of count */}
               <TouchableOpacity
+                testID="subunit-increment-btn"
                 style={[styles.stepperBtn, isAtMax && styles.stepperBtnDisabled]}
                 onPress={handleIncrement}
                 accessibilityRole="button"
@@ -297,6 +300,7 @@ export function SubUnitSetupScreen(
           {/* Action buttons */}
           <View style={styles.actionRow}>
             <TouchableOpacity
+              testID="subunit-cancel-btn"
               style={styles.cancelBtnRow}
               onPress={handleCancel}
               accessibilityRole="button"
@@ -308,6 +312,7 @@ export function SubUnitSetupScreen(
             </TouchableOpacity>
 
             <TouchableOpacity
+              testID="subunit-confirm-btn"
               style={styles.confirmBtn}
               onPress={handleConfirm}
               accessibilityRole="button"

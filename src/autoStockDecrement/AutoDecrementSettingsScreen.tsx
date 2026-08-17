@@ -60,7 +60,7 @@ import { useT } from '../i18n/LanguageContext';
 import { useTheme, type ThemeTokens } from '../theme/ThemeContext';
 import { CloseIcon } from '../icons/CloseIcon';
 import { BackButton } from '../components/BackButton';
-import { consumptionMappingStore } from './consumptionMappingStore';
+import { consumptionMappingStore, checkEnableGate } from './consumptionMappingStore';
 import { supplySyncStore } from '../sync/supplySyncStore';
 import { consentStore } from '../consent/consentStore';
 import { createConsumptionMappingSyncClient } from '../sync/syncClient';
@@ -251,6 +251,28 @@ export function AutoDecrementSettingsScreen(
         onNavigateConsent?.(missing ?? section.requiredConsents[0]!);
         return;
       }
+
+      // D-4 steer-to-pack gate (dead-prop bug fix): checkEnableGate requires the
+      // linked item's usesPerContainer >= 2. Previously this screen never
+      // re-checked the gate before enqueueing — the ONLY enforcement was the
+      // decrementTriggerEngine backstop, which silently skips ineligible
+      // mappings at trigger time. The mother saw the toggle "not work" with
+      // zero explanation. Mirrors the CONSENT-1 pattern above: re-check live,
+      // never enqueue enabled:true under a failing gate, and route (non-silent)
+      // to SubUnitSetup so she can actually set the pack size and come back.
+      const linkedItemForGate = mapping.supplyItemId
+        ? supplySyncStore.getSupplyItem(mapping.supplyItemId)
+        : undefined;
+      const gateOk = checkEnableGate({
+        supplyItemId: mapping.supplyItemId,
+        usesPerContainer: linkedItemForGate?.usesPerContainer,
+      });
+      if (!gateOk) {
+        if (mapping.supplyItemId) {
+          onNavigateSubUnitSetup?.(mapping.supplyItemId);
+        }
+        return;
+      }
     }
     const updated: ConsumptionMappingRecord = {
       ...mapping,
@@ -355,8 +377,23 @@ export function AutoDecrementSettingsScreen(
                 const itemDisplayName =
                   linkedItem?.name ?? t('autoDecrement.advisory.noItemLinked');
 
+                // Pack-size (usesPerContainer) display for the affordance below —
+                // dead-prop bug fix (D-4): the mother needs to SEE the current
+                // pack size and have a way to open SubUnitSetup to change it.
+                const usesPerContainer = linkedItem?.usesPerContainer;
+                // Display state MUST match the D-4 enable-gate (checkEnableGate
+                // requires >= 2). A pack size of 1 (or null) is NOT a valid pack,
+                // so it reads as "not set" — otherwise "จำนวนต่อแพ็ก: 1" would look
+                // configured while the toggle still bounces to SubUnitSetup
+                // (design/mobile-reviewer: state/gate mismatch at ===1).
+                const packSizeText =
+                  usesPerContainer != null && usesPerContainer >= 2
+                    ? `${t('autoDecrement.packSize.label')} ${usesPerContainer}`
+                    : t('autoDecrement.packSize.notSet');
+
                 return (
-                <View key={mapping.id} style={styles.mappingRow}>
+                <React.Fragment key={mapping.id}>
+                <View style={styles.mappingRow}>
                   {/* Verbatim item name — FW-1 ✓: no brand copy, just the supply item name */}
                   <Text style={styles.itemName} numberOfLines={1}>
                     {itemDisplayName}
@@ -400,6 +437,33 @@ export function AutoDecrementSettingsScreen(
                     <CloseIcon color={theme.color.text.primary} size={17} />
                   </TouchableOpacity>
                 </View>
+
+                {/*
+                 * Pack-size ("set usesPerContainer") affordance — dead-prop bug fix.
+                 * Own row, sibling of mappingRow (containment rule: not wrapped in
+                 * accessible={true}). This is the ONLY control that can open
+                 * SubUnitSetupScreen for this mapping's linked item — without it,
+                 * usesPerContainer could never be set and the D-4 enable-gate
+                 * (checkEnableGate, >= 2) could never pass, making the toggle
+                 * permanently inert (owner report "ระบุจำนวนไม่ได้").
+                 */}
+                <TouchableOpacity
+                  key={`${mapping.id}-subunit-setup`}
+                  testID={`autodecrement-subunit-setup-${mapping.id}`}
+                  style={styles.packSizeRow}
+                  onPress={() => {
+                    if (mapping.supplyItemId) {
+                      onNavigateSubUnitSetup?.(mapping.supplyItemId);
+                    }
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t('autoDecrement.packSize.a11yLabel')} ${itemDisplayName} ${packSizeText}`}
+                >
+                  <Text style={styles.packSizeText}>{packSizeText}</Text>
+                  {/* decorative — hidden from SR (the row's own a11yLabel carries the meaning) */}
+                  <Text style={styles.packSizeChevron} aria-hidden>{'›'}</Text>
+                </TouchableOpacity>
+                </React.Fragment>
                 );
               })}
 
@@ -505,6 +569,31 @@ function makeStyles(t: ThemeTokens) {
   itemName: {
     flex: 1,
     color: t.color.text.heading,
+    fontSize: t.type.bodyLarge.size,
+    lineHeight: t.type.bodyLarge.lineHeight,
+    fontFamily: t.type.bodyLarge.fontFamily,
+  },
+  // Pack-size ("set usesPerContainer") affordance row — dead-prop bug fix.
+  // Own row (sibling of mappingRow), min 48dp hit target, no accessible={true}
+  // wrapper (containment rule — this row IS the interactive element itself).
+  packSizeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 48,
+    paddingVertical: t.spacing[2],
+    paddingHorizontal: t.spacing[1],
+    borderBottomWidth: 1,
+    borderBottomColor: t.color.surface.divider,
+  },
+  packSizeText: {
+    color: t.color.text.primary,
+    fontSize: t.type.body.size,
+    lineHeight: t.type.body.lineHeight,
+    fontFamily: t.type.body.fontFamily,
+  },
+  packSizeChevron: {
+    color: t.color.text.secondary,
     fontSize: t.type.bodyLarge.size,
     lineHeight: t.type.bodyLarge.lineHeight,
     fontFamily: t.type.bodyLarge.fontFamily,

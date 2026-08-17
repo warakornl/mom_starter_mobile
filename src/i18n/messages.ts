@@ -568,6 +568,12 @@ const th = {
   'autoDecrement.advisory.consentCta': 'เปิดสิทธิ์ ›',
   'autoDecrement.advisory.noItemLinked': 'ยังไม่ได้เชื่อมต่อของใช้',
 
+  // Pack-size ("set usesPerContainer") affordance — dead-prop bug fix (D-4).
+  // Per-mapping row that opens SubUnitSetupScreen. Rendered as "{label} {n}".
+  'autoDecrement.packSize.label': 'จำนวนต่อแพ็ก:',
+  'autoDecrement.packSize.notSet': 'ยังไม่ได้ตั้งจำนวนต่อแพ็ก',
+  'autoDecrement.packSize.a11yLabel': 'ตั้งจำนวนต่อแพ็กสำหรับ',
+
   // Item picker — "Link an item" destination (Bug #2 fix)
   // FW-1: shows verbatim item names only — no brand/promo copy.
   'supplyItemPicker.navTitle': 'เลือกของใช้',
@@ -2340,6 +2346,11 @@ const en: MsgShape = {
   'autoDecrement.advisory.consentRequired': 'Enable when feeding log is consented',
   'autoDecrement.advisory.consentCta': 'Grant permission ›',
   'autoDecrement.advisory.noItemLinked': 'No supply item linked yet',
+
+  // Pack-size ("set usesPerContainer") affordance — dead-prop bug fix (D-4).
+  'autoDecrement.packSize.label': 'Uses per pack:',
+  'autoDecrement.packSize.notSet': 'Pack size not set',
+  'autoDecrement.packSize.a11yLabel': 'Set pack size for',
 
   // Item picker — "Link an item" destination (Bug #2 fix)
   'supplyItemPicker.navTitle': 'Choose a supply',

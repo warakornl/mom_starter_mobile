@@ -1625,6 +1625,21 @@ const th = {
   'vaccine.consentBannerAction': 'เปิดสิทธิ์บันทึกสุขภาพ ›',
   'vaccine.saveDisabledConsentLabel': 'เปิดสิทธิ์บันทึกสุขภาพเพื่อบันทึก',
 
+  // PDF summary report button (top bar) — mirrors Doctor-PDF's on-device pipeline
+  'vaccine.pdfReportBtn': 'รายงานสรุป PDF',
+  'vaccine.pdfReportBtnLabel': 'สร้างรายงานสรุป PDF ประวัติการฉีดวัคซีน',
+
+  // VaccinePdfScreen — builder/result states
+  'vaccinePdf.navTitle': 'รายงานสรุป PDF',
+  'vaccinePdf.builderBody': 'สร้างไฟล์ PDF สรุปประวัติการฉีดวัคซีนทั้งหมดที่บันทึกไว้ในเครื่องนี้ เพื่อแสดงต่อแพทย์',
+  'vaccinePdf.generateBtn': 'สร้างและแชร์รายงาน',
+  'vaccinePdf.generating': 'กำลังสร้างรายงาน...',
+  'vaccinePdf.successTitle': 'สร้างรายงานแล้ว',
+  'vaccinePdf.successBody': 'ไฟล์ PDF ถูกลบออกจากเครื่องหลังแชร์เรียบร้อย',
+  'vaccinePdf.errorTitle': 'สร้างรายงานไม่สำเร็จ',
+  'vaccinePdf.retryBtn': 'ลองอีกครั้ง',
+  'vaccinePdf.doneBtn': 'เสร็จสิ้น',
+
   // ── Account Rights (account-rights-ui.md §4) ──────────────────────────────────
   // S7 Settings rows (§4.1)
   'accountRights.downloadLabel': 'ดาวน์โหลดข้อมูลของฉัน',
@@ -3250,6 +3265,21 @@ const en: MsgShape = {
   'vaccine.consentNudgeAction': 'Enable ›',
   'vaccine.consentBannerAction': 'Enable health logging ›',
   'vaccine.saveDisabledConsentLabel': 'Enable health logging to save',
+
+  // PDF summary report button (top bar) — mirrors Doctor-PDF's on-device pipeline
+  'vaccine.pdfReportBtn': 'PDF summary report',
+  'vaccine.pdfReportBtnLabel': 'Generate a PDF summary of your vaccine history',
+
+  // VaccinePdfScreen — builder/result states
+  'vaccinePdf.navTitle': 'PDF summary report',
+  'vaccinePdf.builderBody': 'Create a PDF summarising all vaccine records saved on this device, to show your doctor.',
+  'vaccinePdf.generateBtn': 'Generate & share report',
+  'vaccinePdf.generating': 'Generating report...',
+  'vaccinePdf.successTitle': 'Report generated',
+  'vaccinePdf.successBody': 'The PDF file was deleted from this device after sharing.',
+  'vaccinePdf.errorTitle': 'Could not generate the report',
+  'vaccinePdf.retryBtn': 'Try again',
+  'vaccinePdf.doneBtn': 'Done',
 
   // ── Account Rights (account-rights-ui.md §4) ──────────────────────────────────
   // S7 Settings rows (§4.1)

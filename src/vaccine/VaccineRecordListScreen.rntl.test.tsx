@@ -51,13 +51,17 @@ function commitVaccineDate(dateStr: string) {
   fireEvent.press(screen.getByTestId('vaccine-date-modal-input-done'));
 }
 
-function renderScreen(onManageConsents = jest.fn(), onBack = jest.fn()) {
+function renderScreen(onManageConsents = jest.fn(), onBack = jest.fn(), onOpenPdfReport = jest.fn()) {
   return render(
     <SafeAreaProvider initialMetrics={{ frame: testFrame, insets: testInsets }}>
       <ThemeProvider>
         <LanguageProvider>
           <NavigationContainer>
-            <VaccineRecordListScreen onManageConsents={onManageConsents} onBack={onBack} />
+            <VaccineRecordListScreen
+              onManageConsents={onManageConsents}
+              onBack={onBack}
+              onOpenPdfReport={onOpenPdfReport}
+            />
           </NavigationContainer>
         </LanguageProvider>
       </ThemeProvider>
@@ -268,5 +272,88 @@ describe('VaccineRecordListScreen — general_health consent gate', () => {
     const persisted = vaccineRecordSyncStore.getRecords()[0];
     expect(Buffer.from(persisted.vaccineName, 'base64').toString('utf8')).toBe('บาดทะยัก');
     expect(persisted.administeredOn).toBe('2026-06-01');
+  });
+});
+
+// ─── PDF report button — visibility gating (fail-closed) ─────────────────────
+//
+// The report button must be hidden/disabled whenever generating the report
+// would be unsafe or pointless:
+//   - 0 records (nothing to summarise)
+//   - general_health consent not granted (fail-closed — mirrors vaccine-add-top
+//     / the consent-nudge banner's existing gate posture)
+//
+// This block only asserts VISIBILITY/ENABLEMENT of the entry control — the
+// generate/step-up/share/audit orchestration is covered by its own pure-logic
+// unit tests (vaccinePdfReportLogic.test.ts), matching how DoctorPdfScreen's
+// button-enablement (isPreviewEnabled) is separate from its step-up tests.
+describe('VaccineRecordListScreen — PDF report button gating', () => {
+  it('is hidden when there are 0 records (even with consent granted)', async () => {
+    renderScreen();
+    await waitFor(() => expect(screen.getByTestId('vaccine-empty-state')).toBeTruthy());
+    expect(screen.queryByTestId('vaccine-pdf-report-btn')).toBeNull();
+  });
+
+  it('is hidden when general_health consent is not granted (even with records)', async () => {
+    consentStore.setGranted('general_health', false, 'v1.0-th');
+    vaccineRecordSyncStore.addRecord({
+      vaccineName: Buffer.from('บาดทะยัก').toString('base64'),
+      administeredOn: '2026-06-01',
+      brand: null,
+      dose: null,
+    });
+    renderScreen();
+    await waitFor(() => expect(screen.getByTestId('vaccine-record-list')).toBeTruthy());
+    expect(screen.queryByTestId('vaccine-pdf-report-btn')).toBeNull();
+  });
+
+  it('is shown (enabled, accessibilityRole button) when records exist AND consent is granted', async () => {
+    vaccineRecordSyncStore.addRecord({
+      vaccineName: Buffer.from('บาดทะยัก').toString('base64'),
+      administeredOn: '2026-06-01',
+      brand: null,
+      dose: null,
+    });
+    renderScreen();
+    await waitFor(() => expect(screen.getByTestId('vaccine-record-list')).toBeTruthy());
+
+    const btn = screen.getByTestId('vaccine-pdf-report-btn');
+    expect(btn).toBeTruthy();
+    expect(btn.props.accessibilityRole).toBe('button');
+  });
+
+  it('FAIL-ON-REVERT: pressing the button navigates via onOpenPdfReport', async () => {
+    vaccineRecordSyncStore.addRecord({
+      vaccineName: Buffer.from('บาดทะยัก').toString('base64'),
+      administeredOn: '2026-06-01',
+      brand: null,
+      dose: null,
+    });
+    const onOpenPdfReport = jest.fn();
+    renderScreen(jest.fn(), jest.fn(), onOpenPdfReport);
+    await waitFor(() => expect(screen.getByTestId('vaccine-pdf-report-btn')).toBeTruthy());
+
+    fireEvent.press(screen.getByTestId('vaccine-pdf-report-btn'));
+    expect(onOpenPdfReport).toHaveBeenCalledTimes(1);
+  });
+
+  it('re-hides when consent is later withdrawn and the screen regains focus', async () => {
+    consentStore.setGranted('general_health', true, 'v1.0-th');
+    vaccineRecordSyncStore.addRecord({
+      vaccineName: Buffer.from('บาดทะยัก').toString('base64'),
+      administeredOn: '2026-06-01',
+      brand: null,
+      dose: null,
+    });
+    const { navRef } = renderTwoScreenStack();
+    await waitFor(() => expect(screen.getByTestId('vaccine-pdf-report-btn')).toBeTruthy());
+
+    consentStore.setGranted('general_health', false, 'v1.0-th');
+
+    act(() => navRef.navigate('Other' as never));
+    await waitFor(() => expect(screen.getByText('other-screen')).toBeTruthy());
+    act(() => navRef.goBack());
+
+    await waitFor(() => expect(screen.queryByTestId('vaccine-pdf-report-btn')).toBeNull());
   });
 });

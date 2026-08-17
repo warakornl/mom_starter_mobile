@@ -131,6 +131,8 @@ import { medicationLogSyncStore } from '../medication/medicationLogSyncStore';
 import { consumptionMappingStore } from '../autoStockDecrement/consumptionMappingStore';
 import { stockDecrementMarkerStore } from '../autoStockDecrement/stockDecrementMarkerStore';
 import { createProductionPdfFileService } from '../pdfReport/pdfFileService';
+import { VaccinePdfScreen } from '../pdfReport/VaccinePdfScreen';
+import { runVaccinePdfReportProduction } from '../pdfReport/vaccinePdfReportLogic';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -323,7 +325,7 @@ interface RootNavigatorProps {
  * It must render inside <PregnancyProfileProvider> so the context is available.
  */
 function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React.JSX.Element {
-  const { t } = useT();
+  const { t, locale } = useT();
   const { t: theme } = useTheme();
   const doctorReportGuardStyles = makeDoctorReportGuardStyles(theme);
 
@@ -1060,6 +1062,26 @@ function StackNavigator({ tokenStorage, apiBaseUrl }: RootNavigatorProps): React
           <VaccineRecordListScreen
             onBack={() => vaccineNav.goBack()}
             onManageConsents={() => vaccineNav.navigate('ManageConsents')}
+            onOpenPdfReport={() => vaccineNav.navigate('VaccineReport')}
+          />
+        )}
+      </Stack.Screen>
+
+      {/* VaccineReport — vaccine-history PDF summary report (Builder -> Generating
+       * -> Result), hosting VaccinePdfScreen. See navigation/types.ts for the
+       * SD-9 no-params rationale.
+       *
+       * headerShown: false — VaccinePdfScreen renders its own back button
+       * (same full-bleed-screen convention as VaccineHistory/DoctorReport).
+       */}
+      <Stack.Screen
+        name="VaccineReport"
+        options={{ title: t('vaccinePdf.navTitle'), headerShown: false }}
+      >
+        {({ navigation: vaccinePdfNav }) => (
+          <VaccinePdfScreen
+            runReport={() => runVaccinePdfReportProduction(locale)}
+            onBack={() => vaccinePdfNav.goBack()}
           />
         )}
       </Stack.Screen>

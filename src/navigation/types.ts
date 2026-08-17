@@ -228,6 +228,23 @@ export type RootStackParamList = {
   VaccineHistory: undefined;
 
   /**
+   * VaccineReport — vaccine-history PDF summary report (Builder -> Generating
+   * -> Result), hosting VaccinePdfScreen.
+   *
+   * Entry: VaccineRecordListScreen's "รายงานสรุป PDF" top-bar button
+   * (vaccine-pdf-report-btn), only reachable when records.length > 0 AND
+   * general_health consent is granted.
+   *
+   * NO route params — SD-9: VaccinePdfScreen's `runReport` prop
+   * (runVaccinePdfReport) reads/decodes vaccineRecordSyncStore directly,
+   * gated on general_health and only after step-up — no health values ever
+   * travel via route params.
+   *
+   * See src/pdfReport/VaccinePdfScreen.tsx / vaccinePdfReportLogic.ts.
+   */
+  VaccineReport: undefined;
+
+  /**
    * Consent — S3 first-run PDPA consent screen.
    * Entry: after VerifyEmail (new registrations only).
    * No params — uses tokenStorage from context / props.

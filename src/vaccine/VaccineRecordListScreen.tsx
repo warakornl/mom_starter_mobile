@@ -70,6 +70,13 @@ interface VaccineRecordListScreenProps {
    * user stuck on this screen.
    */
   onBack: () => void;
+  /**
+   * Navigate to the vaccine PDF summary report screen (VaccinePdfScreen).
+   * Optional so existing callers/tests that don't exercise this feature don't
+   * need to pass a no-op — when absent the button still renders (visibility
+   * is gated on records+consent, not on this prop) but pressing it is a no-op.
+   */
+  onOpenPdfReport?: () => void;
 }
 
 // ─── Inline Toast component (mirrors MedicationPlanListScreen's InlineToast) ──
@@ -176,6 +183,7 @@ function displayDose(record: VaccineRecord): string | null {
 export function VaccineRecordListScreen({
   onManageConsents,
   onBack,
+  onOpenPdfReport,
 }: VaccineRecordListScreenProps): React.JSX.Element {
   const { t, locale } = useT();
   const { t: theme } = useTheme();
@@ -370,6 +378,27 @@ export function VaccineRecordListScreen({
         <Text style={styles.topBarTitle} accessibilityRole="header">
           {t('vaccine.navTitle')}
         </Text>
+        {/*
+         * PDF summary report — fail-closed visibility (hidden, not merely
+         * disabled, mirrors how the consent-nudge banner already gates
+         * vaccine-add-top's surrounding UI): only shown when there is at
+         * least one record AND general_health consent is currently granted.
+         * Health data leaving the device via Share must never be reachable
+         * from a state where either precondition is false.
+         */}
+        {records.length > 0 && healthConsentGranted && (
+          <TouchableOpacity
+            testID="vaccine-pdf-report-btn"
+            style={styles.topPdfBtn}
+            onPress={() => onOpenPdfReport?.()}
+            accessibilityRole="button"
+            accessibilityLabel={t('vaccine.pdfReportBtnLabel')}
+          >
+            <Text style={styles.topPdfBtnText} numberOfLines={1}>
+              {t('vaccine.pdfReportBtn')}
+            </Text>
+          </TouchableOpacity>
+        )}
         <TouchableOpacity
           testID="vaccine-add-top"
           style={styles.topAddBtn}
@@ -546,6 +575,19 @@ function makeStyles(t: ThemeTokens) {
       fontFamily: t.type.label.fontFamily,
       fontSize: 22,
       color: t.color.accent.interactive,
+    },
+    topPdfBtn: {
+      minHeight: 48,
+      paddingHorizontal: t.spacing[3],
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    topPdfBtnText: {
+      fontFamily: t.type.label.fontFamily,
+      fontSize: t.type.caption.size,
+      lineHeight: t.type.caption.lineHeight,
+      color: t.color.accent.interactive,
+      fontWeight: t.type.label.fontWeight,
     },
 
     // ── Consent nudge banner ──────────────────────────────────────────────

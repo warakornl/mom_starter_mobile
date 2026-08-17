@@ -32,6 +32,7 @@ import {
   StyleSheet,
   Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import DateTimePicker, {
   type DateTimePickerEvent,
 } from '@react-native-community/datetimepicker';
@@ -261,7 +262,7 @@ export function KickCountHistoryScreen({
 
   if (loadState === 'loading') {
     return (
-      <View style={styles.container} testID="kick-history-loading">
+      <SafeAreaView style={styles.container} edges={['top', 'bottom']} testID="kick-history-loading">
         <View style={styles.navBar}>
           <BackButton testID="kick-history-back-btn" onPress={() => navigation.goBack()} />
           <Text style={styles.navTitle} role="heading" aria-level={1}>
@@ -273,7 +274,7 @@ export function KickCountHistoryScreen({
         <View style={styles.skeletonRowBone} />
         <View style={styles.skeletonRowBone} />
         <View style={styles.skeletonRowBone} />
-      </View>
+      </SafeAreaView>
     );
   }
 
@@ -281,7 +282,7 @@ export function KickCountHistoryScreen({
 
   if (loadState === 'error') {
     return (
-      <View style={styles.container} testID="kick-history-error">
+      <SafeAreaView style={styles.container} edges={['top', 'bottom']} testID="kick-history-error">
         <View style={styles.navBar}>
           <BackButton testID="kick-history-back-btn" onPress={() => navigation.goBack()} />
           <Text style={styles.navTitle} role="heading" aria-level={1}>
@@ -298,7 +299,7 @@ export function KickCountHistoryScreen({
         >
           <Text style={styles.primaryBtnText}>{t('general.retry')}</Text>
         </TouchableOpacity>
-      </View>
+      </SafeAreaView>
     );
   }
 
@@ -306,7 +307,7 @@ export function KickCountHistoryScreen({
 
   if (sessions.length === 0) {
     return (
-      <View style={styles.container} testID="kick-history-empty">
+      <SafeAreaView style={styles.container} edges={['top', 'bottom']} testID="kick-history-empty">
         <View style={styles.navBar}>
           <BackButton testID="kick-history-back-btn" onPress={() => navigation.goBack()} />
           <Text style={styles.navTitle} role="heading" aria-level={1}>
@@ -336,7 +337,7 @@ export function KickCountHistoryScreen({
             <Text style={styles.primaryBtnText}>{t('kick.startBtn')}</Text>
           </TouchableOpacity>
         )}
-      </View>
+      </SafeAreaView>
     );
   }
 
@@ -528,7 +529,7 @@ export function KickCountHistoryScreen({
   );
 
   return (
-    <View style={styles.container} testID="kick-history-list">
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']} testID="kick-history-list">
       <View style={styles.navBar}>
         <BackButton testID="kick-history-back-btn" onPress={() => navigation.goBack()} />
         <Text style={styles.navTitle} role="heading" aria-level={1}>
@@ -542,7 +543,7 @@ export function KickCountHistoryScreen({
         ListHeaderComponent={renderListHeader}
         style={styles.list}
       />
-    </View>
+    </SafeAreaView>
   );
 }
 

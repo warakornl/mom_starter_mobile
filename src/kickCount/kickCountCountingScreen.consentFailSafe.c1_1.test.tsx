@@ -22,6 +22,11 @@ jest.mock('react-native', () => ({
   AccessibilityInfo: { announceForAccessibility: jest.fn() },
 }));
 
+jest.mock('react-native-safe-area-context', () => ({
+  SafeAreaView: 'SafeAreaView',
+  useSafeAreaInsets: jest.fn(() => ({ top: 0, bottom: 0, left: 0, right: 0 })),
+}));
+
 jest.mock('react', () => {
   const r = jest.requireActual('react') as typeof import('react');
   return {

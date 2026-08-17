@@ -32,6 +32,7 @@ import {
   AppState,
   type AppStateStatus,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/types';
@@ -194,7 +195,7 @@ export function KickCountHomeScreen({
 
   if (screenState === 'loading') {
     return (
-      <View style={styles.container} testID="kick-home-loading">
+      <SafeAreaView style={styles.container} edges={['top']} testID="kick-home-loading">
         <View style={styles.navBar}>
           <BackButton testID="kick-home-back-btn" onPress={() => navigation.goBack()} />
           <Text style={styles.navTitle} role="heading" aria-level={1}>
@@ -207,7 +208,7 @@ export function KickCountHomeScreen({
         <View style={styles.skeletonBtn} />
         {/* Safety strip is static — never skeleton */}
         <SafetyStrip t={t} />
-      </View>
+      </SafeAreaView>
     );
   }
 
@@ -215,7 +216,7 @@ export function KickCountHomeScreen({
 
   if (screenState === 'error') {
     return (
-      <View style={styles.container} testID="kick-home-error">
+      <SafeAreaView style={styles.container} edges={['top']} testID="kick-home-error">
         <View style={styles.navBar}>
           <BackButton testID="kick-home-back-btn" onPress={() => navigation.goBack()} />
           <Text style={styles.navTitle} role="heading" aria-level={1}>
@@ -238,7 +239,7 @@ export function KickCountHomeScreen({
           <Text style={styles.retryBtnText}>{t('general.retry')}</Text>
         </TouchableOpacity>
         <SafetyStrip t={t} />
-      </View>
+      </SafeAreaView>
     );
   }
 
@@ -248,7 +249,7 @@ export function KickCountHomeScreen({
 
   if (screenState === 'loss') {
     return (
-      <View style={styles.container} testID="kick-home-loss">
+      <SafeAreaView style={styles.container} edges={['top']} testID="kick-home-loss">
         <View style={styles.navBar}>
           <BackButton testID="kick-home-back-btn" onPress={() => navigation.goBack()} />
           <Text style={styles.navTitle} role="heading" aria-level={1}>
@@ -267,7 +268,7 @@ export function KickCountHomeScreen({
         </TouchableOpacity>
         {/* Safety strip retained (INV-K6: always-on, static, generic) */}
         <SafetyStrip t={t} />
-      </View>
+      </SafeAreaView>
     );
   }
 
@@ -277,7 +278,7 @@ export function KickCountHomeScreen({
   const displayWeek = Math.max(0, gestationalWeek);
 
   return (
-    <View style={styles.container} testID="kick-home-ready">
+    <SafeAreaView style={styles.container} edges={['top']} testID="kick-home-ready">
       <View style={styles.navBar}>
         <BackButton testID="kick-home-back-btn" onPress={() => navigation.goBack()} />
         <Text style={styles.navTitle} role="heading" aria-level={1}>
@@ -339,7 +340,7 @@ export function KickCountHomeScreen({
 
       {/* Safety strip (K-5d) + disclaimer — always-on */}
       <SafetyStrip t={t} />
-    </View>
+    </SafeAreaView>
   );
 }
 

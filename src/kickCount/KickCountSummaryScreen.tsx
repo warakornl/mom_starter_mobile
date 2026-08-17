@@ -22,6 +22,7 @@ import {
   TouchableOpacity,
   StyleSheet,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/types';
@@ -73,7 +74,7 @@ export function KickCountSummaryScreen() {
 
   if (loadState === 'loading') {
     return (
-      <View style={styles.container} testID="kick-summary-loading">
+      <SafeAreaView style={styles.container} edges={['top', 'bottom']} testID="kick-summary-loading">
         <View style={styles.navBar}>
           <BackButton testID="kick-summary-back-btn" onPress={handleBack} />
           <Text style={styles.navTitle} role="heading" aria-level={1}>
@@ -81,7 +82,7 @@ export function KickCountSummaryScreen() {
           </Text>
         </View>
         <Text style={styles.loadingText}>{t('home.loading')}</Text>
-      </View>
+      </SafeAreaView>
     );
   }
 
@@ -89,7 +90,7 @@ export function KickCountSummaryScreen() {
     // Distinct not-found state (stale deep link / tombstoned row) — never an
     // eternal loading skeleton, and distinct from the generic store-error copy.
     return (
-      <View style={styles.container} testID="kick-summary-not-found">
+      <SafeAreaView style={styles.container} edges={['top', 'bottom']} testID="kick-summary-not-found">
         <View style={styles.navBar}>
           <BackButton testID="kick-summary-back-btn" onPress={handleBack} />
           <Text style={styles.navTitle} role="heading" aria-level={1}>
@@ -106,14 +107,14 @@ export function KickCountSummaryScreen() {
         >
           <Text style={styles.primaryBtnText}>{t('kick.summaryDone')}</Text>
         </TouchableOpacity>
-      </View>
+      </SafeAreaView>
     );
   }
 
   const durationMin = session.durationSeconds ? Math.round(session.durationSeconds / 60) : 0;
 
   return (
-    <View style={styles.container} testID="kick-summary-screen">
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']} testID="kick-summary-screen">
       <View style={styles.navBar}>
         <BackButton testID="kick-summary-back-btn" onPress={handleBack} />
         <Text style={styles.navTitle} role="heading" aria-level={1}>
@@ -191,7 +192,7 @@ export function KickCountSummaryScreen() {
           <Text style={styles.primaryBtnText}>{t('kick.summaryDone')}</Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 

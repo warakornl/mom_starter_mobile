@@ -27,6 +27,8 @@ jest.mock('react-native', () => ({
   AppState: { addEventListener: jest.fn(() => ({ remove: jest.fn() })) },
 }));
 
+jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView' }));
+
 jest.mock('react', () => {
   const r = jest.requireActual('react') as typeof import('react');
   return {

@@ -36,11 +36,15 @@
  */
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
 
 import { KickCountCountingScreen } from './KickCountCountingScreen';
 import { LanguageProvider } from '../i18n/LanguageContext';
 import { ThemeProvider } from '../theme/ThemeContext';
+
+const testInsets = { top: 0, left: 0, right: 0, bottom: 0 };
+const testFrame = { x: 0, y: 0, width: 390, height: 844 };
 
 jest.mock('./kickCountDraftStore', () => ({
   saveDraft: jest.fn().mockResolvedValue(undefined),
@@ -87,19 +91,21 @@ const PREGNANT_CONSENTED_SNAPSHOT = {
 
 function renderScreen() {
   return render(
-    <NavigationContainer>
-      <ThemeProvider>
-        <LanguageProvider>
-          <KickCountCountingScreen
-            edd="2026-10-08"
-            todayCivil="2026-07-10"
-            getCivilNow={() => '2026-07-10T09:00'}
-            getMonotonicMs={() => 0}
-            generalHealthConsented={true}
-          />
-        </LanguageProvider>
-      </ThemeProvider>
-    </NavigationContainer>,
+    <SafeAreaProvider initialMetrics={{ frame: testFrame, insets: testInsets }}>
+      <NavigationContainer>
+        <ThemeProvider>
+          <LanguageProvider>
+            <KickCountCountingScreen
+              edd="2026-10-08"
+              todayCivil="2026-07-10"
+              getCivilNow={() => '2026-07-10T09:00'}
+              getMonotonicMs={() => 0}
+              generalHealthConsented={true}
+            />
+          </LanguageProvider>
+        </ThemeProvider>
+      </NavigationContainer>
+    </SafeAreaProvider>,
   );
 }
 

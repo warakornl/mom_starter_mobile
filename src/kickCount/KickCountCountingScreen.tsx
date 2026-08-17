@@ -36,6 +36,7 @@ import {
   Alert,
   AccessibilityInfo,
 } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/types';
@@ -145,6 +146,12 @@ export function KickCountCountingScreen({
   const { t: theme } = useTheme();
   const styles = makeStyles(theme);
   const navigation = useNavigation<Nav>();
+  // Draft-resume sheet's nav bar is position:absolute/top:0 (design: it floats
+  // above vertically-centered sheet content) — a SafeAreaView's inset is applied
+  // as padding on itself and is NOT respected by absolutely-positioned children
+  // anchored to top:0 of the border box, so that one bar needs its own explicit
+  // inset via useSafeAreaInsets rather than relying on the wrapping SafeAreaView.
+  const insets = useSafeAreaInsets();
 
   // ── G2-DELIV: in-screen loss predicate (D-G2, loss-gates-functional.md §2 Gate 2) ─
   // Sources lifecycle from PregnancyProfileContext DIRECTLY — not from a navigator prop.
@@ -409,7 +416,7 @@ export function KickCountCountingScreen({
 
   if (isLoss || isSnapshotUnknown) {
     return (
-      <View style={styles.lossContainer} testID="kick-counting-loss">
+      <SafeAreaView style={styles.lossContainer} edges={['top', 'bottom']} testID="kick-counting-loss">
         <Text style={styles.lossText}>{t('kick.lossReplacement')}</Text>
         <TouchableOpacity
           style={styles.lossBackBtn}
@@ -420,7 +427,7 @@ export function KickCountCountingScreen({
         >
           <Text style={styles.lossBackBtnText}>{t('kick.lossGoBack')}</Text>
         </TouchableOpacity>
-      </View>
+      </SafeAreaView>
     );
   }
 
@@ -428,7 +435,7 @@ export function KickCountCountingScreen({
 
   if (phase === 'loading') {
     return (
-      <View style={styles.container} testID="kick-counting-loading">
+      <SafeAreaView style={styles.container} edges={['top']} testID="kick-counting-loading">
         <View style={styles.navBar}>
           <BackButton testID="kick-counting-back-btn" onPress={() => navigation.goBack()} />
           <Text style={styles.navTitle} role="heading" aria-level={1}>
@@ -436,15 +443,15 @@ export function KickCountCountingScreen({
           </Text>
         </View>
         <Text style={styles.loadingText}>{t('home.loading')}</Text>
-      </View>
+      </SafeAreaView>
     );
   }
 
   if (phase === 'draft-resume' && draft) {
     const mins = Math.floor(elapsedSeconds / 60);
     return (
-      <View style={styles.draftResumeContainer} testID="kick-draft-resume-sheet">
-        <View style={styles.draftNavBar}>
+      <SafeAreaView style={styles.draftResumeContainer} edges={['top', 'bottom']} testID="kick-draft-resume-sheet">
+        <View style={[styles.draftNavBar, { paddingTop: insets.top + theme.spacing[4] }]}>
           <BackButton testID="kick-counting-back-btn" onPress={() => navigation.goBack()} />
           <Text style={styles.navTitle} role="heading" aria-level={1}>
             {t('kick.navTitle')}
@@ -481,7 +488,7 @@ export function KickCountCountingScreen({
         >
           <Text style={styles.quietBtnText}>{t('kick.draftDiscard')}</Text>
         </TouchableOpacity>
-      </View>
+      </SafeAreaView>
     );
   }
 
@@ -494,7 +501,7 @@ export function KickCountCountingScreen({
   const isSaving = phase === 'saving';
 
   return (
-    <View style={styles.container} testID="kick-counting-screen">
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']} testID="kick-counting-screen">
       {/*
         ── Top nav bar (back-button-standard.md) ──────────────────────────────
         AMBIGUITY NOTE (flagged for design/product review): this screen has no
@@ -716,7 +723,7 @@ export function KickCountCountingScreen({
           </View>
         </View>
       </Modal>
-    </View>
+    </SafeAreaView>
   );
 }
 

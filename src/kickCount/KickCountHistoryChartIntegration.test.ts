@@ -34,6 +34,8 @@ jest.mock('react-native-svg', () => ({
   G: 'G',
 }));
 
+jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView' }));
+
 jest.mock('@react-native-community/datetimepicker', () => ({
   default: 'DateTimePicker',
 }));

@@ -20,6 +20,7 @@ import {
   StyleSheet,
   ScrollView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/types';
@@ -62,7 +63,7 @@ export function KickCountDetailScreen() {
 
   if (loadState === 'loading') {
     return (
-      <View style={styles.outerContainer} testID="kick-detail-loading">
+      <SafeAreaView style={styles.outerContainer} edges={['top', 'bottom']} testID="kick-detail-loading">
         <View style={styles.navBar}>
           <BackButton testID="kick-detail-back-btn" onPress={() => navigation.goBack()} />
           <Text style={styles.navTitle} role="heading" aria-level={1}>
@@ -70,7 +71,7 @@ export function KickCountDetailScreen() {
           </Text>
         </View>
         <Text style={styles.loadingText}>{t('home.loading')}</Text>
-      </View>
+      </SafeAreaView>
     );
   }
 
@@ -78,7 +79,7 @@ export function KickCountDetailScreen() {
     // Distinct not-found state (stale deep link / tombstoned row) — never an
     // eternal loading skeleton, and distinct from the generic store-error copy.
     return (
-      <View style={styles.outerContainer} testID="kick-detail-not-found">
+      <SafeAreaView style={styles.outerContainer} edges={['top', 'bottom']} testID="kick-detail-not-found">
         <View style={styles.navBar}>
           <BackButton testID="kick-detail-back-btn" onPress={() => navigation.goBack()} />
           <Text style={styles.navTitle} role="heading" aria-level={1}>
@@ -87,7 +88,7 @@ export function KickCountDetailScreen() {
         </View>
         <Text style={styles.headline}>{t('kick.detailNotFound')}</Text>
         <Text style={styles.dateTime}>{t('kick.detailNotFoundBody')}</Text>
-      </View>
+      </SafeAreaView>
     );
   }
 
@@ -102,7 +103,7 @@ export function KickCountDetailScreen() {
   // the endpoint.
 
   return (
-    <View style={styles.outerContainer}>
+    <SafeAreaView style={styles.outerContainer} edges={['top', 'bottom']}>
       <View style={styles.navBar}>
         <BackButton testID="kick-detail-back-btn" onPress={() => navigation.goBack()} />
         <Text style={styles.navTitle} role="heading" aria-level={1}>
@@ -166,7 +167,7 @@ export function KickCountDetailScreen() {
         change that wires the endpoint — do not un-hide it before then.
       */}
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 
